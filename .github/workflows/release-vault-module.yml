@@ -87,11 +87,11 @@ jobs:
         with:
           name: ${{ inputs.module }}-identity
           path: dist/${{ inputs.module }}
-      - name: Validate integration contract and packaging regression tests
-        run: |
-          set -euo pipefail
-          PYTHONDONTWRITEBYTECODE=1 python source/integrations/scripts/validate_protocol.py
-          PYTHONDONTWRITEBYTECODE=1 python -m unittest discover -s integrations/scripts/tests
+      - name: Validate integration contract
+        if: inputs.module == 'skill'
+        run: PYTHONDONTWRITEBYTECODE=1 python source/integrations/scripts/validate_protocol.py
+      - name: Validate packaging regression tests
+        run: PYTHONDONTWRITEBYTECODE=1 python -m unittest discover -s integrations/scripts/tests
       - name: Validate deployment source
         if: inputs.module == 'deployment'
         run: PYTHONDONTWRITEBYTECODE=1 python -m unittest discover -s source/integrations/deployment/tests -p '*test.py'

@@ -90,6 +90,12 @@ def package_module(module: str, outdir: Path, commit: str, checks: list[str], *,
             raise ValueError("Skill metadata version does not match module.json")
     if module == "deployment" and not DEPLOYMENT_ENTRIES.issubset(files):
         raise ValueError("Deployment package is incomplete")
+    if module == "deployment" and not any(relative.startswith("slothvault_deploy/") for relative in files):
+        for relative, data in payload:
+            if relative in DEPLOYMENT_ENTRIES and relative.endswith(".py"):
+                versions = re.findall(r'^VERSION = "(\d+\.\d+\.\d+)"\s*$', data.decode("utf-8"), re.MULTILINE)
+                if versions and versions != [version]:
+                    raise ValueError(f"Deployment script {relative} version does not match module.json")
     outdir.mkdir(parents=True, exist_ok=True)
     asset = f"slothvault-{module}-{version}.tgz"
     archive_path = outdir / asset

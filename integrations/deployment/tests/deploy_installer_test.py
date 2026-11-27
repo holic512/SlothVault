@@ -12,10 +12,14 @@ from unittest.mock import patch
 
 DEPLOY_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(DEPLOY_ROOT))
-from slothvault_deploy import compose, release
-from slothvault_deploy.system import InstallerError
-import update
+import check_update
+import install
 import status as instance
+import update
+
+compose = install
+release = update
+InstallerError = update.InstallerError
 
 class InstanceSnapshotTests(unittest.TestCase):
     def test_absent_and_unmanaged_directories_do_not_invoke_docker(self) -> None:
@@ -147,6 +151,13 @@ class ReleaseUpdateTests(unittest.TestCase):
         newer_releases = release.newer_releases_after(current, releases)
         self.assertEqual([item.tag for item in newer_releases], ["v2.0.0-build.76", "v2.0.0-build.77"])
         self.assertEqual([item.notes for item in newer_releases], ["middle", "newest"])
+        # Keep check_update.py tag parsing and ordering aligned with update.py
+        check_releases = check_update.fetch_published_releases(
+            "holic512/SlothVault",
+            "v2.0.0-build.75",
+            opener=lambda request, timeout: self.Response(payload),
+        )
+        self.assertEqual([item.tag for item in check_releases], [item.tag for item in releases])
 
     def test_reads_application_identity_only_from_the_managed_container(self):
         tag, commit_sha, image = release.application_identity({
@@ -237,7 +248,7 @@ class ReleaseUpdateTests(unittest.TestCase):
                     self.assertIn('image: "holic512/slothvault:v2.0.0-build.77"', staged.read_text())
             with patch.object(update, "check_deployment_update", return_value=initial) as check, patch.object(
                 update, "prompt_yes_no", return_value=True
-            ) as confirm, patch.object(compose, "run_command"), patch.object(update, "run_command", side_effect=execute), patch.object(
+            ) as confirm, patch.object(update, "run_command", side_effect=execute), patch.object(
                 update, "verify_application", return_value={"currentVersion": target_release.tag, "verified": True, "health": "healthy"}
             ) as verify:
                 result = update.update_managed_application(root)
@@ -245,9 +256,11 @@ class ReleaseUpdateTests(unittest.TestCase):
             confirm.assert_called_once()
             verify.assert_called_once_with(root / "compose.yml", target_release.tag, "holic512/slothvault:v2.0.0-build.77")
             self.assertEqual(result["outcome"], "updated")
-            self.assertEqual(len(calls), 2)
-            self.assertEqual(calls[0][-2:], ("pull", "slothvault"))
-            self.assertEqual(calls[1][-3:], ("up", "-d", "slothvault"))
+            self.assertEqual(len(calls), 4)
+            self.assertEqual(calls[0][-2:], ("config", "--quiet"))
+            self.assertEqual(calls[1][-2:], ("pull", "slothvault"))
+            self.assertEqual(calls[2][-2:], ("config", "--quiet"))
+            self.assertEqual(calls[3][-3:], ("up", "-d", "slothvault"))
             self.assertEqual(list(root.glob(".slothvault-update-*")), [])
             self.assertIn('image: "holic512/slothvault:v2.0.0-build.77"', (root / "compose.yml").read_text(encoding="utf-8"))
         finally:
@@ -340,7 +353,7 @@ class ApplicationVerificationTests(unittest.TestCase):
                 def execute(command, **kwargs):
                     if fail_at in command:
                         raise InstallerError("controlled failure")
-                with patch.object(update, "check_deployment_update", return_value=check), patch.object(update, "prompt_yes_no", return_value=True), patch.object(compose, "run_command"), patch.object(update, "run_command", side_effect=execute), self.assertRaises(InstallerError):
+                with patch.object(update, "check_deployment_update", return_value=check), patch.object(update, "prompt_yes_no", return_value=True), patch.object(update, "run_command", side_effect=execute), self.assertRaises(InstallerError):
                     update.update_managed_application(root)
                 if fail_at == "pull":
                     self.assertEqual((root / "compose.yml").read_text(), original)
@@ -362,11 +375,11 @@ class ComposeValidationTests(unittest.TestCase):
             path = Path(directory)/"compose.yml"
             original = '# Managed by SlothVault install.py\nservices:\n  slothvault:\n    image: "holic512/slothvault:v2.0.0"\n    ports:\n      - "127.0.0.1:3000:3000"\n'
             path.write_text(original)
-            with patch.object(compose,"run_command") as command:
-                compose.pin_managed_application_image(path,"holic512/slothvault:v2.0.1")
-                command.assert_called_once_with(compose.compose_command(path,"config","--quiet"))
+            with patch.object(update,"run_command") as command:
+                update.pin_managed_application_image(path,"holic512/slothvault:v2.0.1")
+                command.assert_called_once_with(update.compose_command(path,"config","--quiet"))
             self.assertIn('127.0.0.1:3000:3000',path.read_text())
             before=path.read_text()
-            with patch.object(compose,"run_command",side_effect=InstallerError("invalid")), self.assertRaises(InstallerError):
-                compose.pin_managed_application_image(path,"holic512/slothvault:v2.0.2")
+            with patch.object(update,"run_command",side_effect=InstallerError("invalid")), self.assertRaises(InstallerError):
+                update.pin_managed_application_image(path,"holic512/slothvault:v2.0.2")
             self.assertEqual(path.read_text(),before)

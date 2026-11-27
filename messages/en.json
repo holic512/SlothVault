@@ -1333,7 +1333,7 @@
       },
       "updates": {
         "cardTitle": "System Updates",
-        "notice": "This page shows the latest official release and every newer release note. Run slothtool slothvault deploy on the host server to update directly to the latest release after confirmation.",
+        "notice": "This page shows the latest official release and every newer release note. Run ./update.py (or ./menu.py) from the standalone deployment tools on the host server to update directly to the latest release after confirmation.",
         "checkedAt": "Checked: {date}",
         "fields": {
           "installedVersion": "Running application version",

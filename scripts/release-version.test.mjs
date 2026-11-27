@@ -103,6 +103,18 @@ describe('independent module version preparation', () => {
     await expect(prepareModuleVersion('deployment', { root: f.root, check: true })).resolves.toMatchObject({ version: '1.1.2' })
   })
 
+  it('synchronizes embedded VERSION constants across standalone Deployment executables and validates mismatches', async () => {
+    const f = fixture('1.1.0', 'deployment')
+    f.write('menu.py', '#!/usr/bin/env python3\nVERSION = "1.1.0"\n')
+    f.write('restart.py', '#!/usr/bin/env python3\nVERSION = "1.1.0"\n')
+    expect((await prepareModuleVersion('deployment', { root: f.root })).version).toBe('1.1.1')
+    expect(f.read('menu.py')).toContain('VERSION = "1.1.1"')
+    expect(f.read('restart.py')).toContain('VERSION = "1.1.1"')
+    await expect(prepareModuleVersion('deployment', { root: f.root, check: true })).resolves.toMatchObject({ version: '1.1.1' })
+    f.write('restart.py', '#!/usr/bin/env python3\nVERSION = "0.0.0"\n')
+    await expect(prepareModuleVersion('deployment', { root: f.root, check: true })).rejects.toThrow('version does not match')
+  })
+
   it('rejects Deployment rollback and excluded tests do not cause a release', async () => {
     const f = fixture('1.1.0', 'deployment')
     f.write('tests/extra.py', '# excluded\n')

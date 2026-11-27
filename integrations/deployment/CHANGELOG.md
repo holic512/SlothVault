@@ -1,5 +1,12 @@
 # Deployment changes
 
+## 1.1.5
+
+- Convert `menu.py` and all seven operation commands (`install.py`, `check_update.py`, `update.py`, `start.py`, `stop.py`, `restart.py`, `status.py`) into self-contained `0755` single-file Python 3.10+ standard-library executables with embedded `VERSION` constants.
+- Remove the internal `slothvault_deploy/` package and runtime `module.json` dependency so any single command file can be copied and executed independently from any directory.
+- Chain all seven operation executables from `menu.py` via child subprocesses with symlink-aware resolution, `PATH` fallback, missing-command error reporting and clean `Ctrl+C` (`130`) propagation.
+- Decouple Deployment from `integrations/protocol/contract.json`, update standalone `USAGE.md`, and verify isolated single-file execution and version consistency before packaging.
+
 ## 1.1.4
 
 - Split installation, update checks, updates, start, stop, application-only restart and status into independently runnable Python scripts, with a Chinese numeric menu and shared root/help/version handling.

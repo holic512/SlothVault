@@ -425,7 +425,7 @@ async function main() {
           summary += `| ${platform} | ${formatMebibytes(metric.bytes)} MiB | ${delta} |\n`
         }
       } else summary += '- A complete image manifest was not produced. Check preceding job failures.\n'
-      summary += '\n### Install\n\n```bash\nnpm install -g @holic512/slothtool\nslothtool install slothvault\nsudo env HOME="$HOME" "$(command -v slothtool)" slothvault deploy\n```\n'
+      summary += '\n### Install / Update\n\nDownload and verify the standalone `deployment-v*` release archive, extract it, and run:\n\n```bash\nsudo ./menu.py --root /data/slothvault\n# or run a single self-contained command directly:\nsudo ./install.py --root /data/slothvault\nsudo ./update.py --root /data/slothvault\n```\n'
       if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary)
       process.stdout.write(summary)
       break

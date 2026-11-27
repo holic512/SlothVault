@@ -1333,7 +1333,7 @@
       },
       "updates": {
         "cardTitle": "系统更新",
-        "notice": "此页面展示最新正式版本与当前版本之后的全部更新日志。请在部署服务器上运行 slothtool slothvault deploy，经确认后直接更新到最新正式版本。",
+        "notice": "此页面展示最新正式版本与当前版本之后的全部更新日志。请在部署服务器上运行独立部署工具 ./update.py（或 ./menu.py），经确认后直接更新到最新正式版本。",
         "checkedAt": "检查时间：{date}",
         "fields": {
           "installedVersion": "当前应用版本",

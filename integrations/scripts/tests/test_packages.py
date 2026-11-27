@@ -53,16 +53,33 @@ class IndependentPackagesTest(unittest.TestCase):
             archive, manifest_path, _ = builder.package_module("deployment", directory / "out", "pending", [])
             builder.verify_package(archive, json.loads(manifest_path.read_text()))
             with tarfile.open(archive) as package:
+                for member in package.getmembers():
+                    if member.name.endswith(".py"):
+                        self.assertEqual(member.mode, 0o755, member.name)
                 package.extractall(directory / "extracted")
             root = directory / "extracted/package"
+            manifest_files = json.loads(manifest_path.read_text())["files"]
+            self.assertFalse(any(name.startswith("slothvault_deploy/") for name in manifest_files))
             for entry in sorted(builder.DEPLOYMENT_ENTRIES - {"USAGE.md"}):
+                isolated = directory / f"single-{entry}"
+                isolated.mkdir()
+                single_file = isolated / entry
+                shutil.copy2(root / entry, single_file)
                 for flag in ("--help", "--version"):
-                    result = subprocess.run([sys.executable, str(root / entry), flag], cwd=directory, text=True, capture_output=True, timeout=10)
+                    result = subprocess.run([sys.executable, str(single_file), flag], cwd=isolated, text=True, capture_output=True, timeout=10)
                     self.assertEqual(result.returncode, 0, result.stderr)
             menu = subprocess.run([sys.executable, str(root / "menu.py")], input="0\n", cwd=directory, text=True, capture_output=True, timeout=10)
             self.assertEqual(menu.returncode, 0, menu.stderr)
             self.assertIn("SlothVault 部署管理", menu.stdout)
-            self.assertFalse(any(name in json.loads(manifest_path.read_text())["files"] for name in ("slothvault_deploy/bridge.py", "slothvault_deploy/nginx.py", "slothvault_deploy/certbot.py")))
+
+    def test_deployment_script_version_mismatch_is_rejected_before_packaging(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "source"
+            shutil.copytree(builder.ROOT / "deployment", root / "deployment")
+            target = root / "deployment/restart.py"
+            target.write_text(re.sub(r'^VERSION = ".*"$', 'VERSION = "0.0.0"', target.read_text(), flags=re.MULTILINE))
+            with self.assertRaisesRegex(ValueError, "version does not match"):
+                builder.package_module("deployment", Path(tmp) / "out", "pending", [], root=root)
 
     def test_deployment_packaging_requires_every_operation(self):
         with tempfile.TemporaryDirectory() as tmp:

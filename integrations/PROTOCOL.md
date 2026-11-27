@@ -1,6 +1,6 @@
 # 跨仓库接口协议
 
-机器契约位于 [protocol/contract.json](./protocol/contract.json)，清单采用 JSON Schema 2020-12。`python3 integrations/scripts/validate_protocol.py` 校验两包、全部独立操作入口与服务端身份。Deployment 不提供桥协议。
+机器契约位于 [protocol/contract.json](./protocol/contract.json)（仅约束跨仓 `skill` 与服务端 MCP 身份），清单采用 JSON Schema 2020-12。`python3 integrations/scripts/validate_protocol.py` 校验 `skill` 契约与服务端身份。Deployment 完全独立于跨仓协议与桥协议。
 
 ## Release 契约
 
@@ -29,9 +29,9 @@ Tool schema、annotations 和 Service 定义业务边界。Resource 二进制内
 
 ## 独立 Deployment 命令
 
-完整归档解压后执行 `python3 menu.py`，或直接运行 install.py、check_update.py、update.py、start.py、stop.py、restart.py、status.py。各操作暴露 `main(argv=None) -> int`，支持 `--root`、`--help`、`--version`；退出码为成功 0、操作失败 1、参数错误 2、中断 130。菜单保留当前目录并在操作结束后重新显示。
+完整归档解压后可直接执行 `./menu.py`（或 `python3 menu.py`），也可直接运行或单独复制任意一个单文件可执行脚本（`install.py`、`check_update.py`、`update.py`、`start.py`、`stop.py`、`restart.py`、`status.py`，均具备 `0755` 权限且无任何同目录库依赖）。各操作暴露 `main(argv=None) -> int`，支持 `--root`、`--help`、`--version`；退出码为成功 0、操作失败 1、参数错误 2、中断 130。菜单保留当前目录，以子进程调用对应独立命令并在操作结束后重新显示。
 
-Deployment 元数据和清单保留 schema 1、module、version、minPython 及 SHA-256 文件清单，不再包含 bridgeApiMajor 或 protocolMajor。归档包含 menu.py、七个操作脚本、共享标准库模块与 USAGE.md；完整性检查要求所有入口齐全。Skill 清单兼容字段保持原样。
+Deployment 元数据和清单保留 schema 1、module、version、minPython 及 SHA-256 文件清单，不再包含 bridgeApiMajor、protocolMajor 或跨仓 `contract.json` 绑定。归档包含 `menu.py`、七个自包含单文件操作脚本与 `USAGE.md`；完整性检查要求所有入口齐全且内嵌 `VERSION` 与 `module.json` 一致。Skill 清单兼容字段保持原样。
 
 旧 --action、--bridge、--snapshot-json 与 Nginx/HTTPS/证书操作已移除。重启仅作用于 slothvault 应用。现有 Compose 标记、端口与数据配置保持兼容；更新固定目标版本，拉取后激活并核验本地运行镜像、发布标识及健康，具体见 [随包说明](deployment/USAGE.md)。
 

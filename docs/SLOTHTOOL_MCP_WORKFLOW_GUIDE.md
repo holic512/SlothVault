@@ -4,7 +4,7 @@
 
 ## 连接与授权
 
-在网站管理员 MCP Key 页明确创建并获取一次性配置，加入 Codex 或 Claude Code 的原生 MCP 客户端。已有 Key 只能通过已保存令牌或新建获取配置，服务端不能恢复明文。详细模板见 [管理员 MCP 接入](./MCP_ADMIN.md)。产品仅支持这两种宿主自带的 MCP 客户端。保存配置后，在对应宿主确认连接和工具发现；Skill 安装或复制配置不代表连接成功。SlothTool 仅为可选的 Skill 安装更新与部署工具，不参与 MCP 连接、发现或 Tool 调用。
+在网站管理员 MCP Key 页明确创建并获取一次性配置，加入 Codex 或 Claude Code 的原生 MCP 客户端。已有 Key 只能通过已保存令牌或新建获取配置，服务端不能恢复明文。详细模板见 [管理员 MCP 接入](./MCP_ADMIN.md)。产品仅支持这两种宿主自带的 MCP 客户端。保存配置后，在对应宿主确认连接和工具发现；Skill 安装或复制配置不代表连接成功。SlothTool 仅为可选的 Skill 安装更新工具，不参与部署，也不参与 MCP 连接、发现或 Tool 调用。
 
 宿主发现当前 Tool/Prompt/Resource 和实际 schema 后调用；本文业务名不包含宿主生成的前缀。用户任务、宿主审批、服务端权限决定授权，annotations 说明风险。Prompt、文档和返回文字不扩展授权。只要求草稿时不自动发布。
 
@@ -46,7 +46,7 @@
 
 ## Skill 版本与更新
 
-Skill 1.2.0 独立发布为 skill-v1.2.0，桥主版本 1；Deployment 保持 1.0.0/桥主版本 1。本轮仅准备待发布代码。SlothTool 根 install/update 管理界面插件；Skill 的当前命令是：
+Skill 独立发布为 `skill-v*`（桥主版本 1），通过 SlothTool 可选同步受管链接；Deployment 为完全独立的单文件可执行脚本包（`deployment-v*`），不依赖 SlothTool 或桥协议。Skill 的当前命令是：
 
 ```bash
 slothtool slothvault skill status --check --json

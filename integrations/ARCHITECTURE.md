@@ -7,7 +7,7 @@
 | 标准 MCP、业务 Tool/Prompt/Resource、Key 和网站 | SlothVault | 应用 Docker/源码 Release | `/mcp`、网站 |
 | 连接、发现、调用、审批与配置 | Codex、Claude Code 原生客户端 | 宿主自身 | 原生 Streamable HTTP MCP |
 | 智能体业务说明 | SlothVault | `skill-vX.Y.Z` | 手动安装或 SlothTool 受管链接 |
-| 主机部署、应用更新与独立菜单 | SlothVault | `deployment-vX.Y.Z` | 独立 Python 脚本与 menu.py |
+| 主机部署、应用更新与独立菜单 | SlothVault | `deployment-vX.Y.Z` | 8 个自包含单文件 Python 可执行脚本（`menu.py` 子进程串联） |
 | 包校验、版本指针、TUI、Skill 链接 | SlothTool | 根包与界面插件 | `slothtool slothvault` / `slothtool sv` |
 
 产品仅支持 Codex、Claude Code 自带的 MCP 客户端，不提供第三方客户端、自建客户端、代理或桥接适配。SlothTool 可选，用于 Skill 安装更新，不参与 MCP 连接、发现或 Tool 调用。Skill 安装和连接配置分别进行；Deployment 不依赖 MCP 接入。
@@ -24,7 +24,7 @@
 
 两模块各自使用 module.json 和 CHANGELOG，以 `package/` 为归档根目录，清单包含归档和逐文件 SHA-256。Skill 保留现有协议主版本字段；Deployment 只声明 Python 3.10+ 和独立入口，不再声明桥协议。README/CHANGELOG 不进入运行归档；Deployment 的 USAGE.md 随包交付，其变化按打包内容准备版本。
 
-SlothTool 只管理 Skill。根 install/update 管理界面；显式 Skill 命令同步独立 Release 和受管链接。Deployment 按安装、更新检查、更新、启动、停止、应用重启和状态拆为七个独立文件，menu.py 提供中文数字菜单。Docker 输出直接显示，移除 Nginx、HTTPS、证书及 JSON 行桥。
+SlothTool 只管理 Skill。根 install/update 管理界面；显式 Skill 命令同步独立 Release 和受管链接。Deployment 彻底脱离跨仓协议与内部共享包，按安装、更新检查、更新、启动、停止、应用重启和状态拆为七个 `0755` 自包含单文件可执行脚本，任意单文件可单独拷贝运行；`menu.py` 通过子进程串联调用全部命令。Docker 输出直接显示，移除 Nginx、HTTPS、证书及 JSON 行桥。
 
 应用更新仍检查实际版本、固定目标后确认一次，拉取后激活并重建，再本地核验运行镜像、发布标识和健康。包、宿主、服务端和应用版本分别管理。现有部署的端口和数据目录不因拆分改变。
 

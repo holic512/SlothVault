@@ -4,7 +4,7 @@
 
 手动安装时，将 `slothvault-mcp` 整个目录复制到用户级 Skill 目录，例如 `$CODEX_HOME/skills/slothvault-mcp`（默认 `~/.codex/skills/slothvault-mcp`）或 Claude Code 的 `~/.claude/skills/slothvault-mcp`。先检查已有自定义内容，避免覆盖。
 
-SlothTool 是可选的 Skill 安装更新与部署工具，不参与 MCP 连接、发现或 Tool 调用。它独立管理 Skill 和 Deployment；根安装命令管理界面插件，Skill 使用：
+SlothTool 是可选的 Skill 安装更新工具，不参与部署，也不参与 MCP 连接、发现或 Tool 调用。根安装命令管理界面插件，Skill 使用：
 
 ```bash
 slothtool slothvault skill status --check --json

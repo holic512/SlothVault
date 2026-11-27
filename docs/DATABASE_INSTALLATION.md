@@ -14,15 +14,17 @@ SlothVault 的发布包同时包含 SQLite、MySQL 和 PostgreSQL 支持，但�
 
 ## Docker 部署
 
-发布版通过 SlothTool 的 `sv` 插件运行独立 Deployment Package。该纯标准库 Python 3.10+ 部署程序运行在宿主机而不是应用容器中；它会选择 provider、生成唯一的 `/data/slothvault/compose.yml`、创建私有持久化目录，再调用已安装的 Docker Compose v2 拉取并启动发布镜像。插件不安装 Docker Engine，也不覆盖已有的 Compose 文件或非空数据目录。
+发布版通过独立的纯标准库 Python 3.10+ 单文件可执行脚本（[integrations/deployment/](../integrations/deployment/README.md)）在宿主机运行，不依赖 SlothTool、Node.js 或第三方包。脚本会选择 provider、生成唯一的 `/data/slothvault/compose.yml`、创建私有持久化目录，再调用已安装的 Docker Compose v2 拉取并启动发布镜像。脚本不安装 Docker Engine，也不覆盖已有的 Compose 文件或非空数据目录。
+
+下载并核验 `deployment-v*` 独立发布包解压后，可直接通过菜单串联操作，或单独运行（甚至单独拷贝）任意命令脚本：
 
 ```bash
-npm install -g @holic512/slothtool
-slothtool install slothvault
-sudo env HOME="$HOME" "$(command -v slothtool)" slothvault deploy
+sudo ./menu.py --root /data/slothvault
+# 或直接执行单个独立命令：
+sudo ./install.py --root /data/slothvault
 ```
 
-如 `/data` 需要管理员权限，请从一开始使用 `sudo env HOME="$HOME" "$(command -v slothtool)" slothvault deploy`，以保留安装用户的 SlothTool 数据目录；后续 `docker compose` 维护命令使用相同权限。首次启动后访问实际服务地址的 `/install` 页面创建首位管理员。
+如 `/data` 需要管理员权限，请从一开始使用 `sudo` 运行对应部署脚本；后续 `docker compose` 维护命令使用相同权限。首次启动后访问实际服务地址的 `/install` 页面创建首位管理员。
 
 | 模式 | 服务 | 生成的 Compose 文件 | 应用数据目录 | 数据库目录 |
 | --- | --- | --- | --- | --- |
@@ -34,94 +36,25 @@ sudo env HOME="$HOME" "$(command -v slothtool)" slothvault deploy
 
 SQLite 只启动应用容器，并使用固定路径 `/app/data/database/slothvault.db` 创建并初始化受管数据库；页面不能填写任意 SQLite 文件路径。MySQL Compose 使用 MySQL 8.0、InnoDB、`utf8mb4`；PostgreSQL Compose 使用 PostgreSQL 16。两种服务器数据库都会先通过健康检查，应用才会使用同一组初始化参数自动保存加密连接配置并初始化空库。
 
-### 已有 Nginx 的反向代理
+### 运维命令与版本更新
 
-SlothTool 部署程序支持标准系统级 Nginx 与显式指定的官方 Docker Hub `nginx` 容器。明确不支持宝塔 Nginx、`/www/server/nginx`、`/www/server/panel/vhost/nginx`、宝塔/面板镜像、其他第三方面板托管的 Nginx，也不会自动改造或接管已有第三方 Nginx。程序不会安装 Nginx、覆盖非 SlothVault 生成的同名站点文件、删除容器、重建容器或执行 `docker compose down`。
+独立部署包提供 7 个自包含单文件命令与 1 个统一菜单：`menu.py`、`install.py`、`check_update.py`、`update.py`、`start.py`、`stop.py`、`restart.py`、`status.py`。
 
-默认 `--nginx-mode auto` 只从宿主机 `PATH` 检测系统级 Nginx，找不到时不会扫描 Docker 容器。系统级模式只使用 `/etc/nginx/sites-available` + `/etc/nginx/sites-enabled` 或 `/etc/nginx/conf.d`；检测到实际二进制或 Nginx 配置来源属于宝塔目录时会直接以中文错误拒绝。已有实例可再次运行 `sudo env HOME="$HOME" "$(command -v slothtool)" slothvault deploy`，选择“配置或更新 Nginx 反向代理”。
-
-选择后，脚本会要求输入一个站点域名或 IPv4 地址及 Nginx HTTP 监听端口（默认 `80`），并执行以下受控流程：
-
-1. 仅在 `/etc/nginx/sites-available` + `/etc/nginx/sites-enabled` 或 `/etc/nginx/conf.d` 中生成 `slothvault.conf`；找不到这些标准目录时停止，不猜测或创建未知 Nginx 配置结构。
-2. 生成 `proxy_pass http://127.0.0.1:<SlothVault 端口>`、`proxy_http_version 1.1`、`Host`、`X-Real-IP`、`X-Forwarded-For`、`X-Forwarded-Proto` 和 `X-Forwarded-Host` 请求头。
-3. 使用 `nginx -t` 验证语法和文件引用，再用 `nginx -T` 确认生成的站点确实被主配置加载；任一步失败都会恢复本轮写入的站点配置或启用链接。
-4. 在 Nginx 已运行时重载服务；未运行时经用户再次确认后启动服务。
-5. 将 SlothVault 容器的宿主机端口绑定改为 `127.0.0.1:<端口>:3000`，然后重新创建容器，以阻止直接绕过 Nginx 的公网访问。
-
-该操作需要写入 `/etc/nginx`，请使用 `sudo env HOME="$HOME" "$(command -v slothtool)" slothvault deploy`。HTTP 反向代理可以使用自定义监听端口；若要申请证书，请使用独立的“申请或更新 Let's Encrypt HTTPS 证书”菜单，它固定使用标准 `80` 和 `443` 端口。
-
-### 官方 Docker Nginx
-
-Docker 模式要求用户明确指定容器名，且只接受镜像引用 `nginx`、`library/nginx` 或 `docker.io/library/nginx`（允许 tag/digest）。不提供 `--nginx-config-dir`：脚本只从 `docker inspect` 的 bind mount 推导安全写入目标，优先处理 `宿主机目录 -> /etc/nginx/conf.d` 并写入 `<Source>/slothvault.conf`，其次处理 `宿主机目录 -> /etc/nginx` 并写入 `<Source>/conf.d/slothvault.conf`。named volume、没有配置 bind mount、软链接、路径穿越、非普通 `slothvault.conf` 都会被拒绝。
-
-Nginx 容器必须先启动，并与受管 SlothVault 服务共享一个非 host Docker 网络。脚本调用 `docker compose -f /data/slothvault/compose.yml ps -q slothvault` 取得应用容器后检查共同网络和 `slothvault` 别名；满足后配置固定生成 `proxy_pass http://slothvault:3000;`。Docker Nginx 中的 `127.0.0.1` 是容器自身，因此不会被作为回退上游；没有可靠共同网络时脚本停止，并提示先把 Nginx 容器连接到对应的 `slothvault-<provider>_default` 网络。
+- `start.py` / `stop.py` 作用于整个受管 Compose 实例（含数据库），保留持久化数据。
+- `restart.py` 仅重启 `slothvault` 应用容器，数据库保持运行。
+- `check_update.py` 只读展示最新正式 Release 以及当前版本之后的全部更新日志。
+- `update.py` 在确认一次后先通过私有临时 Compose 拉取目标固定正式版本镜像，再原子更新 `compose.yml` 并重建应用，最后在本地核验运行镜像、发布标识和健康状态（最多等待 120 秒）。它不会依赖可变的 `latest` tag，也不会改动端口、数据库、持久化目录或其他 Compose 配置。请通过脚本执行更新，不要直接对仍指向 `latest` 的旧 Compose 文件运行 `pull`：
 
 ```bash
-sudo env HOME="$HOME" "$(command -v slothtool)" slothvault deploy \
-  --action nginx \
-  --nginx-mode docker \
-  --nginx-container slothvault-nginx
+sudo ./check_update.py --root /data/slothvault
+sudo ./update.py --root /data/slothvault
+sudo ./status.py --root /data/slothvault
+sudo ./restart.py --root /data/slothvault
 ```
 
-一个使用 SQLite 受管网络的官方容器示例：
+反向代理（Nginx / Caddy 等）与 HTTPS 证书由宿主机管理员自行维护；部署脚本不再修改代理配置或证书，也不会改动现有回环端口绑定（如 `127.0.0.1:<端口>:3000`）。
 
-```yaml
-services:
-  nginx:
-    image: nginx:alpine
-    container_name: slothvault-nginx
-    ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - /opt/slothvault/nginx/conf.d:/etc/nginx/conf.d:ro
-      - /data/slothvault/acme-challenge:/var/www/slothvault-acme:ro
-      - /etc/letsencrypt:/etc/letsencrypt:ro
-    networks:
-      - slothvault-sqlite_default
-
-networks:
-  slothvault-sqlite_default:
-    external: true
-```
-
-配置目录在宿主机必须存在且可写；容器内可以使用只读挂载。脚本写入后只会运行 `docker exec slothvault-nginx nginx -t`、`docker exec slothvault-nginx nginx -T`、`docker exec slothvault-nginx nginx -s reload`。它不会调用宿主机 `nginx -t/-T` 或 `systemctl reload nginx` 作为 Docker 模式最终验证/重载。校验或重载失败时，脚本恢复原受管配置或删除本轮新文件，再次在容器内执行语法检查并重载恢复后的配置。
-
-### Let's Encrypt HTTPS 与自动续约
-
-HTTPS 菜单采用 Certbot `certonly --webroot` HTTP-01 验证，SlothTool 部署程序生成的 Nginx 配置是唯一配置来源，不使用会自动修改站点文件的 `certbot --nginx`。输入普通 DNS 域名（可输入多个，首个为主域名和证书目录名）、联系邮箱并确认 Let’s Encrypt 服务条款后，受管 Nginx 配置将按以下方式切换：
-
-1. 临时在 `80` 端口从 `/data/slothvault/acme-challenge` 提供 `/.well-known/acme-challenge/`，其余请求仍反代至应用；系统级模式使用 `127.0.0.1:<端口>`，Docker 模式使用已验证的 `slothvault:3000`。
-2. Certbot 成功签发后，HTTP 仅保留挑战路径，其他请求以 `301` 跳转至 HTTPS；Nginx 在 `443` 使用 `/etc/letsencrypt/live/<主域名>/fullchain.pem` 和 `privkey.pem` 反代 SlothVault。Docker 模式使用 inspect 推导出的容器内证书路径。
-3. 在证书签发前，脚本会将 Compose 应用端口绑定到 `127.0.0.1`，由临时 HTTP 代理保持服务可达；这会阻止直接绕过 Nginx 的公网访问。若签发前的步骤失败，会恢复本轮受管 Nginx 和 Compose 改动；HTTPS 激活失败时会保留已签发证书并恢复可用的临时 HTTP 代理。
-
-只支持明确的普通 DNS 域名；不支持 IP、通配符、DNS-01 和自定义 CA。请在运行前确认各域名 A/AAAA 已指向此服务器，并在云安全组/防火墙中开放 TCP `80` 与 `443`。脚本会显示本机 DNS 解析结果，但不会通过公网 IP 自动比对替用户判断 DNS 指向。不会默认开启 HSTS。
-
-未检测到 Certbot 时，脚本只会在 Debian/Ubuntu 使用 `apt-get update` + `apt-get install certbot`，或在 Fedora/RHEL 使用 `dnf install -y certbot`。其他发行版、缺少包管理器或 RHEL 软件源没有 Certbot 时会停止并要求管理员处理；不会自动添加第三方仓库或改用 Snap。
-
-成功后，脚本写入 Certbot deploy hook，使续约成功后重载 Nginx。若已有活动的 Certbot systemd timer 则复用；否则创建 `slothvault-certbot-renew.timer`，每天两次并使用随机延迟运行续约；没有 systemd 时生成 cron 后备任务。首次配置最后执行 `certbot renew --dry-run --run-deploy-hooks`。菜单“查看证书状态或立即尝试续约”会显示本实例主证书文件状态，并可执行一次实际的 `certbot renew` 检查；Certbot 会按其原生行为检查宿主机所有受管理证书。
-
-Docker HTTPS 在申请前还必须确认两个 bind mount：宿主机 `/data/slothvault/acme-challenge` 映射到容器的明确 ACME Webroot，以及完整宿主机 `/etc/letsencrypt` 映射到容器明确证书根目录（不能只挂载 `live`，因为证书文件会链接到 `archive`）。缺少任一挂载时会在签发前停止。Docker 模式的 Certbot deploy hook 仅执行已验证容器的 `docker exec <容器> nginx -s reload`，不调用 `systemctl`。
-
-```bash
-sudo env HOME="$HOME" "$(command -v slothtool)" slothvault deploy \
-  --action https \
-  --nginx-mode docker \
-  --nginx-container slothvault-nginx
-```
-
-常见 Docker 排查命令：`docker inspect slothvault-nginx`、`docker exec slothvault-nginx nginx -t`、`docker exec slothvault-nginx nginx -T`、`docker network inspect slothvault-sqlite_default`。脚本不会自动修改这些挂载或连接网络。
-
-若使用 SELinux 且 Nginx 出现 `502 Bad Gateway`，部署者还需根据发行版安全策略允许 Nginx 连接本机上游服务。
-
-安装脚本提供“更新、启动、停止、状态、配置或更新 Nginx 反向代理、申请或更新 Let's Encrypt HTTPS 证书、查看证书状态或立即尝试续约”操作。检查更新会显示最新正式 Release 以及当前版本之后每个正式 Release 的日志；确认更新后，脚本将受管 Compose 中的官方镜像标签固定到最新正式版本，再执行镜像拉取与 `up -d`。它不会依赖可变的 `latest` tag，也不会改动端口、数据库、持久化目录或其他 Compose 配置。请通过脚本执行更新，不要直接对仍指向 `latest` 的旧 Compose 文件运行 `pull`：
-
-```bash
-sudo env HOME="$HOME" "$(command -v slothtool)" slothvault deploy --action check-update
-sudo env HOME="$HOME" "$(command -v slothtool)" slothvault deploy --action update
-```
-
-仓库内的 `docker-compose.yml`、`docker-compose.mysql.yml`、`docker-compose.postgresql.yml` 及 `.env.docker.*.example` 仍用于源码构建和本地开发。不要将该源码模式的相对 `docker-data/` 目录与 SlothTool 部署程序的 `/data/slothvault/` 部署混用。
+仓库内的 `docker-compose.yml`、`docker-compose.mysql.yml`、`docker-compose.postgresql.yml` 及 `.env.docker.*.example` 仍用于源码构建和本地开发。不要将该源码模式的相对 `docker-data/` 目录与独立部署工具的 `/data/slothvault/` 部署混用。
 
 ### 自动引导与首次管理员
 
@@ -214,7 +147,7 @@ CA 内容随数据库配置一起加密，不会通过安装状态接口返回�
 
 ## 旧 profile 部署与 provider 切换
 
-SlothTool 部署程序与仓库内的三种源码 Compose 模板都不会自动读取或移动旧 profile 方案的 `docker-data/config`、`docker-data/database`、`docker-data/mysql` 或 `docker-data/postgres`。先在升级本仓库或切换部署方式前，保留旧容器的 Compose 文件和运行环境，并完成备份；不要把旧目录挂载到新的应用或数据库数据路径。
+独立部署脚本与仓库内的三种源码 Compose 模板都不会自动读取或移动旧 profile 方案的 `docker-data/config`、`docker-data/database`、`docker-data/mysql` 或 `docker-data/postgres`。先在升级本仓库或切换部署方式前，保留旧容器的 Compose 文件和运行环境，并完成备份；不要把旧目录挂载到新的应用或数据库数据路径。
 
 切换旧部署或 provider 的安全步骤：
 

@@ -9,7 +9,7 @@
  * @author holic512
  */
 import { execFileSync } from 'node:child_process'
-import { appendFile, readFile, writeFile } from 'node:fs/promises'
+import { appendFile, readdir, readFile, writeFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -146,6 +146,21 @@ export async function prepareModuleVersion(module, { root = new URL('../', impor
   const synchronizedEntry = module !== 'skill' || entryVersions[0][1] === version ? entry
     : entry.replace(frontmatter[0], frontmatter[0].replace(/^  version:.*$/m, `  version: "${version}"`))
   if (module === 'skill' && check && entryVersions[0][1] !== version) throw new Error('Skill metadata version does not match module.json')
+  const deploymentScriptUpdates = []
+  if (module === 'deployment') {
+    const entries = (await readdir(directory, { withFileTypes: true })).filter(item => item.isFile() && item.name.endsWith('.py')).map(item => item.name).sort()
+    for (const name of entries) {
+      const scriptPath = new URL(name, directory)
+      const source = await readFile(scriptPath, 'utf8')
+      const matches = [...source.matchAll(/^VERSION = "(\d+\.\d+\.\d+)"[ \t]*\r?$/gm)]
+      if (matches.length === 0) continue
+      if (matches.length !== 1) throw new Error(`Deployment script ${name} must contain a single VERSION constant`)
+      if (matches[0][1] !== version) {
+        if (check) throw new Error(`Deployment script ${name} version does not match module.json`)
+        deploymentScriptUpdates.push([scriptPath, source.replace(/^VERSION = "\d+\.\d+\.\d+"([ \t]*\r?)$/m, `VERSION = "${version}"$1`)])
+      }
+    }
+  }
   let changelog = await readFile(changelogPath, 'utf8')
   if (!new RegExp(`^## ${version.replaceAll('.', '\\.')}\\s*$`, 'm').test(changelog)) {
     if (check) throw new Error(`${label} CHANGELOG.md is missing the ${version} section`)
@@ -162,6 +177,7 @@ export async function prepareModuleVersion(module, { root = new URL('../', impor
       await writeFile(modulePath, `${JSON.stringify(metadata, null, 2)}\n`, 'utf8')
     }
     if (synchronizedEntry !== entry) await writeFile(entryPath, synchronizedEntry, 'utf8')
+    for (const [scriptPath, updatedSource] of deploymentScriptUpdates) await writeFile(scriptPath, updatedSource, 'utf8')
     await writeFile(changelogPath, changelog, 'utf8')
     if (synchronizedReadme !== readme) await writeFile(readmePath, synchronizedReadme, 'utf8')
   }

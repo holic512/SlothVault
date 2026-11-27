@@ -12,7 +12,6 @@ on:
   pull_request:
     paths:
       - 'integrations/deployment/**'
-      - 'integrations/protocol/**'
       - 'integrations/scripts/**'
       - 'scripts/release-version.mjs'
       - 'scripts/release-version.test.mjs'
@@ -24,7 +23,6 @@ on:
     branches: [master, main]
     paths:
       - 'integrations/deployment/**'
-      - 'integrations/protocol/**'
       - 'integrations/scripts/**'
       - 'scripts/release-version.mjs'
       - 'scripts/release-version.test.mjs'

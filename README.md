@@ -102,13 +102,13 @@ APP_DATA_PATH=./data UPLOAD_STORAGE_PATH=./data/uploads npm run dev
 
 前置条件：**Docker Engine、Docker Compose v2、Python 3.10+**。部署程序不自动安装 Docker；发布镜像支持 `linux/amd64` 与 `linux/arm64`。
 
-通过 SlothTool 安装并运行独立部署包：
+直接运行仓库中的独立部署菜单（所有命令均为自包含单文件可执行脚本）：
 
 ```bash
-sudo python3 integrations/deployment/menu.py
+sudo ./integrations/deployment/menu.py
 ```
 
-也可下载独立 Deployment Release，核验并解压后执行 `python3 menu.py`；直接安装使用 `python3 install.py`。部署工具不依赖 SlothTool，完整说明见 [部署操作指南](integrations/deployment/USAGE.md)。程序交互选择数据库，默认生成 `/data/slothvault/compose.yml` 并启动应用；首次 schema 初始化完成后，再访问站点的 `/install` 创建管理员。
+也可下载独立 Deployment Release，核验并解压后执行 `./menu.py`；任意单个操作脚本（如 `./install.py`、`./update.py`、`./restart.py`、`./status.py`）也可单独复制到 `/usr/local/bin` 等位置独立运行。部署工具完全不依赖 SlothTool 或外部包，完整说明见 [部署操作指南](integrations/deployment/USAGE.md)。程序交互选择数据库，默认生成 `/data/slothvault/compose.yml` 并启动应用；首次 schema 初始化完成后，再访问站点的 `/install` 创建管理员。
 
 | 持久化内容 | 默认位置 |
 | --- | --- |
@@ -116,7 +116,7 @@ sudo python3 integrations/deployment/menu.py
 | MySQL 数据（选择该模式时） | `/data/slothvault/mysql` |
 | PostgreSQL 数据（选择该模式时） | `/data/slothvault/postgresql` |
 
-完整的 Nginx、HTTPS、更新与排错步骤集中在[部署指南](./integrations/deployment/README.md)。仓库内的三份 `docker-compose*.yml` 保留用于源码构建和本地开发，安装与目录隔离规则见[数据库指南](./docs/DATABASE_INSTALLATION.md)。
+完整的安装、更新与启停操作集中在[部署指南](./integrations/deployment/README.md)；反向代理与 HTTPS 证书由宿主机管理员独立维护。仓库内的三份 `docker-compose*.yml` 保留用于源码构建和本地开发，安装与目录隔离规则见[数据库指南](./docs/DATABASE_INSTALLATION.md)。
 
 > **部署前请注意**：持久化数据目录与加密密钥必须一并保护；不要把上传文件放入 `public/`。当前短期挑战与限流使用进程内状态，不能将多个应用副本直接当作已支持的高可用部署。
 
@@ -173,7 +173,7 @@ sudo python3 integrations/deployment/menu.py
 
 ## 管理员 MCP 与项目文档维护
 
-内置 Streamable HTTP 入口 **`/mcp`** 使用可撤销的管理员 MCP Key 鉴权，不复用网页 Cookie。当前产品支持 **Codex、Claude Code 自带的原生 MCP 客户端**直连；SlothTool 只负责可选的 Skill 管理与部署，不参与 MCP 连接或工具调用。
+内置 Streamable HTTP 入口 **`/mcp`** 使用可撤销的管理员 MCP Key 鉴权，不复用网页 Cookie。当前产品支持 **Codex、Claude Code 自带的原生 MCP 客户端**直连；SlothTool 仅作为可选的 Skill 安装更新工具，不参与部署，也不参与 MCP 连接或工具调用。
 
 项目文档工作流可以从源码建立文档，或在保留历史发布版本的前提下增量更新：
 
@@ -264,7 +264,7 @@ docs/                        安装、权限、备份、存证与发布指南
 | 你想做什么 | 从这里开始 |
 | --- | --- |
 | 安装或迁移数据库 | [数据库安装与迁移](./docs/DATABASE_INSTALLATION.md) |
-| 在 Linux 部署、配置 Nginx / HTTPS 或更新 | [Deployment 部署指南](./integrations/deployment/README.md) |
+| 在 Linux 部署、启停或更新应用 | [Deployment 部署指南](./integrations/deployment/README.md) |
 | 管理会员、阅读与下载权限 | [会员与项目访问](./docs/MEMBERSHIP_PROJECT_ACCESS.md) |
 | 安装插件、管理插件数据与备份 | [插件运维指南](./docs/plugins/operations.md) |
 | 配置 Solana 主网 USDT / SOL 购分 | [Solana 支付插件](./plugins/sol-payments/README.md) |

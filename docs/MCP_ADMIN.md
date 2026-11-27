@@ -8,7 +8,7 @@ POST https://<你的 SlothVault 域名>/mcp
 
 该入口仅接受通过管理员 MCP Key 认证的请求。它不接受、也不会回退到浏览器的 `sv_session` Cookie。
 
-产品仅支持 **Codex、Claude Code 自带的 MCP 客户端**，只维护这两种宿主的配置与使用指导，不提供第三方客户端适配、自建客户端、代理或桥接接入支持。服务端保持标准 MCP 协议，以管理员 MCP Key 鉴权，不根据 `clientInfo.name`、客户端版本或 User-Agent 判断准入。SlothTool 是可选的 Skill 安装更新与部署工具，不参与连接、发现或 Tool 调用。
+产品仅支持 **Codex、Claude Code 自带的 MCP 客户端**，只维护这两种宿主的配置与使用指导，不提供第三方客户端适配、自建客户端、代理或桥接接入支持。服务端保持标准 MCP 协议，以管理员 MCP Key 鉴权，不根据 `clientInfo.name`、客户端版本或 User-Agent 判断准入。SlothTool 仅是可选的 Skill 安装更新工具，不参与部署，也不参与 MCP 连接、发现或 Tool 调用。
 
 ## 创建与管理 MCP Key
 
