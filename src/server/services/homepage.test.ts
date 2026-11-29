@@ -1,3 +1,5 @@
+import { fromMarkdown } from '@/modules/document/interop/markdown'
+import { serializeDocument } from '@/modules/document/core'
 import type { AppPrismaClient } from '@/server/database/client'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -29,7 +31,7 @@ describe('system homepage', () => {
     await expect(ensureInitialHomepage(client)).resolves.toBe(true)
     expect(findFirst).toHaveBeenCalledWith({ select: { id: true } })
     expect(create).toHaveBeenCalledWith({
-      data: { content: '', status: 1 },
+      data: { content: serializeDocument(fromMarkdown('')), status: 1 },
     })
   })
 
@@ -45,7 +47,7 @@ describe('system homepage', () => {
   })
 
   it('returns no content when the enabled homepage is blank', async () => {
-    mocks.prisma.systemHomepage.findFirst.mockResolvedValue({ content: ' \n ' })
+    mocks.prisma.systemHomepage.findFirst.mockResolvedValue({ content: serializeDocument(fromMarkdown(' \n ')) })
 
     await expect(getHomepageContent()).resolves.toBeNull()
     expect(mocks.prisma.systemHomepage.findFirst).toHaveBeenCalledWith({
@@ -56,8 +58,8 @@ describe('system homepage', () => {
   })
 
   it('returns the enabled homepage content without substituting a default document', async () => {
-    mocks.prisma.systemHomepage.findFirst.mockResolvedValue({ content: '# Published homepage' })
+    mocks.prisma.systemHomepage.findFirst.mockResolvedValue({ content: serializeDocument(fromMarkdown('# Published homepage')) })
 
-    await expect(getHomepageContent()).resolves.toBe('# Published homepage')
+    await expect(getHomepageContent()).resolves.toEqual(fromMarkdown('# Published homepage'))
   })
 })

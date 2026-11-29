@@ -1,3 +1,5 @@
+import { fromMarkdown } from '@/modules/document/interop/markdown'
+import { serializeDocument } from '@/modules/document/core'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
@@ -42,7 +44,7 @@ describe('public independent articles', () => {
       title: 'Independent',
       summary: null,
       cover: null,
-      content: '# Body',
+      content: serializeDocument(fromMarkdown('# Body')),
       publishedAt,
       updatedAt,
       requiredMembershipLevel: null,
@@ -117,9 +119,9 @@ describe('public independent articles', () => {
       allowedMembershipLevels: [{ id: '2', name: 'VIP', rank: 2, status: 1 }],
     }
 
-    mocks.prisma.article.findFirst.mockResolvedValueOnce({ ...article, id: 8, publicId: article.id, allowedMemberships: [{ membershipLevel: { id: 2, name: 'VIP', rank: 2, status: 1 } }] }).mockResolvedValueOnce({ content: '# Private body' })
+    mocks.prisma.article.findFirst.mockResolvedValueOnce({ ...article, id: 8, publicId: article.id, allowedMemberships: [{ membershipLevel: { id: 2, name: 'VIP', rank: 2, status: 1 } }] }).mockResolvedValueOnce({ content: serializeDocument(fromMarkdown('# Private body')) })
     await expect(resolvePublicArticleReader(article, { userId: 7, role: 'USER' })).resolves.toMatchObject({
-      content: '# Private body',
+      content: fromMarkdown('# Private body'),
       locked: false,
       viewerAuthenticated: true,
     })

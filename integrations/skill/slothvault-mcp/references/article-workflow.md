@@ -2,7 +2,7 @@
 
 ## Locate the target
 
-An explicit `articleId` goes directly to `content.article.get`. Otherwise use `content.article.list` with a focused title keyword and paginate candidates as needed. MCP 5 lists return metadata only; never infer a body from `summary`. Read candidate details only to inspect content, edit it, or resolve ambiguity. Reuse discovery and a current detail result within the task.
+An explicit `articleId` goes directly to `content.article.get`. Otherwise use `content.article.list` with a focused title keyword and paginate candidates as needed. MCP 6 lists return metadata only; never infer a body from `summary`. Read candidate details only to inspect content, edit it, or resolve ambiguity. Reuse discovery and a current detail result within the task.
 
 Before creating, search for existing articles. Keywords match titles and summaries; compare the full title and task context. A title can exceed the keyword limit: use a distinctive substring accepted by the discovered schema, then compare the complete title locally. An exact title match is a candidate, not permission to overwrite it. Multiple plausible candidates need clarification; do not guess a merge or create a second article to escape ambiguity. Search pagination is not a snapshot and does not provide a uniqueness guarantee.
 
@@ -22,7 +22,7 @@ It requires Python 3.10+ standard library only. `-` reads UTF-8 stdin. Exit 0 me
 
 Resolve relevant findings, not intentional examples. An unfinished draft may still be saved when requested; warnings are not a publication gate. Static checks cannot verify technical truth or completeness of reasoning. Rerun only after relevant body changes. Metadata-only edits do not need the textbook or checker.
 
-Use `content.article.create` once with prepared fields, or `content.article.update` with `articleId` and only changed fields. Use `null` only for intentional clearing of nullable fields; omission preserves them. Skip a no-op update. Keep membership changes in the web administrator interface. A successful mutation returns the full article: reuse it to verify saved fields and state instead of an automatic second `get`.
+Convert Markdown via `content.document.from_markdown`; use its `document` object as `content`. Check existing `.json` documents directly with `check_article.py article.json`. Use `content.article.create` once with prepared fields, or `content.article.update` with `articleId` and only changed fields. Use `null` only for intentional clearing of nullable fields; omission preserves them. Skip a no-op update. Keep membership changes in the web administrator interface. A successful mutation returns the full article: reuse it to verify saved fields and state instead of an automatic second `get`.
 
 If the working draft has become stale through a long interruption or signs of another editor, read the current article before overwriting it and reconcile changes. Articles have no revision/CAS parameter or create idempotency key. Read-before-write reduces mistakes but does not lock out concurrent editors; do not claim otherwise.
 

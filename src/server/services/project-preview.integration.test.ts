@@ -1,3 +1,5 @@
+import { fromMarkdown } from '@/modules/document/interop/markdown'
+import { serializeDocument } from '@/modules/document/core'
 import { mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import Database from 'better-sqlite3'
 import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3'
@@ -43,7 +45,7 @@ beforeEach(async () => {
   const version = await fixture.client.projectVersion.create({ data: { weight: 0, status: 1, projectId: project.id, version: 'Draft' } })
   const category = await fixture.client.category.create({ data: { weight: 0, status: 1, projectVersionId: version.id, categoryName: 'Guide' } })
   const note = await fixture.client.noteInfo.create({ data: { weight: 0, status: 1, categoryId: category.id, noteTitle: 'Intro', tagsJson: '["API"]' } })
-  const content = await fixture.client.noteContent.create({ data: { status: 1, noteInfoId: note.id, content: '# Saved', isPrimary: true } })
+  const content = await fixture.client.noteContent.create({ data: { status: 1, noteInfoId: note.id, content: serializeDocument(fromMarkdown('# Saved')), isPrimary: true } })
   projectId = project.id; versionId = version.id; categoryId = category.id; noteId = note.id; contentId = content.id
 })
 afterEach(async () => { await fixture.client.$disconnect(); rmSync(fixture.root, { recursive: true, force: true }) })
@@ -54,9 +56,9 @@ describe('administrator version preview', () => {
     await expect(getProjectVersions(projectId)).rejects.toMatchObject({ status: 404 })
     await expect(getProjectNoteMetadata(projectId, versionId, noteId)).rejects.toMatchObject({ status: 404 })
     expect(await getPreviewSidebar(projectId, versionId)).toMatchObject([{ notes: [{ id: String(noteId) }] }])
-    expect(await getPreviewNote(projectId, versionId, noteId)).toMatchObject({ content: '# Saved', tags: ['API'] })
-    await fixture.client.noteContent.update({ where: { id: contentId }, data: { content: '# Updated' } })
-    expect((await getPreviewNote(projectId, versionId, noteId)).content).toBe('# Updated')
+    expect(await getPreviewNote(projectId, versionId, noteId)).toMatchObject({ content: fromMarkdown('# Saved'), tags: ['API'] })
+    await fixture.client.noteContent.update({ where: { id: contentId }, data: { content: serializeDocument(fromMarkdown('# Updated')) } })
+    expect((await getPreviewNote(projectId, versionId, noteId)).content).toEqual(fromMarkdown('# Updated'))
   })
   it.each([null, { userId: 2, role: 'USER' }])('rejects unauthorized viewers before querying version data: %s', async viewer => {
     fixture.viewer = viewer
@@ -88,14 +90,14 @@ describe('administrator version preview', () => {
     if (kind === 'note') await fixture.client.noteInfo.update({ where: { id: noteId }, data: { status: 0 } })
     if (kind === 'body') await fixture.client.noteContent.update({ where: { id: contentId }, data: { status: 0 } })
     if (kind === 'missing') await fixture.client.noteContent.update({ where: { id: contentId }, data: { isPrimary: false } })
-    if (kind === 'multiple') await fixture.client.noteContent.create({ data: { status: 1, noteInfoId: noteId, content: 'Second primary', isPrimary: true } })
+    if (kind === 'multiple') await fixture.client.noteContent.create({ data: { status: 1, noteInfoId: noteId, content: serializeDocument(fromMarkdown('Second primary')), isPrimary: true } })
     expect(await getPreviewSidebar(projectId, versionId)).toEqual([])
     await expect(getPreviewNote(projectId, versionId, noteId)).rejects.toThrow('not-found')
   })
   it('reads only the enabled homepage', async () => {
     expect(await getPreviewHome(projectId, versionId)).toBeNull()
-    const home = await fixture.client.projectHome.create({ data: { projectId, content: '# Home' } })
-    expect(await getPreviewHome(projectId, versionId)).toMatchObject({ content: '# Home' })
+    const home = await fixture.client.projectHome.create({ data: { projectId, content: serializeDocument(fromMarkdown('# Home')) } })
+    expect(await getPreviewHome(projectId, versionId)).toMatchObject({ content: fromMarkdown('# Home') })
     await fixture.client.projectHome.update({ where: { id: home.id }, data: { status: 0 } })
     expect(await getPreviewHome(projectId, versionId)).toBeNull()
   })

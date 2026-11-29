@@ -21,14 +21,15 @@ import Link from 'next/link'
 
 import { AdminPage } from '@/components/admin/admin-page'
 import { HomepageCoverSettings } from '@/components/admin/homepage-cover-settings'
-import { MarkdownContentEditor } from '@/components/admin/markdown-content-editor'
+import { DocumentWorkspace } from '@/modules/document/editor/workspace'
+import { emptyDocument, type DocumentV1 } from '@/modules/document/core'
 import { formatAdminDate, formatAdminError } from '@/lib/admin-localization'
 import { ApiClientError, apiFetch } from '@/lib/api-client'
 
 type HomepageDto = {
   id: string
   projectId?: string
-  content: string
+  content: DocumentV1
   status: number
   createdAt: string
   updatedAt: string
@@ -112,8 +113,8 @@ function HomepageDraft({
   const queryClient = useQueryClient()
   const { message } = App.useApp()
   const [resource, setResource] = useState(initialResource)
-  const [draft, setDraft] = useState(initialResource?.content || '')
-  const [savedDraft, setSavedDraft] = useState(initialResource?.content || '')
+  const [draft, setDraft] = useState(() => initialResource?.content ?? emptyDocument())
+  const [savedDraft, setSavedDraft] = useState(draft)
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
   const uploadingRef = useRef(false)
@@ -202,7 +203,7 @@ function HomepageDraft({
   const dirty = draft !== savedDraft
   return (
     <div className="managed-markdown-page">
-      <MarkdownContentEditor
+      <DocumentWorkspace
         presentation="landing"
         projectId={projectId || undefined}
         value={draft}

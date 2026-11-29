@@ -2,7 +2,7 @@
  * @file project-version-evidence-protocol.ts
  * @project SlothVault
  * @module Project Version Evidence Protocol
- * @description Binds compact v3 publication snapshots to a single wallet-signed Solana Memo.
+ * @description Binds compact v3/v4 publication snapshots to a single wallet-signed Solana Memo.
  * @logic Serialize immutable publication metadata in fixed order, enforce the actual transaction size before preparation, and share strict message and signature verification with other Memo workflows.
  * @dependencies release-manifest, solana-memo-transaction, @solana/web3.js
  * @index_tags project-version,evidence,manifest,solana,memo,sha256

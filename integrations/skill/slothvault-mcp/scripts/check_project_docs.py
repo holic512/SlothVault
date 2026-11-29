@@ -18,6 +18,7 @@ import sys
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 from check_article import check_article
+from document_text import document_text
 
 NOISE = re.compile(r'综上所述|总而言之|赋能|现代化架构|极大(?:地)?提升|本次文档(?:制作|创建)|本次验证环境|SlothVault\s*(?:项目|版本)\s*ID|文档基线：')
 HEADING = re.compile(r'^ {0,3}#{1,6}[ \t]+(.*)$')
@@ -132,9 +133,14 @@ def check_bundle(bundle: dict, root: Path) -> dict:
                 issue('CONTENT_FILE_INVALID', key, 1, '正文文件不存在或位于检查目录之外。', 'error')
                 content = ''
             else:
-                content = p.read_text(encoding='utf-8-sig')
-        if not isinstance(content, str):
-            issue('CONTENT_INVALID', key, 1, '正文必须是字符串。', 'error')
+                try:
+                    content = json.loads(p.read_text(encoding='utf-8-sig'))
+                except (ValueError, OSError):
+                    content = None
+        try:
+            content = document_text(content)
+        except (ValueError, TypeError, KeyError, AttributeError):
+            issue('CONTENT_INVALID', key, 1, '正文必须为 Document v1 对象；Markdown 先通过 from_markdown 转换。', 'error')
             content = ''
         for finding in check_article(content, title)['issues']:
             severity = 'error' if finding['code'] in {'UNCLOSED_FENCE', 'EMPTY_LINK_TARGET'} else finding['severity']

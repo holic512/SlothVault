@@ -8,10 +8,10 @@
  * @index_tags api,admin,project-home,get,upsert
  * @author holic512
  */
+import { documentSchema } from '@/modules/document/core'
 import { z } from 'zod'
 
 import {
-  DOCUMENT_CONTENT_MAX_CHARACTERS,
   DOCUMENT_JSON_MAX_BYTES,
 } from '@/lib/document-content'
 import { requireAdminSession } from '@/server/auth/session'
@@ -27,7 +27,7 @@ import {
 
 const createHomeSchema = z.object({
   projectId: z.unknown().optional(),
-  content: z.string().max(DOCUMENT_CONTENT_MAX_CHARACTERS),
+  content: documentSchema,
   status: z.unknown().optional(),
 })
 

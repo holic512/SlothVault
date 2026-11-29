@@ -9,6 +9,7 @@
  * @author holic512
  */
 import 'server-only'
+import { SUPPORTED_MANIFEST_VERSIONS } from '@/server/services/release-manifest'
 import { indexFileWrite, syncFileReferences } from '@/server/services/file-references'
 import { unitOfWork } from '@/server/database/unit-of-work'
 
@@ -53,7 +54,7 @@ export async function listAdminProjects(query: ProjectListQuery) {
             publishedAt: { not: null },
             releaseId: { not: null },
             releaseHash: { not: null },
-            manifestVersion: 3,
+            manifestVersion: { in: SUPPORTED_MANIFEST_VERSIONS },
           },
           orderBy: publishedVersionOrder,
           take: 1,

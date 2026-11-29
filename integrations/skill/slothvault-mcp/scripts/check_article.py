@@ -212,13 +212,17 @@ def check_article(content: str, title: str | None = None) -> dict:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Read-only advisory Markdown checks; no network or code execution.")
     parser.add_argument("input", help="UTF-8 Markdown path, or - for stdin")
+    parser.add_argument("--input-format", choices=("markdown", "document"), help="Default: document for .json, Markdown otherwise")
     parser.add_argument("--title")
     parser.add_argument("--format", choices=("text", "json"), default="text")
     args = parser.parse_args(argv)
     try:
         raw = sys.stdin.buffer.read() if args.input == "-" else Path(args.input).read_bytes()
         content = raw.decode("utf-8-sig")
-    except (OSError, UnicodeError) as error:
+        if (args.input_format or ("document" if args.input.endswith(".json") else "markdown")) == "document":
+            from document_text import document_text
+            content = document_text(json.loads(content))
+    except (OSError, UnicodeError, ValueError, KeyError, TypeError, AttributeError) as error:
         # Do not echo document contents, environment, or a traceback.
         message = f"Cannot read UTF-8 input ({type(error).__name__})."
         if args.format == "json":

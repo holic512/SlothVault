@@ -9,6 +9,7 @@
  * @author holic512
  */
 import 'server-only'
+import { SUPPORTED_MANIFEST_VERSIONS } from '@/server/services/release-manifest'
 import { notFound } from 'next/navigation'
 import { publicContentIdPattern } from '@/lib/public-content-id'
 import { HttpError } from '@/server/http/errors'
@@ -16,7 +17,7 @@ import { prisma } from '@/server/prisma'
 
 export const publishedVersionWhere = {
   isDeleted: false, status: 1, publishedAt: { not: null },
-  releaseId: { not: null }, releaseHash: { not: null }, manifestVersion: 3,
+  releaseId: { not: null }, releaseHash: { not: null }, manifestVersion: { in: SUPPORTED_MANIFEST_VERSIONS },
 } as const
 export const publishedProjectWhere = {
   isDeleted: false, status: 1, versions: { some: publishedVersionWhere },

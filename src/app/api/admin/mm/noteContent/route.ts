@@ -8,10 +8,10 @@
  * @index_tags api,admin,note-content,list,create,primary-version
  * @author holic512
  */
+import { documentSchema } from '@/modules/document/core'
 import { z } from 'zod'
 
 import {
-  DOCUMENT_CONTENT_MAX_CHARACTERS,
   DOCUMENT_JSON_MAX_BYTES,
 } from '@/lib/document-content'
 import { requireAdminSession } from '@/server/auth/session'
@@ -29,7 +29,7 @@ import {
 
 const createNoteContentSchema = z.object({
   noteInfoId: z.unknown().optional(),
-  content: z.string().max(DOCUMENT_CONTENT_MAX_CHARACTERS).optional(),
+  content: documentSchema.optional(),
   versionNote: z.unknown().optional(),
   isPrimary: z.unknown().optional(),
   status: z.unknown().optional(),

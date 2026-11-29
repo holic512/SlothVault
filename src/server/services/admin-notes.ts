@@ -9,12 +9,14 @@
  * @author holic512
  */
 import 'server-only'
+import { SUPPORTED_MANIFEST_VERSIONS } from '@/server/services/release-manifest'
 import { assertManagedContentFiles, indexFileWrite, syncFileReferences } from './file-references'
 
 import type { Prisma } from '@generated/prisma-postgresql/client'
 
 import { noteTagsSchema, readNoteTags } from '@/lib/note-tags'
-import { DOCUMENT_CONTENT_MAX_CHARACTERS } from '@/lib/document-content'
+import { parseStoredDocument, emptyDocument, serializeDocument } from '@/modules/document/core'
+import { storedBody } from './document-body'
 import { HttpError } from '@/server/http/errors'
 import { prisma } from '@/server/prisma'
 import { invalidatePublicProjectCache } from '@/server/services/public-project-cache'
@@ -93,14 +95,7 @@ export type UpdateNoteContentInput = {
   status?: number
 }
 
-function optionalDocumentContent(value: unknown) {
-  if (value === undefined) return undefined
-  if (typeof value !== 'string') throw new HttpError('Invalid content', 400, 400)
-  if (value.length > DOCUMENT_CONTENT_MAX_CHARACTERS) {
-    throw new HttpError('Content exceeds the document limit', 400, 400)
-  }
-  return value
-}
+function optionalDocumentContent(value: unknown) { return value === undefined ? undefined : storedBody(value) }
 
 export function noteDto(note: NoteInfoLike) {
   const category = note.category
@@ -152,7 +147,7 @@ export function noteContentDto(item: NoteContentLike) {
   return {
     id: item.id.toString(),
     noteInfoId: item.noteInfoId.toString(),
-    content: item.content,
+    content: parseStoredDocument(item.content),
     versionNote: item.versionNote,
     isPrimary: item.isPrimary,
     status: item.status,
@@ -218,7 +213,7 @@ export async function listAdminNotes(query: NoteListQuery) {
       publishedAt: { not: null },
       releaseId: { not: null },
       releaseHash: { not: null },
-      manifestVersion: 3,
+      manifestVersion: { in: SUPPORTED_MANIFEST_VERSIONS },
     }
     categoryWhere.projectVersion = query.projectId === undefined
       ? releaseWhere
@@ -653,7 +648,7 @@ export async function createAdminNoteContent(input: {
   const content = optionalDocumentContent(input.content)
   const item = await createNoteContent({
     noteInfoId: parseJsonDecimalId(input.noteInfoId, 'noteInfoId'),
-    content: content ?? '',
+    content: content ?? serializeDocument(emptyDocument()),
     versionNote:
       typeof input.versionNote === 'string' ? input.versionNote.trim() || null : null,
     isPrimary: input.isPrimary === true,

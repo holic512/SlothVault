@@ -8,10 +8,10 @@
  * @index_tags api,admin,system-homepage,update
  * @author holic512
  */
+import { documentSchema } from '@/modules/document/core'
 import { z } from 'zod'
 
 import {
-  DOCUMENT_CONTENT_MAX_CHARACTERS,
   DOCUMENT_JSON_MAX_BYTES,
 } from '@/lib/document-content'
 import { requireAdminSession } from '@/server/auth/session'
@@ -22,7 +22,7 @@ import { parseDecimalId } from '@/server/services/admin-catalog'
 import { updateSystemHomepage } from '@/server/services/admin-content'
 
 const updateHomepageSchema = z.object({
-  content: z.string().max(DOCUMENT_CONTENT_MAX_CHARACTERS).optional(),
+  content: documentSchema.optional(),
   status: z.unknown().optional(),
   isDeleted: z.unknown().optional(),
 })

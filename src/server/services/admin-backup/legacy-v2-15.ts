@@ -11,7 +11,7 @@
 import 'server-only'
 import { prePublicIdDataSchema, addPublicIdentifiers } from './legacy-v2-20'
 import { z } from 'zod'
-import { backupDataSchema, legacyProjectMenuSchema } from './database-schema'
+import { markdownBackupDataSchema as backupDataSchema, legacyProjectMenuSchema } from './database-schema'
 import { addLegacyMenuIcons, parseMenuLegacyRow } from './legacy-v2-18'
 import type { RecordStore } from './record-store'
 const oldVersionSchema = prePublicIdDataSchema.shape.projectVersions.element.omit({ documentationStateJson: true })

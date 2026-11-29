@@ -9,6 +9,7 @@
  * @author holic512
  */
 import 'server-only'
+import { SUPPORTED_MANIFEST_VERSIONS } from '@/server/services/release-manifest'
 
 import { prisma } from '@/server/prisma'
 
@@ -145,9 +146,9 @@ export async function getAdminDashboard({
       _count: { id: true },
       _sum: { fileSize: true },
     }),
-    prisma.releaseCredential.count({ where: { subjectType: 'PROJECT_VERSION', subjectManifestVersion: 3 } }),
-    prisma.releaseCredential.count({ where: { subjectType: 'PROJECT_VERSION', subjectManifestVersion: 3, status: 2 } }),
-    prisma.releaseCredential.count({ where: { subjectType: 'PROJECT_VERSION', subjectManifestVersion: 3, status: -1 } }),
+    prisma.releaseCredential.count({ where: { subjectType: 'PROJECT_VERSION', subjectManifestVersion: { in: SUPPORTED_MANIFEST_VERSIONS } } }),
+    prisma.releaseCredential.count({ where: { subjectType: 'PROJECT_VERSION', subjectManifestVersion: { in: SUPPORTED_MANIFEST_VERSIONS }, status: 2 } }),
+    prisma.releaseCredential.count({ where: { subjectType: 'PROJECT_VERSION', subjectManifestVersion: { in: SUPPORTED_MANIFEST_VERSIONS }, status: -1 } }),
     prisma.project.findMany({
       where: { isDeleted: false },
       orderBy: { createdAt: 'desc' },

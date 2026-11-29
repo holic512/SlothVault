@@ -8,6 +8,7 @@
  * @index_tags admin,trash,query,tree,preview
  * @author holic512
  */
+import { parseStoredDocument } from '@/modules/document/core'
 import 'server-only'
 
 import { HttpError } from '@/server/http/errors'
@@ -115,17 +116,17 @@ export async function getTrashPreview(kind: TrashKind, id: number) {
   if (kind === 'article') {
     const article = await prisma.article.findUnique({ where: { id }, select: { title: true, summary: true, content: true, isDeleted: true, deletedAt: true } })
     if (!article?.isDeleted) throw new HttpError('Not Found', 404, 404)
-    return article
+    return { ...article, content: parseStoredDocument(article.content) }
   }
   if (kind === 'content') {
     const content = await prisma.noteContent.findUnique({ where: { id }, select: { versionNote: true, content: true, isDeleted: true, deletedAt: true, noteInfo: { select: { isDeleted: true, category: { select: { isDeleted: true, projectVersion: { select: { publishedAt: true, isDeleted: true, project: { select: { isDeleted: true } } } } } } } } } })
     if (!content || !(content.isDeleted || content.noteInfo.isDeleted || content.noteInfo.category.isDeleted || content.noteInfo.category.projectVersion.isDeleted || content.noteInfo.category.projectVersion.project.isDeleted)) throw new HttpError('Not Found', 404, 404)
-    return { title: content.versionNote || `#${id}`, content: content.content, isDeleted: content.isDeleted, deletedAt: content.deletedAt }
+    return { title: content.versionNote || `#${id}`, content: parseStoredDocument(content.content), isDeleted: content.isDeleted, deletedAt: content.deletedAt }
   }
   if (kind === 'home') {
     const home = await prisma.projectHome.findUnique({ where: { id }, select: { content: true, isDeleted: true, deletedAt: true, project: { select: { isDeleted: true } } } })
     if (!home || !(home.isDeleted || home.project.isDeleted)) throw new HttpError('Not Found', 404, 404)
-    return { title: 'Project homepage', content: home.content, isDeleted: home.isDeleted, deletedAt: home.deletedAt }
+    return { title: 'Project homepage', content: parseStoredDocument(home.content), isDeleted: home.isDeleted, deletedAt: home.deletedAt }
   }
   if (kind === 'menu') {
     const menu = await prisma.projectMenu.findUnique({ where: { id }, select: { label: true, url: true, isDeleted: true, deletedAt: true, parent: { select: { isDeleted: true } }, project: { select: { isDeleted: true } } } })

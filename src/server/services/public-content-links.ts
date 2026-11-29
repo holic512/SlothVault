@@ -8,6 +8,8 @@
  * @index_tags public-id,markdown,links,preview,legacy,publication
  * @author holic512
  */
+import { parseStoredDocument } from '@/modules/document/core'
+import { documentLinks } from '@/modules/document/interop/links'
 import 'server-only'
 import { contentLinkEdits, replaceContentLinks } from '@/lib/markdown-links'
 import { prisma } from '@/server/prisma'
@@ -83,4 +85,9 @@ async function presentUrl(value: string, audience: Audience): Promise<string> {
     path = `/preview/project/${project.id}/v/${audience.versionId}/${match[3] || 'home'}`
   } else if (match[3]) path += `/${match[3]}`
   return path + url.search + url.hash
+}
+
+export async function presentDocument(content: string, audience: Audience = {}) {
+  const links = documentLinks(parseStoredDocument(content))
+  return links.replace(await presentContentUrls(links.urls, audience))
 }

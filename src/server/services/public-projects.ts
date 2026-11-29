@@ -9,8 +9,9 @@
  * @author holic512
  */
 import 'server-only'
+import { SUPPORTED_MANIFEST_VERSIONS } from '@/server/services/release-manifest'
 import { publishedProjectWhere } from './public-content-ids'
-import { presentContentLinks, presentContentUrls } from './public-content-links'
+import { presentDocument, presentContentUrls } from './public-content-links'
 import { readNoteTags } from '@/lib/note-tags'
 
 import { HttpError } from '@/server/http/errors'
@@ -31,7 +32,7 @@ export async function listPublicProjects() {
           publishedAt: { not: null },
           releaseId: { not: null },
           releaseHash: { not: null },
-          manifestVersion: 3,
+          manifestVersion: { in: SUPPORTED_MANIFEST_VERSIONS },
         },
       },
     },
@@ -45,7 +46,7 @@ export async function listPublicProjects() {
           publishedAt: { not: null },
           releaseId: { not: null },
           releaseHash: { not: null },
-          manifestVersion: 3,
+          manifestVersion: { in: SUPPORTED_MANIFEST_VERSIONS },
         },
         orderBy: publishedVersionOrder,
         take: 1,
@@ -106,7 +107,7 @@ export async function findPublicProjectHome(projectId: number) {
   if (!home || home.isDeleted || home.status !== 1) return null
   return {
     projectId: project.id,
-    content: await presentContentLinks(home.content),
+    content: await presentDocument(home.content),
     updatedAt: home.updatedAt,
   }
 }
@@ -157,7 +158,7 @@ export async function getProjectVersions(projectId: number) {
       publishedAt: { not: null },
       releaseId: { not: null },
       releaseHash: { not: null },
-      manifestVersion: 3,
+      manifestVersion: { in: SUPPORTED_MANIFEST_VERSIONS },
     },
     orderBy: publishedVersionOrder,
     select: {
@@ -184,7 +185,7 @@ async function requireVersion(projectId: number, versionId: number) {
       publishedAt: { not: null },
       releaseId: { not: null },
       releaseHash: { not: null },
-      manifestVersion: 3,
+      manifestVersion: { in: SUPPORTED_MANIFEST_VERSIONS },
     },
     include: {
       project: { select: { isDeleted: true, status: true } },
@@ -256,7 +257,7 @@ export async function getProjectNote(
     noteId: note.publicId,
     noteTitle: note.noteTitle,
     tags: readNoteTags(note.tagsJson),
-    content: await presentContentLinks(content.content),
+    content: await presentDocument(content.content),
     versionNote: content.versionNote,
     updatedAt: content.updatedAt,
   }

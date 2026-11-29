@@ -1,3 +1,5 @@
+import { serializeDocument } from '@/modules/document/core'
+import { fromMarkdown } from '@/modules/document/interop/markdown'
 import { randomUUID } from 'node:crypto'
 import { mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { copyFile, readFile, symlink, unlink, writeFile } from 'node:fs/promises'
@@ -75,10 +77,10 @@ describe('homepage cover persistence, file authorization and portable backup', {
   it('keeps legacy defaults and homepage Markdown independent of the cover', async () => {
     await expect(getHomepageCoverSettings()).resolves.toEqual(DEFAULT_HOMEPAGE_COVER)
     await expect(getPublicHomepageCover()).resolves.toBeNull()
-    await fixture.client.systemHomepage.create({ data: { content: '# Existing introduction' } })
+    await fixture.client.systemHomepage.create({ data: { content: serializeDocument(fromMarkdown('# Existing introduction')) } })
     const cover = await settings()
     await saveHomepageCoverSettings(cover)
-    await expect(getHomepageContent()).resolves.toBe('# Existing introduction')
+    await expect(getHomepageContent()).resolves.toEqual(fromMarkdown('# Existing introduction'))
     await fixture.client.systemHomepage.deleteMany()
     await expect(getHomepageContent()).resolves.toBeNull()
     await expect(getPublicHomepageCover()).resolves.toEqual(cover)
@@ -158,7 +160,7 @@ describe('homepage cover persistence, file authorization and portable backup', {
   it('retains anonymous access from a separate public source when the cover is disabled', async () => {
     const cover = await settings()
     await saveHomepageCoverSettings(cover)
-    await fixture.client.systemHomepage.create({ data: { content: `![Shared image](/${cover.filePath})` } })
+    await fixture.client.systemHomepage.create({ data: { content: serializeDocument(fromMarkdown(`![Shared image](/${cover.filePath})`)) } })
     await rebuildFileReferences(fixture.client)
     await saveHomepageCoverSettings({ ...cover, enabled: false })
     await expect(getPublicHomepageCover()).resolves.toBeNull()

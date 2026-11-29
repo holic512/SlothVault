@@ -2,15 +2,17 @@
  * @file release-manifest.ts
  * @project SlothVault
  * @module Content Integrity
- * @description Builds compact v3 version credentials from a deterministic category and Markdown hash tree.
+ * @description Builds v4 credentials from canonical documents and verifies historic v3 credentials against sealed Markdown.
  * @logic Hash exact primary bodies and their named hierarchy, then bind the aggregate to a publication name snapshot without exposing bodies or database identities.
- * @dependencies node:crypto
+ * @dependencies node:crypto, document core
  * @index_tags manifest,sha256,content,release,migration
  * @author holic512
  */
 import { createHash } from 'node:crypto'
+import { frozenMarkdownSource, hasDocumentContent, parseStoredDocument, serializeDocument } from '@/modules/document/core'
 
-export const RELEASE_MANIFEST_VERSION = 3
+import { isReleaseManifestVersion, RELEASE_MANIFEST_VERSION, type ReleaseManifestVersion } from '@/lib/release-manifest-version'
+export { isReleaseManifestVersion, RELEASE_MANIFEST_VERSION, SUPPORTED_MANIFEST_VERSIONS, type ReleaseManifestVersion } from '@/lib/release-manifest-version'
 
 export type ReleaseIssue = {
   code: string
@@ -19,17 +21,17 @@ export type ReleaseIssue = {
   message: string
 }
 
-export type ReleaseManifest = { schema: 3; projectName: string; version: string; contentHash: string }
+export type ReleaseManifest = { schema: ReleaseManifestVersion; projectName: string; version: string; contentHash: string }
 
 export function canonicalReleaseManifest(manifest: ReleaseManifest) {
-  return JSON.stringify({ schema: RELEASE_MANIFEST_VERSION, projectName: manifest.projectName, version: manifest.version, contentHash: manifest.contentHash })
+  return JSON.stringify({ schema: manifest.schema, projectName: manifest.projectName, version: manifest.version, contentHash: manifest.contentHash })
 }
 
-export function parseReleaseManifest(json: string | null): ReleaseManifest {
+export function parseReleaseManifest(json: string | null, expectedSchema?: number | null): ReleaseManifest {
   if (!json) throw new Error('Publication manifest snapshot is missing')
   const value = JSON.parse(json) as ReleaseManifest
-  if (value.schema !== RELEASE_MANIFEST_VERSION || typeof value.projectName !== 'string' || !value.projectName || typeof value.version !== 'string' || !value.version || typeof value.contentHash !== 'string' || !/^[a-f0-9]{64}$/.test(value.contentHash) || canonicalReleaseManifest(value) !== json) {
-    throw new Error('Publication manifest snapshot is not canonical v3 JSON')
+  if (!isReleaseManifestVersion(value.schema) || (expectedSchema !== undefined && value.schema !== expectedSchema) || typeof value.projectName !== 'string' || !value.projectName || typeof value.version !== 'string' || !value.version || typeof value.contentHash !== 'string' || !/^[a-f0-9]{64}$/.test(value.contentHash) || canonicalReleaseManifest(value) !== json) {
+    throw new Error('Publication manifest snapshot is invalid or has a mismatched schema')
   }
   return value
 }
@@ -60,6 +62,7 @@ export type ReleaseTreeSource = {
       isDeleted: boolean
       contents: Array<{
         id: number
+        documentVersion: number
         content: string
         versionNote: string | null
         isPrimary: boolean
@@ -107,9 +110,22 @@ export function issueCompare(left: ReleaseIssue, right: ReleaseIssue) {
   )
 }
 
+/** Null means a valid but empty primary body. Malformed or unsealed bodies cannot be signed. */
+export function releaseBodyDigest(body: { content: string; documentVersion: number }, schema: ReleaseManifestVersion) {
+  if (body.documentVersion !== 1) throw new Error('Unsupported document version')
+  const doc = parseStoredDocument(body.content)
+  if (schema === 3) {
+    const markdown = frozenMarkdownSource(doc)
+    if (markdown === null) throw new Error('Published v3 body is not sealed Markdown')
+    return markdown.trim() ? releaseManifestHash(markdown) : null
+  }
+  return hasDocumentContent(doc) ? releaseManifestHash(serializeDocument(doc)) : null
+}
+
 export function buildReleaseManifest(
   source: ReleaseTreeSource,
   projectNameSnapshot = source.project.projectName,
+  schema: ReleaseManifestVersion = RELEASE_MANIFEST_VERSION,
 ): BuiltRelease {
   const issues: ReleaseIssue[] = []
   const enabledCategories = source.categories.filter(
@@ -168,18 +184,14 @@ export function buildReleaseManifest(
           ),
         )
       }
-      if (content.content.trim().length === 0) {
-        issues.push(
-          issue(
-            'NOTE_PRIMARY_EMPTY',
-            'content',
-            content.id,
-            'Primary content must not be blank',
-          ),
-        )
+      try {
+        const hash = releaseBodyDigest(content, schema)
+        if (hash !== null) return [{ title: note.noteTitle, hash }]
+        issues.push(issue('NOTE_PRIMARY_EMPTY', 'content', content.id, 'Primary content must not be blank'))
+      } catch {
+        issues.push(issue('NOTE_PRIMARY_INVALID', 'content', content.id, 'Primary content does not match the publication format'))
       }
-
-      return [{ title: note.noteTitle, hash: sha256(utf8(content.content)) }]
+      return []
     })
 
     notes.sort((left, right) => byteCompare(utf8(left.title), utf8(right.title)) || byteCompare(utf8(left.hash), utf8(right.hash)))
@@ -190,9 +202,9 @@ export function buildReleaseManifest(
   if (issues.length > 0) return { manifest: null, bytes: null, hash: null, issues }
 
   categories.sort((left, right) => byteCompare(utf8(left.name), utf8(right.name)) || byteCompare(utf8(JSON.stringify(left.notes)), utf8(JSON.stringify(right.notes))))
-  const contentHash = sha256(utf8(JSON.stringify({ schema: RELEASE_MANIFEST_VERSION, categories })))
+  const contentHash = sha256(utf8(JSON.stringify({ schema, categories })))
   const manifest: ReleaseManifest = {
-    schema: RELEASE_MANIFEST_VERSION,
+    schema,
     projectName: projectNameSnapshot,
     version: source.version,
     contentHash,

@@ -8,6 +8,7 @@
  * @index_tags files,markdown,html,references,permissions,immutable-content
  * @author holic512
  */
+import { parseStoredDocument, visitDocument } from '@/modules/document/core'
 import { createMarkdownParser, remarkMarkdownContainers, rehypeMarkdownMarkers } from './markdown/processor'
 import remarkRehype from 'remark-rehype'
 import rehypeRaw from 'rehype-raw'
@@ -40,5 +41,22 @@ export function extractManagedFiles(content: string): ManagedFileLink[] {
     node.children?.forEach(visit)
   }
   visit(tree as HtmlNode)
+  return [...links.values()]
+}
+
+/** Extract only actual media and anchor nodes. Markdown is parsed solely inside compatibility fragments. */
+export function extractStoredDocumentFiles(content: string): ManagedFileLink[] {
+  if (!content.includes('/uploads/')) return []
+  const links = new Map<string, ManagedFileLink>()
+  const add = (url: unknown, image: boolean) => {
+    const filePath = managedUploadPath(String(url)); if (!filePath) return
+    const usage = image && isInlineImagePath(filePath) ? 'READ_MEDIA' : 'DOWNLOAD'; links.set(`${filePath}:${usage}`, { filePath, usage })
+  }
+  visitDocument(parseStoredDocument(content), n => {
+    if (n.type === 'image') add(n.attrs!.src, true)
+    if (n.type === 'attachment') add(n.attrs!.href, false)
+    for (const m of n.marks || []) if (m.type === 'link') add(m.attrs!.href, false)
+    if (n.type === 'markdownFragment') for (const l of extractManagedFiles(String(n.attrs!.source))) links.set(`${l.filePath}:${l.usage}`, l)
+  })
   return [...links.values()]
 }

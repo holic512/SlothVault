@@ -11,6 +11,7 @@
 import 'server-only'
 import { backfillUserAttribution } from '@/server/services/user-deletion'
 import { clearRetiredHostTables } from './legacy-business-preflight'
+import { upgradeDocumentBodies } from './document-upgrade'
 import { upgradeFileClassifications } from './file-classification-upgrade'
 import { rebuildFileReferences } from '@/server/services/file-references'
 
@@ -184,6 +185,7 @@ export async function upgradeConfiguredDatabaseSchema(connection: DatabaseConnec
     if (marker.schemaRevision < CURRENT_SCHEMA_REVISION) {
       if (marker.schemaRevision < 15) await client.$transaction((tx) => backfillUserAttribution(tx), { timeout: 120_000 })
       if (marker.schemaRevision < 12) await upgradeFileClassifications(client)
+      if (marker.schemaRevision < 24) await upgradeDocumentBodies(client)
       if (marker.schemaRevision < 9) {
         await client.$transaction((tx) => rebuildFileReferences(tx), { timeout: 120_000 })
       }

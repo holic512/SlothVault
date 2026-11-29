@@ -9,6 +9,8 @@
  * @author holic512
  */
 import 'server-only'
+import { convertMarkdownPayload } from './legacy-v2-21'
+import { frozenMarkdownSource, parseStoredDocument } from '@/modules/document/core'
 import { addPublicIdentifiers, parsePublicIdLegacyRow, publicIdentityCollections } from './legacy-v2-20'
 import { stripEmptyRetiredCollections } from './retired-core-data'
 import { discardRetiredCardPayload } from './retired-gift-cards'
@@ -27,7 +29,7 @@ import { canonicalProjectVersionEvidenceMemo } from '@/server/services/project-v
 import { canonicalReleaseManifest, parseReleaseManifest, releaseManifestHash } from '@/server/services/release-manifest'
 
 import { HttpError } from '@/server/http/errors'
-import { extractManagedFiles, managedUploadPath } from '@/lib/managed-files'
+import { extractStoredDocumentFiles, managedUploadPath } from '@/lib/managed-files'
 import { parseHomepageCover, readHomepageCover } from '@/lib/homepage-cover'
 import { CONFIG_KEYS } from '@/server/services/system-config'
 
@@ -36,7 +38,7 @@ import {
   RESTORE_COMMIT_CONFIG_KEY,
 } from './constants'
 import {
-  databaseImportPayloadSchema,
+  databaseImportPayloadSchema, markdownBackupDataSchema,
   type BackupData,
   type DatabaseImportPayload,
 } from './database-schema'
@@ -253,7 +255,7 @@ export function validateBackupRelations(data: BackupData) {
     }
     if (reference.projectId !== expectedProjectId) invalidBackup('fileReference project does not match its source')
     const filePath = fileManagements.get(reference.fileId)!.filePath
-    const links = reference.sourceType === 'PROJECT_MENU' ? [{ filePath: menuPath, usage: 'DOWNLOAD' }] : [...extractManagedFiles(content), { filePath: mediaPath, usage: 'READ_MEDIA' }]
+    const links = reference.sourceType === 'PROJECT_MENU' ? [{ filePath: menuPath, usage: 'DOWNLOAD' }] : [...extractStoredDocumentFiles(content), { filePath: mediaPath, usage: 'READ_MEDIA' }]
     if (!links.some((link) => link.filePath === filePath && link.usage === reference.usage)) invalidBackup('fileReference file is absent from its source')
   }
 
@@ -277,9 +279,9 @@ export function validateBackupRelations(data: BackupData) {
     }
     if (present === releaseFields.length) {
       try {
-        const snapshot = parseReleaseManifest(item.releaseManifestJson)
+        const snapshot = parseReleaseManifest(item.releaseManifestJson, item.manifestVersion)
         if (snapshot.version !== item.version || releaseManifestHash(item.releaseManifestJson!) !== item.releaseHash) throw new Error('Snapshot digest mismatch')
-      } catch { invalidBackup(`projectVersion ${item.id} has invalid v3 publication snapshot`) }
+      } catch { invalidBackup(`projectVersion ${item.id} has invalid publication snapshot`) }
     } else if (item.releaseManifestJson !== null) invalidBackup(`draft projectVersion ${item.id} has a publication snapshot`)
     if (present === releaseFields.length && item.isDeleted) {
       invalidBackup(`published projectVersion ${item.id} cannot be deleted`)
@@ -307,6 +309,9 @@ export function validateBackupRelations(data: BackupData) {
   }
   for (const item of data.noteContents) {
     assertReference(noteInfos, item.noteInfoId, 'noteInfoId')
+    const category = categories.get(noteInfos.get(item.noteInfoId)!.categoryId)!
+    const version = projectVersions.get(category.projectVersionId)!
+    if (version.publishedAt && version.manifestVersion === 3 && frozenMarkdownSource(parseStoredDocument(item.content)) === null) invalidBackup(`noteContent ${item.id} is not a sealed v3 body`)
   }
   for (const item of data.releaseCredentials) {
     const version = projectVersions.get(item.projectVersionId)
@@ -330,7 +335,7 @@ export function validateBackupRelations(data: BackupData) {
     }
     try {
       const memo = JSON.parse(item.memo)
-      const manifest = parseReleaseManifest(canonicalReleaseManifest(memo.manifest))
+      const manifest = parseReleaseManifest(canonicalReleaseManifest(memo.manifest), version.manifestVersion)
       const canonical = canonicalProjectVersionEvidenceMemo({ installationId: memo.installationId, releaseId: version.releaseId!, manifest, releaseHash: version.releaseHash!, network: item.network, signer: item.signerAddress })
       if (typeof memo.installationId !== 'string' || !memo.installationId || canonical !== item.memo || canonicalReleaseManifest(manifest) !== version.releaseManifestJson) throw new Error('Memo snapshot mismatch')
     } catch { invalidBackup(`releaseCredential ${item.id} has invalid publication Memo`) }
@@ -434,25 +439,30 @@ export function validateBackupRelations(data: BackupData) {
 export function parseDatabaseImportPayload(input: unknown): DatabaseImportPayload {
   if (input && typeof input === 'object' && 'data' in input && input.data && typeof input.data === 'object' && !Array.isArray(input.data)) input = { ...input, data: stripEmptyRetiredCollections(input.data as Record<string, unknown>) }
   const sourceVersion = (input as { version?: string } | null)?.version
-  if (input && typeof input === 'object' && 'version' in input && input.version === '2.13.0') input = { version: DATABASE_BACKUP_VERSION, mode: 'overwrite', data: convertLegacyPayload(input) }
-  if (input && typeof input === 'object' && 'version' in input && input.version === '2.14.0') input = { version: DATABASE_BACKUP_VERSION, mode: 'overwrite', data: convertWalletPayload(input) }
-  if (input && typeof input === 'object' && 'version' in input && input.version === '2.15.0') input = { version: DATABASE_BACKUP_VERSION, mode: 'overwrite', data: convertDocumentationPayload(input) }
+  if (input && typeof input === 'object' && 'version' in input && input.version === '2.13.0') input = { version: '2.21.0', mode: 'overwrite', data: convertLegacyPayload(input) }
+  if (input && typeof input === 'object' && 'version' in input && input.version === '2.14.0') input = { version: '2.21.0', mode: 'overwrite', data: convertWalletPayload(input) }
+  if (input && typeof input === 'object' && 'version' in input && input.version === '2.15.0') input = { version: '2.21.0', mode: 'overwrite', data: convertDocumentationPayload(input) }
   if (input && typeof input === 'object' && 'version' in input && input.version === '2.16.0') {
     const legacy = z.object({ version: z.literal('2.16.0'), mode: z.literal('overwrite'), data: z.record(z.string(), z.unknown()) }).strict().parse(input)
     if ( Object.keys(legacy.data).some(key => key.startsWith('plugin'))) invalidBackup('plugin collections cannot use a legacy version')
     const data = addLegacyMenuIcons(legacy.data)
     for (const [key, rows] of Object.entries(data)) if (Array.isArray(rows)) for (const row of rows) parsePublicIdLegacyRow(key, row)
-    input = { version: DATABASE_BACKUP_VERSION, mode: 'overwrite', data: { ...addPublicIdentifiers(data), pluginInstallations: [], pluginTables: [], pluginMigrations: [], pluginPointReceipts: [], pluginRows: [] } }
+    input = { version: '2.21.0', mode: 'overwrite', data: { ...addPublicIdentifiers(data), pluginInstallations: [], pluginTables: [], pluginMigrations: [], pluginPointReceipts: [], pluginRows: [] } }
   }
   if (sourceVersion === '2.17.0' || sourceVersion === '2.18.0' || sourceVersion === '2.19.0' || sourceVersion === '2.20.0') {
     const legacy = z.object({ version: z.literal(sourceVersion), mode: z.literal('overwrite'), data: z.record(z.string(), z.unknown()) }).strict().parse(input)
     const data = sourceVersion === '2.17.0' || sourceVersion === '2.18.0' ? addLegacyMenuIcons(legacy.data) : legacy.data
     for (const [key, rows] of Object.entries(data)) if (Array.isArray(rows)) for (const row of rows) parsePublicIdLegacyRow(key, row)
-    input = { version: DATABASE_BACKUP_VERSION, mode: 'overwrite', data: addPublicIdentifiers(data) }
+    input = { version: '2.21.0', mode: 'overwrite', data: addPublicIdentifiers(data) }
   }
   if (sourceVersion && RETIRED_CARD_SOURCE_VERSIONS.has(sourceVersion) && input && typeof input === 'object' && 'data' in input) input = { ...input, data: discardRetiredCardPayload(input.data as Record<string, unknown>) }
   const source = input as { data?: Record<string, unknown> }
   if (!source?.data || ACTIVE_BACKUP_COLLECTION_KEYS.some(key => !Array.isArray(source.data![key]))) invalidBackup('complete backup is missing a collection')
+  if ((input as { version?: string }).version === '2.21.0') {
+    const legacy = z.strictObject({ version: z.literal('2.21.0'), mode: z.literal('overwrite'), data: markdownBackupDataSchema }).safeParse(input)
+    if (!legacy.success) invalidBackup(legacy.error.issues[0]?.message ?? 'invalid Markdown backup')
+    input = { version: DATABASE_BACKUP_VERSION, mode: 'overwrite', data: convertMarkdownPayload(legacy.data.data) }
+  }
   const parsed = databaseImportPayloadSchema.safeParse(input)
   if (!parsed.success) invalidBackup(parsed.error.issues[0]?.message ?? 'invalid structure')
   for (const project of source.data.projects as Record<string, unknown>[]) {

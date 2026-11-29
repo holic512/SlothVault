@@ -12,6 +12,7 @@
  */
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 
+import { isReleaseManifestVersion } from '@/lib/release-manifest-version'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Alert,
@@ -577,7 +578,7 @@ export function EvidenceManager() {
                 loading={versionsQuery.isLoading}
                 optionFilterProp="label"
                 placeholder={t('drawer.selectPublishedVersion')}
-                options={(versionsQuery.data?.list || []).filter((item) => item.publishedAt && item.manifestVersion === 3).map((item) => ({ value: Number(item.id), label: `${item.version} · ${item.releaseHash?.slice(0, 10) || t('subject.noHash')}…` }))}
+                options={(versionsQuery.data?.list || []).filter((item) => item.publishedAt && isReleaseManifestVersion(item.manifestVersion)).map((item) => ({ value: Number(item.id), label: `${item.version} · ${item.releaseHash?.slice(0, 10) || t('subject.noHash')}…` }))}
               />
             </Form.Item>
           </> : null}

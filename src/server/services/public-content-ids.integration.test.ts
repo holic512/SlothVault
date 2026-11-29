@@ -1,3 +1,5 @@
+import { fromMarkdown } from '@/modules/document/interop/markdown'
+import { serializeDocument } from '@/modules/document/core'
 import { randomUUID } from 'node:crypto'
 import { NextRequest } from 'next/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -39,10 +41,10 @@ async function seed() {
   const note = await fixture.client.noteInfo.create({ data: { categoryId: category.id, noteTitle: 'Guide', weight: 0, status: 1, legacyUrlId: 503 } })
   const oldUrl = '/project/501/v/502/docs/503?mode=read#intro'
   const content = `# Guide\n\n[Read](${oldUrl})\n\n<aside><a href="${oldUrl}">HTML</a></aside>\n\n\`${oldUrl}\`\n\n\`\`\`md\n[Code](${oldUrl})\n\`\`\`\n\n${oldUrl}\n\n[External](https://example.invalid${oldUrl})`
-  const body = await fixture.client.noteContent.create({ data: { noteInfoId: note.id, content, status: 1, isPrimary: true } })
+  const body = await fixture.client.noteContent.create({ data: { noteInfoId: note.id, content: serializeDocument(fromMarkdown(content)), status: 1, isPrimary: true } })
   const release = await publishProjectVersion(version.id)
-  const article = await fixture.client.article.create({ data: { title: 'Article', content: '# Article', status: 1, publishedAt: new Date(), legacyUrlId: 504 } })
-  await fixture.client.projectHome.create({ data: { projectId: project.id, content: `[Read](${oldUrl})` } })
+  const article = await fixture.client.article.create({ data: { title: 'Article', content: serializeDocument(fromMarkdown('# Article')), status: 1, publishedAt: new Date(), legacyUrlId: 504 } })
+  await fixture.client.projectHome.create({ data: { projectId: project.id, content: serializeDocument(fromMarkdown(`[Read](${oldUrl})`)) } })
   await fixture.client.projectMenu.create({ data: { projectId: project.id, label: 'Read', url: oldUrl } })
   return { project, version, note, body, article, content, release, oldUrl }
 }
@@ -105,7 +107,7 @@ describe('persistent public content identities', () => {
     expect(presented).toContain(`https://example.invalid${s.oldUrl}`)
     expect(presented).toContain(`\n\n${s.oldUrl}\n`)
     expect(await presentContentLinks('[Article](/articles/504#title)')).toBe(`[Article](/articles/${s.article.publicId}#title)`)
-    expect((await fixture.client.noteContent.findUniqueOrThrow({ where: { id: s.body.id } })).content).toBe(s.content)
+    expect((await fixture.client.noteContent.findUniqueOrThrow({ where: { id: s.body.id } })).content).toBe(serializeDocument(fromMarkdown(s.content)))
     expect((await getProjectVersionManifest(s.version.id, { publicProjectId: s.project.id })).releaseHash).toBe(s.release.releaseHash)
   })
 
@@ -122,7 +124,7 @@ describe('persistent public content identities', () => {
     const content = await fixture.client.noteContent.findFirstOrThrow({ where: { noteInfoId: note.id } })
     expect(content.content).toContain(`/project/${s.project.publicId}/v/${version.publicId}/docs/${note.publicId}`)
     fixture.viewer = { userId: 1, role: 'ADMIN' }
-    expect((await getPreviewNote(s.project.id, version.id, note.id)).content).toContain(`/preview/project/${s.project.id}/v/${version.id}/docs/${note.id}`)
+    expect(serializeDocument((await getPreviewNote(s.project.id, version.id, note.id)).content)).toContain(`/preview/project/${s.project.id}/v/${version.id}/docs/${note.id}`)
     const previewLink = `[Draft](/preview/project/${s.project.id}/v/${version.id}/docs/${note.id})`
     expect(await presentContentLinks(previewLink, { preview: true, projectId: s.project.id, versionId: version.id })).toBe(previewLink)
     await publishProjectVersion(version.id)

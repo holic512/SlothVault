@@ -40,7 +40,7 @@ export function ConfigurationBlock({ kind, source }: { kind: 'echarts' | 'counte
   if (!result.config) return <ExtensionError source={source} message={result.error || 'INVALID_CONFIG'} />
   return kind === 'echarts' ? <ChartBlock config={result.config as ChartConfig} source={source} /> : <CounterBlock config={result.config as CounterConfig} />
 }
-function ChartBlock({ config, source }: { config: ChartConfig; source: string }) {
+export function ChartBlock({ config, source }: { config: ChartConfig; source: string }) {
   const ref = useRef<HTMLDivElement>(null)
   const theme = useResolvedAppTheme()
   const t = useTranslations('MarkdownExtensions')
@@ -56,7 +56,7 @@ function ChartBlock({ config, source }: { config: ChartConfig; source: string })
       try {
         const [core, charts, components, renderers] = await Promise.all([import('echarts/core'), import('echarts/charts'), import('echarts/components'), import('echarts/renderers')])
         if (cancelled) return
-        core.use([charts.LineChart, charts.BarChart, charts.PieChart, charts.ScatterChart, charts.RadarChart, components.GridComponent, components.LegendComponent, components.TooltipComponent, components.TitleComponent, components.DatasetComponent, components.AriaComponent, renderers.SVGRenderer])
+        core.use([charts.LineChart, charts.BarChart, charts.PieChart, charts.ScatterChart, charts.RadarChart, charts.GaugeChart, charts.FunnelChart, components.GridComponent, components.LegendComponent, components.TooltipComponent, components.TitleComponent, components.DatasetComponent, components.AriaComponent, renderers.SVGRenderer])
         const chart = core.init(element, undefined, { renderer: 'svg' })
         cleanup = () => chart.dispose()
         const style = getComputedStyle(element)
@@ -93,7 +93,7 @@ function ChartBlock({ config, source }: { config: ChartConfig; source: string })
   }, [config, source, theme])
   return <figure className="sloth-chart"><div ref={ref} hidden={failed} style={{ height: config.height }} role="img" aria-label={config.caption || t('chart')} data-chart-ready={ready} />{failed && <ExtensionError source={source} message={t('chartFailed')} />}{!ready && !failed && <p role="status">{t('loading')}</p>}{config.caption && <figcaption>{config.caption}</figcaption>}<details><summary>{t('source')}</summary><pre><code>{source}</code></pre></details></figure>
 }
-function CounterBlock({ config }: { config: CounterConfig }) {
+export function CounterBlock({ config }: { config: CounterConfig }) {
   const ref = useRef<HTMLOutputElement>(null)
   useEffect(() => {
     const element = ref.current!

@@ -14,10 +14,14 @@ from inspect_project import inspect, remote_identity
 
 BASE = {'repositoryIdentity': 'github.com/example/repo', 'version': '1.0.0', 'commit': 'a' * 40}
 
+def fragment(source):
+    return {'type': 'doc', 'version': 1, 'content': [{'type': 'markdownFragment', 'attrs': {'source': source}}]}
+
+
 def bundle(text='命令返回当前配置。'):
     return {'sourceBaseline': BASE.copy(), 'documents': [
-        {'key': 'config', 'title': '配置', 'sourcePaths': ['src/**'], 'content': text},
-        {'key': 'changelog', 'title': '更新日志', 'kind': 'changelog', 'sourcePaths': ['package.json'], 'content': '# 更新日志\n\n## 1.0.0\n\n新增配置教程。'}]}
+        {'key': 'config', 'title': '配置', 'sourcePaths': ['src/**'], 'content': fragment(text)},
+        {'key': 'changelog', 'title': '更新日志', 'kind': 'changelog', 'sourcePaths': ['package.json'], 'content': fragment('# 更新日志\n\n## 1.0.0\n\n新增配置教程。')}]}
 
 class DocumentationTest(unittest.TestCase):
     def test_short_valid_document_does_not_need_boilerplate(self):
@@ -27,9 +31,9 @@ class DocumentationTest(unittest.TestCase):
 
     def test_changelog_does_not_accept_a_version_substring_or_example(self):
         data = bundle(); data['sourceBaseline']['version'] = '1.0.0'
-        data['documents'][1]['content'] = '# 更新日志\n\n## 1.0.01\n\n其他版本。\n\n```markdown\n## 1.0.0\n```'
+        data['documents'][1]['content'] = fragment('# 更新日志\n\n## 1.0.01\n\n其他版本。\n\n```markdown\n## 1.0.0\n```')
         self.assertFalse(check_bundle(data, Path.cwd())['ready'])
-        data['documents'][1]['content'] = '# 更新日志\n\n## [v1.0.0](https://example.invalid/release)（日期）\n\n修订。'
+        data['documents'][1]['content'] = fragment('# 更新日志\n\n## [v1.0.0](https://example.invalid/release)（日期）\n\n修订。')
         self.assertTrue(check_bundle(data, Path.cwd())['ready'])
 
     def test_long_malformed_links_are_bounded_and_inactive_pages_are_excluded(self):
@@ -49,7 +53,7 @@ class DocumentationTest(unittest.TestCase):
 
     def test_exact_cross_document_duplicates_are_advisory(self):
         text = '操作之前保存配置，在同一个目录中运行命令并核对返回字段。' * 8
-        data = bundle(text); data['documents'].append({'key': 'other', 'title': '其他', 'content': text, 'sourcePaths': ['src/**']})
+        data = bundle(text); data['documents'].append({'key': 'other', 'title': '其他', 'content': fragment(text), 'sourcePaths': ['src/**']})
         report = check_bundle(data, Path.cwd()); self.assertTrue(report['ready'])
         self.assertIn('CROSS_DOCUMENT_DUPLICATE', [i['code'] for i in report['issues']])
 
@@ -66,7 +70,7 @@ class DocumentationTest(unittest.TestCase):
     def test_real_links_and_unresolved_doc_keys(self):
         data = bundle('[日志](/preview/project/1/v/2/docs/4)'); data['documents'][1]['url'] = '/preview/project/1/v/2/docs/4'
         self.assertTrue(check_bundle(data, Path.cwd())['ready'])
-        data['documents'][0]['content'] = '[日志](doc:changelog)'
+        data['documents'][0]['content'] = fragment('[日志](doc:changelog)')
         self.assertFalse(check_bundle(data, Path.cwd())['ready'])
 
     def test_cli_readonly_and_content_cannot_escape_root(self):

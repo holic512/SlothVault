@@ -13,7 +13,8 @@ import { assertManagedContentFiles, indexFileWrite } from './file-references'
 
 import type { Prisma } from '@generated/prisma-postgresql/client'
 
-import { DOCUMENT_CONTENT_MAX_CHARACTERS } from '@/lib/document-content'
+import { parseStoredDocument } from '@/modules/document/core'
+import { storedBody } from './document-body'
 import { isProjectMenuIcon } from '@/lib/project-menu-icons'
 import { HttpError } from '@/server/http/errors'
 import { prisma } from '@/server/prisma'
@@ -102,19 +103,12 @@ export type UpdateSystemHomepageInput = {
   isDeleted?: unknown
 }
 
-function requiredDocumentContent(value: unknown, missingMessage = 'Invalid content') {
-  if (typeof value !== 'string') throw new HttpError(missingMessage, 400, 400)
-  if (value.length > DOCUMENT_CONTENT_MAX_CHARACTERS) {
-    throw new HttpError('Content exceeds the document limit', 400, 400)
-  }
-  return value
-}
 
 export function projectHomeDto(home: ProjectHomeLike) {
   return {
     id: home.id.toString(),
     projectId: home.projectId.toString(),
-    content: home.content,
+    content: parseStoredDocument(home.content),
     status: home.status,
     createdAt: home.createdAt,
     updatedAt: home.updatedAt,
@@ -125,7 +119,7 @@ export function projectHomeDto(home: ProjectHomeLike) {
 export function systemHomepageDto(homepage: SystemHomepageLike) {
   return {
     id: homepage.id.toString(),
-    content: homepage.content,
+    content: parseStoredDocument(homepage.content),
     status: homepage.status,
     createdAt: homepage.createdAt,
     updatedAt: homepage.updatedAt,
@@ -250,7 +244,7 @@ export async function createProjectHome(
   projectId: number,
   input: CreateProjectHomeInput,
 ) {
-  const content = requiredDocumentContent(input.content, 'Missing content')
+  const content = storedBody(input.content)
   try {
     const home = await prisma.$transaction(async (tx) => {
       await requireActiveProject(tx, projectId)
@@ -277,7 +271,7 @@ export async function createOrRestoreProjectHome(
   projectId: number,
   input: CreateProjectHomeInput,
 ) {
-  const content = requiredDocumentContent(input.content, 'Missing content')
+  const content = storedBody(input.content)
 
   const home = await prisma.$transaction(async (tx) => {
     await requireActiveProject(tx, projectId)
@@ -314,14 +308,15 @@ export async function updateProjectHome(id: number, input: UpdateProjectHomeInpu
   if (existing.isDeleted || input.isDeleted !== undefined) throw new HttpError('Restore the project homepage from the trash', 409, 409)
 
   const data: Prisma.ProjectHomeUpdateInput = { updatedAt: new Date() }
-  if (input.content !== undefined) data.content = requiredDocumentContent(input.content)
+  const content = input.content === undefined ? undefined : storedBody(input.content)
+  if (content !== undefined) data.content = content
   const status = optionalIntegerValue(input.status)
   if (status !== null) data.status = status
   if (Object.keys(data).length === 1) throw new HttpError('No fields to update', 400, 400)
 
   try {
     const home = await prisma.$transaction(async (fileTx) => {
-      if (input.content !== undefined && input.content !== existing.content) await assertManagedContentFiles(fileTx, requiredDocumentContent(input.content))
+      if (content !== undefined && content !== existing.content) await assertManagedContentFiles(fileTx, content)
       return indexFileWrite(fileTx, 'PROJECT_HOME', fileTx.projectHome.update({ where: { id }, data }))
     })
     await invalidatePublicProjectCache(home.projectId)
@@ -479,7 +474,7 @@ export async function getSystemHomepage() {
 }
 
 export async function createSystemHomepage(input: CreateSystemHomepageInput) {
-  const content = requiredDocumentContent(input.content)
+  const content = storedBody(input.content)
   const homepage = await prisma.$transaction(async (fileTx) => {
     await assertManagedContentFiles(fileTx, content)
     return indexFileWrite(fileTx, 'SYSTEM_HOMEPAGE', fileTx.systemHomepage.create({ data: { content, status: integerValue(input.status, 1) } }))
@@ -489,7 +484,8 @@ export async function createSystemHomepage(input: CreateSystemHomepageInput) {
 
 export async function updateSystemHomepage(id: number, input: UpdateSystemHomepageInput) {
   const data: Prisma.SystemHomepageUpdateInput = { updatedAt: new Date() }
-  if (input.content !== undefined) data.content = requiredDocumentContent(input.content)
+  const content = input.content === undefined ? undefined : storedBody(input.content)
+  if (content !== undefined) data.content = content
   const status = optionalIntegerValue(input.status)
   if (status !== null) data.status = status
   if (typeof input.isDeleted === 'boolean') data.isDeleted = input.isDeleted
@@ -497,9 +493,9 @@ export async function updateSystemHomepage(id: number, input: UpdateSystemHomepa
 
   try {
     const homepage = await prisma.$transaction(async (fileTx) => {
-      if (input.content !== undefined) {
+      if (content !== undefined) {
         const current = await fileTx.systemHomepage.findUnique({ where: { id }, select: { content: true } })
-        if (current?.content !== input.content) await assertManagedContentFiles(fileTx, requiredDocumentContent(input.content))
+        if (current?.content !== content) await assertManagedContentFiles(fileTx, content)
       }
       return indexFileWrite(fileTx, 'SYSTEM_HOMEPAGE', fileTx.systemHomepage.update({ where: { id }, data }))
     })

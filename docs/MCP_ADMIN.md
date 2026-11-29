@@ -72,9 +72,9 @@ Authorization: Bearer svmcp_<public-id>.<secret>
 
 任一检查失败都会返回 HTTP `401` 和 MCP JSON-RPC 未认证错误。禁用或删除 Key 在下一次外部 MCP 请求时立即生效。
 
-## MCP 5.0 Tool
+## MCP 6.0 Tool
 
-MCP server identity 为 `slothvault-admin-mcp@5.2.0`。当前注册表共 67 个宿主 Tool、4 个 Prompt、1 个 Resource 模板；启用的插件可动态贡献额外工具；按实时 schema 发现并使用点号分层的业务名称。
+MCP server identity 为 `slothvault-admin-mcp@6.0.0`。当前注册表共 70 个宿主 Tool、4 个 Prompt、1 个 Resource 模板；启用的插件可动态贡献额外工具；按实时 schema 发现并使用点号分层的业务名称。
 
 完整 Tool/Resource 清单、领域、风险、幂等性、URI、文件名和大小上限由注册表生成：[MCP Registry 清单](./MCP_REGISTRY.md)。修改 `src/server/mcp/tools/` 或 `src/server/mcp/resource-catalog.json` 后运行 `npm run mcp:docs`；CI 使用 `npm run mcp:docs:check` 阻止文档过期。
 
@@ -159,7 +159,7 @@ Prompt 返回给 MCP 客户端模型的是标准化执行指令，不会由服�
 
 项目版本一旦发布，版本号、分类名称、笔记标题、正文、主正文选择、文档树成员及其启停状态即被冻结；项目名称、说明和权重仍可编辑。所有文档树写 Tool 都调用与网页后台相同的 Service、可串行化事务和版本锁；遇到发布版本会返回 `VERSION_FROZEN`，不会绕过业务规则或部分写入。
 
-发布后的元数据编辑只发送需要变化的字段，混合名称、标题、版本号、正文或结构修改仍整体受冻结规则约束。项目版本聚合凭证采用 Manifest v3，`admin.evidence.list/get` 只读当前 v3 凭证与尝试，旧内容凭证不参与统计或签名。
+发布后的元数据编辑只发送需要变化的字段，混合名称、标题、版本号、正文或结构修改仍整体受冻结规则约束。项目版本聚合凭证新发布采用 Manifest v4，`admin.evidence.list/get` 只读 v3/v4 项目版本凭证与尝试，旧内容凭证不参与统计或签名。
 
 `content.project.version.check_draft` 检查父项目状态、启用分类、启用笔记、唯一未删除主正文、主正文启用状态和非空正文。结果仅代表本次读取时刻；正式发布时会在事务中重新执行同一校验。
 
@@ -203,4 +203,4 @@ Tool、Prompt 与 Resource 注册分别位于 `src/server/mcp/tools/`、`src/ser
 
 ## Markdown 扩展能力
 
-通过 `content.markdown.capabilities` 按需读取本站语法、JSON Schema、预设和限制，再调用 `content.markdown.validate` 校验正文；现有正文写入字段仍是 Markdown 字符串。支持 ECharts 数据图表、数字递增、显现动效和布局容器，禁止正文脚本。静态校验不等于视觉验收。图片使用上传返回的原图 URL，阅读端按需请求权限保护的缩略图，点击加载原图。Skill 的示例与限制由共享契约生成。
+正文写入工具接受 Document v1 **对象**。先查 `content.document.capabilities` 了解节点和预设。若已有 Markdown，可用 `content.markdown.validate` 检查扩展语法，再用 `content.document.from_markdown` 转换；传入返回的 `document`，不要传 Markdown 或 JSON 字符串。直接构造的对象使用 `content.document.validate` 检查错误路径。图片继续使用已上传的原图 URL，缩略图与附件仍受现有权限约束。详见[文档模块与例子](./DOCUMENT_MODULES.md)。

@@ -9,7 +9,7 @@
  * @author holic512
  */
 import 'server-only'
-import { presentContentLinks } from './public-content-links'
+import { presentDocument } from './public-content-links'
 import { notFound, redirect } from 'next/navigation'
 import { getPageViewer } from '@/server/auth/viewer'
 import { isAdminRole } from '@/server/auth/roles'
@@ -66,7 +66,7 @@ export async function getPreviewNote(projectId: number, versionId: number, noteI
   const content = note.contents[0]
   return {
     noteId: String(note.id), noteTitle: note.noteTitle, tags: readNoteTags(note.tagsJson),
-    content: await presentContentLinks(content.content, { preview: true, projectId, versionId }), versionNote: content.versionNote, updatedAt: content.updatedAt.toISOString(),
+    content: await presentDocument(content.content, { preview: true, projectId, versionId }), versionNote: content.versionNote, updatedAt: content.updatedAt.toISOString(),
 
   }
 }
@@ -74,7 +74,7 @@ export async function getPreviewNote(projectId: number, versionId: number, noteI
 export async function getPreviewHome(projectId: number, versionId: number) {
   const version = await getPreviewVersion(projectId, versionId)
   const home = await prisma.projectHome.findFirst({ where: { projectId, status: 1, isDeleted: false } })
-  return home ? { projectId: version.project.publicId, content: await presentContentLinks(home.content, { preview: true, projectId, versionId }), updatedAt: home.updatedAt.toISOString() } : null
+  return home ? { projectId: version.project.publicId, content: await presentDocument(home.content, { preview: true, projectId, versionId }), updatedAt: home.updatedAt.toISOString() } : null
 }
 
 export function previewAccess(project: Parameters<typeof projectPolicyDto>[0]) {

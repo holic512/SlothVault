@@ -8,8 +8,9 @@
  * @index_tags homepage,markdown,initialization,empty-content,public
  * @author holic512
  */
+import { emptyDocument, serializeDocument, parseStoredDocument, hasDocumentContent } from '@/modules/document/core'
 import 'server-only'
-import { presentContentLinks } from './public-content-links'
+import { presentDocument } from './public-content-links'
 
 import type { AppPrismaClient } from '@/server/database/client'
 import { prisma } from '@/server/prisma'
@@ -21,7 +22,7 @@ export async function ensureInitialHomepage(
   if (existing) return false
 
   await client.systemHomepage.create({
-    data: { content: '', status: 1 },
+    data: { content: serializeDocument(emptyDocument()), status: 1 },
   })
   return true
 }
@@ -34,7 +35,7 @@ export async function getHomepageContent() {
       select: { content: true },
     })
 
-    return homepage?.content.trim() ? await presentContentLinks(homepage.content) : null
+    return homepage && hasDocumentContent(parseStoredDocument(homepage.content)) ? await presentDocument(homepage.content) : null
   } catch (error) {
     console.error('[homepage] Database unavailable; homepage content is unavailable', error)
     return null

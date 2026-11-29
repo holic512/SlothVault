@@ -3,12 +3,14 @@
  * @project SlothVault
  * @module Project Version Release
  * @description Owns publication, content integrity, metadata locks, and atomic cloning into new or empty drafts.
- * @logic Serialize draft writes through a version revision lock, share publishability validation with non-mutating preflight, atomically save an immutable v3 publication snapshot, rebuild it using the frozen name for verification, and clone published or explicitly revision-locked draft trees with remapped documentation identities.
+ * @logic Serialize draft writes through a version revision lock, share publishability validation with non-mutating preflight, atomically save an immutable v4 publication snapshot, rebuild it using the frozen name and original v3/v4 format for verification, and clone published or explicitly revision-locked draft trees with remapped documentation identities.
  * @dependencies node:crypto, Prisma transactions, database unit-of-work, public project cache
  * @index_tags project-version,release,manifest,sha256,publication,preflight,integrity,clone,transaction
  * @author holic512
  */
 import 'server-only'
+import { frozenMarkdownSource, parseStoredDocument, serializeDocument } from '@/modules/document/core'
+import { fromMarkdown } from '@/modules/document/interop/markdown'
 import { enqueuePluginEvent } from '@/server/plugins/events'
 import { readDocumentationState, remapDocumentationState, remapDocumentationLinks } from '@/lib/project-documentation'
 import type { AccessViewer } from '@/lib/content-access'
@@ -25,7 +27,7 @@ import { prisma } from '@/server/prisma'
 import { invalidatePublicProjectCache } from '@/server/services/public-project-cache'
 
 import {
-  RELEASE_MANIFEST_VERSION, buildReleaseManifest, parseReleaseManifest, canonicalReleaseManifest, issue, issueCompare,
+  RELEASE_MANIFEST_VERSION, SUPPORTED_MANIFEST_VERSIONS, isReleaseManifestVersion, buildReleaseManifest, parseReleaseManifest, canonicalReleaseManifest, issue, issueCompare,
   type ReleaseTreeSource, type BuiltRelease, type ReleaseIssue,
 } from './release-manifest'
 export { RELEASE_MANIFEST_VERSION, buildReleaseManifest } from './release-manifest'
@@ -115,6 +117,7 @@ export async function loadReleaseTree(
                 select: {
                   id: true,
                   content: true,
+                  documentVersion: true,
                   versionNote: true,
                   isPrimary: true,
                   status: true,
@@ -489,7 +492,7 @@ export async function getProjectVersionIntegrity(projectVersionId: number) {
         'Published release metadata is incomplete',
       ),
     )
-  } else if (version.manifestVersion !== RELEASE_MANIFEST_VERSION) {
+  } else if (!isReleaseManifestVersion(version.manifestVersion)) {
     metadataIssues.push(
       issue(
         'MANIFEST_VERSION_UNSUPPORTED',
@@ -505,8 +508,8 @@ export async function getProjectVersionIntegrity(projectVersionId: number) {
     const source = await loadReleaseTree(prisma, projectVersionId)
     if (!source) throw new HttpError('ProjectVersion not found', 404, 404)
     try {
-      const snapshot = parseReleaseManifest(version.releaseManifestJson)
-      built = buildReleaseManifest(source, snapshot.projectName)
+      const snapshot = parseReleaseManifest(version.releaseManifestJson, version.manifestVersion)
+      built = buildReleaseManifest(source, snapshot.projectName, snapshot.schema)
       if (built.bytes && Buffer.from(built.bytes).toString('utf8') !== version.releaseManifestJson) {
         metadataIssues.push(issue('RELEASE_SNAPSHOT_MISMATCH', 'release', version.id, 'Publication snapshot differs from the frozen document tree'))
       }
@@ -548,6 +551,7 @@ export async function getProjectVersionManifest(
       where: {
         id: projectVersionId,
         projectId: options.publicProjectId,
+        manifestVersion: { in: SUPPORTED_MANIFEST_VERSIONS },
         isDeleted: false,
         status: 1,
         publishedAt: { not: null },
@@ -682,8 +686,15 @@ export async function cloneProjectVersion(
     }
     for (const item of pendingContents) {
       for (const content of item.contents) {
-        const body = remapDocumentationLinks(content.content, source.projectId, source.id, created.id, noteIds, publicRoutes)
-        await indexFileWrite(tx, 'NOTE_CONTENT', tx.noteContent.create({ data: { noteInfoId: item.noteInfoId, content: body, versionNote: content.versionNote, isPrimary: content.isPrimary, status: content.status } }))
+        if (content.documentVersion !== 1) throw new HttpError('Unsupported source document version', 409, 409)
+        let stored = content.content
+        if (source.publishedAt && source.manifestVersion === 3) {
+          const original = frozenMarkdownSource(parseStoredDocument(stored))
+          if (original === null) throw new HttpError('Published v3 body is not sealed Markdown', 409, 409)
+          stored = serializeDocument(fromMarkdown(original))
+        }
+        const body = remapDocumentationLinks(stored, source.projectId, source.id, created.id, noteIds, publicRoutes)
+        await indexFileWrite(tx, 'NOTE_CONTENT', tx.noteContent.create({ data: { noteInfoId: item.noteInfoId, content: body, documentVersion: 1, versionNote: content.versionNote, isPrimary: content.isPrimary, status: content.status } }))
       }
     }
     const documentationStateJson = remapDocumentationState(source.documentationStateJson, categoryIds, noteIds, undefined, source.id)

@@ -8,10 +8,11 @@
  * @index_tags documentation,mcp,batch,revision,baseline,transaction
  * @author holic512
  */
+import { hasDocumentContent, parseStoredDocument, serializeDocument } from '@/modules/document/core'
 import 'server-only'
 import { Buffer } from 'node:buffer'
 import type { Prisma } from '@generated/prisma-postgresql/client'
-import { applyDocumentationDraftSchema, changelogContainsVersion, DOCUMENTATION_BODY_MAX_BYTES, readDocumentationState, documentationStateSchema, type DocumentationChange, type DocumentationState } from '@/lib/project-documentation'
+import { applyDocumentationDraftSchema, changelogContainsVersion, DOCUMENTATION_BODY_MAX_BYTES, readDocumentationState, documentationStateSchema, type DocumentationState } from '@/lib/project-documentation'
 import { readNoteTags } from '@/lib/note-tags'
 import { HttpError } from '@/server/http/errors'
 import { prisma } from '@/server/prisma'
@@ -75,8 +76,8 @@ export async function getManyNoteContents(ids: number[]) {
 export async function applyDocumentationDraft(raw: unknown, authorId: number) {
   const parsed = applyDocumentationDraftSchema.safeParse(raw)
   if (!parsed.success) fail('DOCUMENTATION_BATCH_INVALID', 400)
-  const input = parsed.data
-  const bodies = input.changes.filter((change): change is Extract<DocumentationChange, { type: 'note' }> => change.type === 'note')
+  const input = { ...parsed.data, changes: parsed.data.changes.map(c => c.type === 'category' ? c : { ...c, content: c.content === undefined ? undefined : serializeDocument(c.content) }) }
+  const bodies = input.changes.filter((change) => change.type === 'note')
   if (bodies.reduce((sum, change) => sum + Buffer.byteLength(change.content ?? '', 'utf8'), 0) > DOCUMENTATION_BODY_MAX_BYTES) fail('CONTENT_BUDGET_EXCEEDED', 413)
   const projectVersionId = Number(input.projectVersionId)
   const result = await executeVersionWrite(async tx => {
@@ -122,7 +123,7 @@ export async function applyDocumentationDraft(raw: unknown, authorId: number) {
         const id = known ?? (change.noteId ? Number(change.noteId) : undefined)
         const current = id ? noteById.get(id) : undefined
         if (id && !current) fail('NOTE_VERSION_MISMATCH')
-        if (!current && (!change.noteTitle || !change.categoryKey || !change.content?.trim())) fail('NOTE_CREATE_FIELDS_REQUIRED', 400)
+        if (!current && (!change.noteTitle || !change.categoryKey || (!change.content || !hasDocumentContent(parseStoredDocument(change.content))))) fail('NOTE_CREATE_FIELDS_REQUIRED', 400)
         if (!known && id && [...noteBindings.values()].includes(id)) fail('DOCUMENTATION_BINDING_CONFLICT')
         if (!known && current) noteBindings.set(change.key, current.id)
         if (change.categoryKey && !bindings.has(change.categoryKey) && !input.changes.some(item => item.type === 'category' && item.key === change.categoryKey)) fail('CATEGORY_KEY_NOT_FOUND')
@@ -193,7 +194,7 @@ export async function applyDocumentationDraft(raw: unknown, authorId: number) {
       if (checked.issues.length) throw new HttpError('Draft validation failed', 422, 422, { reason: 'RELEASE_VALIDATION_FAILED', issues: checked.issues })
       const changelogs = state.documents.filter(item => item.kind === 'changelog')
       const logs = await tx.noteInfo.findMany({ where: { id: { in: changelogs.map(item => Number(item.noteId)) }, status: 1, isDeleted: false, category: { projectVersionId, status: 1, isDeleted: false } }, select: { contents: { where: { isDeleted: false, isPrimary: true, status: 1 }, select: { content: true } } } })
-      if (logs.length !== 1 || !logs[0].contents.some(item => changelogContainsVersion(item.content, state.pending!.targetBaseline.version))) fail('DOCUMENTATION_CHANGELOG_REQUIRED', 422)
+      if (logs.length !== 1 || !logs[0].contents.some(item => changelogContainsVersion(parseStoredDocument(item.content), state.pending!.targetBaseline.version))) fail('DOCUMENTATION_CHANGELOG_REQUIRED', 422)
       state.sourceBaseline = state.pending.targetBaseline; state.pending = null
     }
     if (needsWrite) {

@@ -15,7 +15,8 @@ import { allowedMembershipIdsSchema, validateMembershipIds } from './content-acc
 
 import type { Prisma } from '@generated/prisma-postgresql/client'
 
-import { DOCUMENT_CONTENT_MAX_CHARACTERS } from '@/lib/document-content'
+import { parseStoredDocument, hasDocumentContent, emptyDocument } from '@/modules/document/core'
+import { storedBody } from './document-body'
 import { HttpError } from '@/server/http/errors'
 import { unitOfWork } from '@/server/database/unit-of-work'
 import { prisma } from '@/server/prisma'
@@ -86,7 +87,7 @@ export function adminArticleListDto(article: ArticleMetadataLike) {
 }
 
 export function adminArticleDto(article: ArticleMetadataLike & { content: string }) {
-  return { ...adminArticleListDto(article), content: article.content }
+  return { ...adminArticleListDto(article), content: parseStoredDocument(article.content) }
 }
 
 export type AdminArticleListDto = ReturnType<typeof adminArticleListDto>
@@ -126,13 +127,7 @@ function coverValue(value: unknown) {
   return value
 }
 
-function contentValue(value: unknown, required = true) {
-  if (value === undefined && !required) return undefined
-  if (typeof value !== 'string' || value.length > DOCUMENT_CONTENT_MAX_CHARACTERS) {
-    throw new HttpError('Invalid content', 400, 400)
-  }
-  return value
-}
+
 
 function requiredMembershipLevelValue(value: unknown) {
   if (value === undefined) return undefined
@@ -210,14 +205,15 @@ export async function createAdminArticle(input: {
   allowedMembershipLevelIds?: unknown
 }) {
   const membershipIds = await articleMembershipIds(input)
+  const content = storedBody(input.content === undefined ? emptyDocument() : input.content)
   const article = await prisma.$transaction(async (fileTx) => {
-    await assertManagedContentFiles(fileTx, contentValue(input.content ?? '')!, [coverValue(input.cover)])
+    await assertManagedContentFiles(fileTx, content, [coverValue(input.cover)])
     return indexFileWrite(fileTx, 'ARTICLE', fileTx.article.create({
       data: {
         title: titleValue(input.title)!,
         summary: summaryValue(input.summary) ?? null,
         cover: coverValue(input.cover) ?? null,
-        content: contentValue(input.content ?? '')!,
+        content,
         status: 0,
         requiredMembershipLevelId: null,
         allowedMemberships: { create: (membershipIds ?? []).map((membershipLevelId) => ({ membershipLevelId })) },
@@ -251,7 +247,7 @@ export async function updateAdminArticle(id: number, input: {
   const title = titleValue(input.title, false)
   const summary = summaryValue(input.summary)
   const cover = coverValue(input.cover)
-  const content = contentValue(input.content, false)
+  const content = input.content === undefined ? undefined : storedBody(input.content)
   const membershipIds = await articleMembershipIds(input)
   if (title !== undefined) data.title = title
   if (summary !== undefined) data.summary = summary
@@ -298,7 +294,7 @@ export async function publishAdminArticle(id: number) {
     if (locked.count !== 1) throw new HttpError('Article not found', 404, 404)
     const current = await tx.article.findFirst({ where: { id, isDeleted: false } })
     if (!current) throw new HttpError('Article not found', 404, 404)
-    if (!current.title.trim() || !current.content.trim()) {
+    if (!current.title.trim() || !hasDocumentContent(parseStoredDocument(current.content))) {
       throw new HttpError('Title and content are required before publishing', 400, 400)
     }
     const published = await indexFileWrite(tx, 'ARTICLE', tx.article.update({

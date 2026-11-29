@@ -1,3 +1,5 @@
+import { legacyDocument, serializeDocument } from '@/modules/document/core'
+import { fromMarkdown } from '@/modules/document/interop/markdown'
 import { canonicalReleaseManifest, releaseManifestHash } from './release-manifest'
 import { describe, expect, it } from 'vitest'
 import { randomUUID } from 'node:crypto'
@@ -124,7 +126,7 @@ describe('database backup independent article validation', () => {
       title: 'Independent article',
       summary: null,
       cover: null,
-      content: '# Body',
+      documentVersion: 1, content: serializeDocument(fromMarkdown('# Body')),
       status: 1,
       requiredMembershipLevelId: null,
     allowedMembershipLevelIds: [],
@@ -146,7 +148,7 @@ describe('database backup independent article validation', () => {
       title: 'Unsafe cover',
       summary: null,
       cover: 'https://example.com/cover.png',
-      content: '# Body',
+      documentVersion: 1, content: serializeDocument(fromMarkdown('# Body')),
       status: 0,
       requiredMembershipLevelId: null,
     allowedMembershipLevelIds: [],
@@ -179,7 +181,7 @@ describe('database backup membership validation', () => {
       expiresAt: '2026-08-20T00:00:00.000Z', revokedAt: null, revokedByUserId: null,
     })
     data.articles.push({ ...publicIdentity(),
-      id: '13', title: 'Member article', summary: null, cover: null, content: '# Body',
+      id: '13', title: 'Member article', summary: null, cover: null, documentVersion: 1, content: serializeDocument(fromMarkdown('# Body')),
       status: 1, requiredMembershipLevelId: '11', allowedMembershipLevelIds: [], publishedAt: timestamp,
       createdAt: timestamp, updatedAt: timestamp, isDeleted: false,
     })
@@ -217,7 +219,7 @@ describe('database backup release validation', () => {
       createdAt: timestamp, updatedAt: timestamp, isDeleted: false,
     })
     data.noteContents.push({
-      id: '5', noteInfoId: '4', evidenceId, content: '# Start', versionNote: 'v1',
+      id: '5', noteInfoId: '4', evidenceId, documentVersion: 1, content: serializeDocument(legacyDocument('# Start')), versionNote: 'v1',
       isPrimary: true, status: 1, createdAt: timestamp, updatedAt: timestamp, isDeleted: false,
     })
     const parsed = parseDatabaseImportPayload({ data, version: '2.5.0' })

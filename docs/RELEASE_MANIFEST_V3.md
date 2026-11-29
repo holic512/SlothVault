@@ -1,5 +1,7 @@
 # SlothVault 项目版本 Manifest v3
 
+> 本页记录历史 v3 规范，仍用于核验旧发布。新发布使用 [Document v1 与 Manifest v4](DOCUMENT_MODULES.md#输入旧数据及客户端升级)，不重新签署旧快照。
+
 每个发布版本在同一事务中保存 releaseId、publishedAt、releaseManifestJson、releaseHash 和 manifestVersion=3。下载文件和链上 Memo 使用同一份快照；JSON 字段顺序固定为：
 
 ```json

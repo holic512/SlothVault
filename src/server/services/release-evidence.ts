@@ -40,7 +40,7 @@ import {
   serializePreparedProjectVersionEvidence,
   type EvidenceSubjectType,
 } from '@/server/services/project-version-evidence-protocol'
-import { canonicalReleaseManifest, parseReleaseManifest, releaseManifestHash, RELEASE_MANIFEST_VERSION, type ReleaseManifest } from './release-manifest'
+import { canonicalReleaseManifest, parseReleaseManifest, releaseManifestHash, SUPPORTED_MANIFEST_VERSIONS, isReleaseManifestVersion, type ReleaseManifest } from './release-manifest'
 import { getProjectVersionIntegrity, getProjectVersionManifest, lockProjectVersionMetadata } from '@/server/services/project-version-release'
 import {
   getDefaultSolanaNetwork,
@@ -194,7 +194,7 @@ async function resolveEvidenceSubject(input: {
   subject: EvidenceSubjectInput; network: SolanaNetwork; signerAddress: string
 }): Promise<ResolvedEvidenceSubject> {
   const version = await prisma.projectVersion.findUnique({ where: { id: input.subject.projectVersionId } })
-  if (!version || version.isDeleted || !version.publishedAt || !version.releaseId || !version.releaseHash || version.manifestVersion !== RELEASE_MANIFEST_VERSION) {
+  if (!version || version.isDeleted || !version.publishedAt || !version.releaseId || !version.releaseHash || !isReleaseManifestVersion(version.manifestVersion)) {
     throw new HttpError('Published project version not found', 404, 404)
   }
   const integrity = await getProjectVersionIntegrity(version.id)
@@ -204,7 +204,7 @@ async function resolveEvidenceSubject(input: {
   const manifest = integrity.manifest
   return {
     subjectType: PROJECT_VERSION_EVIDENCE_SUBJECT, subjectId: version.releaseId,
-    subjectHash: version.releaseHash, subjectManifestVersion: RELEASE_MANIFEST_VERSION,
+    subjectHash: version.releaseHash, subjectManifestVersion: manifest.schema,
     projectVersionId: version.id, noteContentId: null, releaseId: version.releaseId,
     project: manifest.projectName, version: manifest.version, manifest,
     memo: canonicalProjectVersionEvidenceMemo({ installationId: await installationId(), releaseId: version.releaseId, manifest, releaseHash: version.releaseHash, network: input.network, signer: parseSigner(input.signerAddress).toBase58() }),
@@ -212,7 +212,7 @@ async function resolveEvidenceSubject(input: {
 }
 
 function isCurrentCredential(value: { subjectType: string; subjectManifestVersion: number }) {
-  return value.subjectType === PROJECT_VERSION_EVIDENCE_SUBJECT && value.subjectManifestVersion === RELEASE_MANIFEST_VERSION
+  return value.subjectType === PROJECT_VERSION_EVIDENCE_SUBJECT && isReleaseManifestVersion(value.subjectManifestVersion)
 }
 
 export async function prepareEvidence(input: {
@@ -652,7 +652,7 @@ export async function syncReleaseEvidenceBySignature(input: {
   const attempt = await prisma.releaseCredentialAttempt.findFirst({
     where: {
       messageHash: projectVersionEvidenceMessageHash(chain.transaction), signerAddress,
-      credential: { network: input.network, subjectType: PROJECT_VERSION_EVIDENCE_SUBJECT, subjectManifestVersion: RELEASE_MANIFEST_VERSION },
+      credential: { network: input.network, subjectType: PROJECT_VERSION_EVIDENCE_SUBJECT, subjectManifestVersion: { in: SUPPORTED_MANIFEST_VERSIONS } },
     },
     include: { credential: true },
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
@@ -797,7 +797,7 @@ function evidenceWhere(input: {
   return {
     ...(input.projectVersionId ? { projectVersionId: input.projectVersionId } : {}),
     subjectType: PROJECT_VERSION_EVIDENCE_SUBJECT,
-    subjectManifestVersion: RELEASE_MANIFEST_VERSION,
+    subjectManifestVersion: { in: SUPPORTED_MANIFEST_VERSIONS },
     ...(input.projectId
       ? { projectVersion: { projectId: input.projectId } }
       : {}),
@@ -824,11 +824,12 @@ function evidenceDto(credential: Prisma.ReleaseCredentialGetPayload<{ include: t
     credential.projectVersion.status === 1 &&
     !credential.projectVersion.project.isDeleted &&
     credential.projectVersion.project.status === 1
-  const subjectVisible = versionVisible
+  const subjectVisible = versionVisible && credential.projectVersion.publishedAt !== null &&
+    credential.projectVersion.manifestVersion === credential.subjectManifestVersion && credential.projectVersion.releaseId === credential.subjectId && credential.projectVersion.releaseHash === credential.subjectHash
   let manifest: ReleaseManifest
   try {
     const memo = JSON.parse(credential.memo) as { manifest: ReleaseManifest; installationId: string }
-    manifest = parseReleaseManifest(canonicalReleaseManifest(memo.manifest))
+    manifest = parseReleaseManifest(canonicalReleaseManifest(memo.manifest), credential.subjectManifestVersion)
     if (releaseManifestHash(canonicalReleaseManifest(manifest)) !== credential.subjectHash) throw new Error('Evidence digest mismatch')
     if (typeof memo.installationId !== 'string' || !memo.installationId || canonicalProjectVersionEvidenceMemo({ installationId: memo.installationId, releaseId: credential.subjectId, manifest, releaseHash: credential.subjectHash, network: credential.network as SolanaNetwork, signer: credential.signerAddress }) !== credential.memo) throw new Error('Evidence publication binding mismatch')
   } catch { throw new HttpError('Stored publication evidence snapshot is invalid', 409, 409) }
@@ -901,7 +902,7 @@ export async function listReleaseEvidence(input: {
         ...evidenceRelations,
       },
     }),
-    prisma.releaseCredential.groupBy({ where: { subjectType: PROJECT_VERSION_EVIDENCE_SUBJECT, subjectManifestVersion: RELEASE_MANIFEST_VERSION }, by: ['network', 'status'], _count: { id: true } }),
+    prisma.releaseCredential.groupBy({ where: { subjectType: PROJECT_VERSION_EVIDENCE_SUBJECT, subjectManifestVersion: { in: SUPPORTED_MANIFEST_VERSIONS } }, by: ['network', 'status'], _count: { id: true } }),
     getDefaultSolanaNetwork(),
   ])
   const [mainnet, devnet] = await Promise.all([
@@ -1002,19 +1003,19 @@ export async function getPublicReleaseEvidenceManifest(signature: string, viewer
 /** Read only stored compact snapshots and ledger metadata; never load bodies or call RPC. */
 async function readProjectVersionEvidenceSummary(projectVersionId: number, options: { publicProjectId?: number; viewer?: AccessViewer }, audience: EvidenceAudience) {
   const version = await prisma.projectVersion.findFirst({
-    where: { id: projectVersionId, isDeleted: false, publishedAt: { not: null }, manifestVersion: RELEASE_MANIFEST_VERSION,
+    where: { id: projectVersionId, isDeleted: false, publishedAt: { not: null }, manifestVersion: { in: SUPPORTED_MANIFEST_VERSIONS },
       ...(options.publicProjectId !== undefined ? { projectId: options.publicProjectId, status: 1, project: { isDeleted: false, status: 1 } } : {}),
     },
-    select: { id: true, publicId: true, version: true, projectId: true, releaseId: true, releaseHash: true, releaseManifestJson: true, publishedAt: true },
+    select: { id: true, publicId: true, version: true, projectId: true, releaseId: true, releaseHash: true, releaseManifestJson: true, manifestVersion: true, publishedAt: true },
   })
   if (!version || !version.releaseId || !version.releaseHash || !version.publishedAt) throw new HttpError('Published version not found', 404, 404)
   let manifest: ReleaseManifest
   try {
-    manifest = parseReleaseManifest(version.releaseManifestJson)
+    manifest = parseReleaseManifest(version.releaseManifestJson, version.manifestVersion)
     if (manifest.version !== version.version || releaseManifestHash(version.releaseManifestJson!) !== version.releaseHash) throw new Error('Digest mismatch')
   } catch { throw new HttpError('Publication snapshot integrity failed', 409, 409) }
   const [credentials, access] = await Promise.all([
-    prisma.releaseCredential.findMany({ where: { projectVersionId, network: { in: evidenceNetworks(audience) }, subjectType: PROJECT_VERSION_EVIDENCE_SUBJECT, subjectManifestVersion: RELEASE_MANIFEST_VERSION, subjectId: version.releaseId },
+    prisma.releaseCredential.findMany({ where: { projectVersionId, network: { in: evidenceNetworks(audience) }, subjectType: PROJECT_VERSION_EVIDENCE_SUBJECT, subjectManifestVersion: manifest.schema, subjectId: version.releaseId },
       select: { network: true, subjectHash: true, status: true, transactionSignature: true, signerAddress: true, blockTime: true, finalizedAt: true },
     }),
     resolveProjectAccess(version.projectId, options.viewer ?? null),

@@ -8,11 +8,11 @@ import { PluginSlot } from '@/components/plugins/plugin-ui'
  * @module Independent Article Editor
  * @description Provides a focused administrator workspace for article metadata, optional cover, Markdown body, and publication lifecycle.
  * @logic Hydrate and save drafts before lifecycle transitions, upload cover and body files, adapt the default editing mode to narrow screens, and expose a declared plugin action slot.
- * @dependencies Ant Design, React Query, Next navigation, MarkdownContentEditor, article and file APIs, PluginSlot
+ * @dependencies Ant Design, React Query, Next navigation, DocumentWorkspace, article and file APIs, PluginSlot
  * @index_tags admin,article,editor,markdown,cover,publish
  * @author holic512
  */
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { App, Alert, Button, Input, Select, Skeleton, Space, Tag, Typography } from 'antd'
@@ -21,7 +21,8 @@ import { useLocale, useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
 
 import { AdminPage } from '@/components/admin/admin-page'
-import { MarkdownContentEditor } from '@/components/admin/markdown-content-editor'
+import { DocumentWorkspace } from '@/modules/document/editor/workspace'
+import { emptyDocument, type DocumentV1 } from '@/modules/document/core'
 import { ArticleCover } from '@/components/article/article-cover'
 import { formatAdminDate, formatAdminError } from '@/lib/admin-localization'
 import { apiFetch } from '@/lib/api-client'
@@ -32,7 +33,7 @@ type ArticleDto = {
   title: string
   summary: string | null
   cover: string | null
-  content: string
+  content: DocumentV1
   status: number
   allowedMembershipLevelIds: string[]
   requiredMembershipLevel: { id: string; name: string; rank: number } | null
@@ -51,18 +52,6 @@ type MembershipLevel = {
   status: number
 }
 
-const mobileEditorQuery = '(max-width: 640px)'
-
-function subscribeMobileEditor(onChange: () => void) {
-  const query = window.matchMedia(mobileEditorQuery)
-  query.addEventListener('change', onChange)
-  return () => query.removeEventListener('change', onChange)
-}
-
-function isMobileEditor() {
-  return window.matchMedia(mobileEditorQuery).matches
-}
-
 export function ArticleEditor({ articleId }: { articleId?: string }) {
   const t = useTranslations('AdminMM.articles.editor')
   const errorT = useTranslations('AdminMM.errors')
@@ -75,12 +64,11 @@ export function ArticleEditor({ articleId }: { articleId?: string }) {
   const [title, setTitle] = useState('')
   const [summary, setSummary] = useState('')
   const [cover, setCover] = useState<string | null>(null)
-  const [content, setContent] = useState('')
+  const [content, setContent] = useState(emptyDocument)
   const [allowedMembershipLevelIds, setAllowedMembershipLevelIds] = useState<string[]>([])
   const [dirty, setDirty] = useState(false)
   const [busy, setBusy] = useState(false)
   const [uploading, setUploading] = useState(false)
-  const mobileEditor = useSyncExternalStore(subscribeMobileEditor, isMobileEditor, () => false)
   const uploadingRef = useRef(false)
   const handleUploadingChange = (active: boolean) => { uploadingRef.current = active; setUploading(active) }
 
@@ -311,9 +299,8 @@ export function ArticleEditor({ articleId }: { articleId?: string }) {
         </aside>
 
         <main className="article-editor-body">
-          <MarkdownContentEditor
+          <DocumentWorkspace
             value={content}
-            defaultPreview={mobileEditor ? 'edit' : 'live'}
             onChange={(value) => mark(setContent, value)}
             onUpload={async (files) => {
               const uploaded = await uploadFiles(files, 'ArticleImage')

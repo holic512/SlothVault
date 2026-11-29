@@ -14,7 +14,7 @@ import { z } from 'zod'
 
 import { collectMcpToolDefinitions, type McpToolDefinition } from '@/server/mcp/registry'
 
-import { DOCUMENT_CONTENT_MAX_CHARACTERS } from '@/lib/document-content'
+import { documentSchema } from '@/modules/document/core'
 import { projectMenuIconKeys } from '@/lib/project-menu-icons'
 import {
   createProjectHome,
@@ -48,7 +48,7 @@ import {
 const projectHomeOutputSchema = z.object({
   id: decimalIdSchema,
   projectId: decimalIdSchema,
-  content: z.string(),
+  content: documentSchema,
   status: z.number().int(),
   createdAt: isoDateSchema,
   updatedAt: isoDateSchema,
@@ -76,7 +76,7 @@ const menuOutputSchema = menuBaseOutputSchema.extend({
 
 const homepageOutputSchema = z.object({
   id: decimalIdSchema,
-  content: z.string(),
+  content: documentSchema,
   status: z.number().int(),
   createdAt: isoDateSchema,
   updatedAt: isoDateSchema,
@@ -120,7 +120,7 @@ export const pageToolDefinitions: McpToolDefinition[] = collectMcpToolDefinition
     'content.project.home.get',
     {
       title: '读取项目主页',
-      description: '按项目主页 ID 读取完整 Markdown。该工具只读。',
+      description: '按项目主页 ID 读取完整文档对象。该工具只读。',
       inputSchema: z.strictObject({ projectHomeId: decimalIdSchema }),
       outputSchema: projectHomeOutputSchema,
       annotations: READ_ONLY_ANNOTATIONS,
@@ -136,7 +136,7 @@ export const pageToolDefinitions: McpToolDefinition[] = collectMcpToolDefinition
       description: '为没有主页记录的项目创建公开主页；不会恢复已删除记录。',
       inputSchema: z.strictObject({
         projectId: decimalIdSchema,
-        content: z.string().max(DOCUMENT_CONTENT_MAX_CHARACTERS).describe('Markdown 与安全 HTML 正文；高级扩展先查询 content.markdown.capabilities，再用 content.markdown.validate 静态校验。'),
+        content: documentSchema.describe('Document v1 对象（不是字符串）；先查询 content.document.capabilities 或使用 content.document.from_markdown 转换。'),
         status: statusSchema.default(1),
       }),
       outputSchema: projectHomeOutputSchema,
@@ -153,7 +153,7 @@ export const pageToolDefinitions: McpToolDefinition[] = collectMcpToolDefinition
       description: '更新项目主页正文或状态，修改可能立即影响公开站点。',
       inputSchema: z.strictObject({
         projectHomeId: decimalIdSchema,
-        content: z.string().max(DOCUMENT_CONTENT_MAX_CHARACTERS).describe('Markdown 与安全 HTML 正文；高级扩展先查询 content.markdown.capabilities，再用 content.markdown.validate 静态校验。').optional(),
+        content: documentSchema.describe('Document v1 对象（不是字符串）；先查询 content.document.capabilities 或使用 content.document.from_markdown 转换。').optional(),
         status: statusSchema.optional(),
       }).refine(
         ({ content, status }) => content !== undefined || status !== undefined,
@@ -263,7 +263,7 @@ export const pageToolDefinitions: McpToolDefinition[] = collectMcpToolDefinition
       title: '创建系统首页',
       description: '创建新的系统首页记录，可能立即影响公开首页。',
       inputSchema: z.strictObject({
-        content: z.string().max(DOCUMENT_CONTENT_MAX_CHARACTERS).describe('Markdown 与安全 HTML 正文；高级扩展先查询 content.markdown.capabilities，再用 content.markdown.validate 静态校验。'),
+        content: documentSchema.describe('Document v1 对象（不是字符串）；先查询 content.document.capabilities 或使用 content.document.from_markdown 转换。'),
         status: statusSchema.default(1),
       }),
       outputSchema: homepageOutputSchema,
@@ -280,7 +280,7 @@ export const pageToolDefinitions: McpToolDefinition[] = collectMcpToolDefinition
       description: '更新系统首页正文或状态，不删除或恢复首页。',
       inputSchema: z.strictObject({
         homepageId: decimalIdSchema,
-        content: z.string().max(DOCUMENT_CONTENT_MAX_CHARACTERS).describe('Markdown 与安全 HTML 正文；高级扩展先查询 content.markdown.capabilities，再用 content.markdown.validate 静态校验。').optional(),
+        content: documentSchema.describe('Document v1 对象（不是字符串）；先查询 content.document.capabilities 或使用 content.document.from_markdown 转换。').optional(),
         status: statusSchema.optional(),
       }).refine(
         ({ content, status }) => content !== undefined || status !== undefined,

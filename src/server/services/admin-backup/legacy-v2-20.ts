@@ -11,7 +11,7 @@
 import 'server-only'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
-import { backupDataSchema } from './database-schema'
+import { markdownBackupDataSchema as backupDataSchema } from './database-schema'
 import { HttpError } from '@/server/http/errors'
 import type { RecordStore } from './record-store'
 

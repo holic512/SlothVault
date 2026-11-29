@@ -8,6 +8,7 @@
  * @index_tags project,document,reader,release,evidence,transaction,public
  * @author holic512
  */
+import type { DocumentV1 } from '@/modules/document/core'
 import Tag from 'antd/es/tag'
 import TypographyText from 'antd/es/typography/Text'
 import TypographyTitle from 'antd/es/typography/Title'
@@ -29,7 +30,7 @@ export type SidebarCategory = {
 type NoteData = {
   noteId: string
   noteTitle: string
-  content: string
+  content: DocumentV1
   versionNote: string | null
   updatedAt: string
 

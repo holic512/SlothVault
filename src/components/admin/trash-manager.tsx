@@ -10,6 +10,7 @@
  * @index_tags admin,trash,articles,projects,tree,preview
  * @author holic512
  */
+import type { DocumentV1 } from '@/modules/document/core'
 import { useMemo, useState } from 'react'
 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -19,7 +20,7 @@ import { Eye, RotateCcw } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 
 import { AdminPage } from '@/components/admin/admin-page'
-import { MarkdownView } from '@/components/markdown/markdown-view'
+import { DocumentView } from '@/modules/document/reader/document-view'
 import { formatAdminDate, formatAdminError } from '@/lib/admin-localization'
 import { apiFetch } from '@/lib/api-client'
 
@@ -38,7 +39,7 @@ type Node = {
 }
 type Article = { id: string; title: string; summary: string | null; deletedAt: string | null; publishedAt: string | null }
 type Page<T> = { list: T[]; page: number; pageSize: number; total: number }
-type Preview = { title?: string; summary?: string | null; content: string; isDeleted: boolean; deletedAt: string | null }
+type Preview = { title?: string; summary?: string | null; content: DocumentV1 | string; isDeleted: boolean; deletedAt: string | null }
 
 function findPath(nodes: Node[], key: string, ancestors: Node[] = []): Node[] {
   for (const item of nodes) {
@@ -176,9 +177,9 @@ export function TrashManager() {
           {(selected.isDeleted || selected.hiddenByParent) && !selected.frozen ? <Button loading={busy} icon={<RotateCcw size={14} />} onClick={() => restore(selected.kind, selected.id, selected.label)}>{t('restore')}</Button> : null}
           {selected.frozen && selected.hiddenByParent ? <Typography.Paragraph type="secondary">{t('frozenDescription')}</Typography.Paragraph> : null}
           {preview.isError ? <Typography.Text type="danger">{formatAdminError(preview.error, errors)}</Typography.Text> : null}
-          {preview.isLoading ? <Spin /> : preview.data?.content !== undefined ? selected.kind === 'menu'
+          {preview.isLoading ? <Spin /> : preview.data?.content !== undefined ? typeof preview.data.content === 'string'
             ? <Typography.Text code>{preview.data.content || '—'}</Typography.Text>
-            : <MarkdownView content={preview.data.content} /> : null}
+            : <DocumentView content={preview.data.content} /> : null}
         </> : <Empty description={t('select')} />}
       </section>
     </div>}
@@ -189,7 +190,7 @@ export function TrashManager() {
       {preview.isError ? <Typography.Text type="danger">{formatAdminError(preview.error, errors)}</Typography.Text> : null}
       {preview.isLoading ? <Spin /> : preview.data ? <>
         <Typography.Paragraph>{t('deletedAt')}: {selectedArticle.deletedAt ? formatAdminDate(locale, selectedArticle.deletedAt) : t('unknown')}</Typography.Paragraph>
-        <MarkdownView content={preview.data.content} />
+        {typeof preview.data.content !== 'string' && <DocumentView content={preview.data.content} />}
       </> : null}
     </Modal> : null}
   </AdminPage>

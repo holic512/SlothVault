@@ -9,9 +9,9 @@
  * @author holic512
  */
 import { z } from 'zod'
-import { contentLinkEdits, replaceContentLinks } from './markdown-links'
+import { documentLinks } from '@/modules/document/interop/links'
 import { noteTagsSchema } from './note-tags'
-import { DOCUMENT_CONTENT_MAX_CHARACTERS } from './document-content'
+import { documentSchema, parseStoredDocument, serializeDocument, visitDocument, nodeText, type DocumentV1 } from '@/modules/document/core'
 
 export const DOCUMENTATION_BATCH_LIMIT = 20
 export const DOCUMENTATION_BODY_MAX_BYTES = 512 * 1024
@@ -77,7 +77,7 @@ export const documentationChangeSchema = z.discriminatedUnion('type', [
   z.strictObject({
     type: z.literal('note'), key: documentationKeySchema, noteId: documentationIdSchema.optional(), categoryKey: documentationKeySchema.optional(),
     noteTitle: z.string().trim().min(1).max(255).optional(), tags: noteTagsSchema.optional(), weight: integerSchema.optional(), status: statusSchema.optional(),
-    content: z.string().max(DOCUMENT_CONTENT_MAX_CHARACTERS).optional(), versionNote: z.string().trim().max(255).nullable().optional(),
+    content: documentSchema.optional(), versionNote: z.string().trim().max(255).nullable().optional(),
     kind: documentKindSchema.optional(), sourcePaths: z.array(sourcePathSchema).max(100).optional(), sourceNotes: z.string().max(1000).optional(),
   }),
 ])
@@ -159,7 +159,14 @@ export function remapDocumentationState(
  * 仅在代码围栏和 HTML 注释之外的 Markdown 标题中检查完整版本号。
  * @param version 可带数字版本前的 v 前缀；普通正文或示例中的提及不算更新日志记录。
  */
-export function changelogContainsVersion(content: string, version: string): boolean {
+export function changelogContainsVersion(content: string | DocumentV1, version: string): boolean {
+  if (typeof content !== 'string') {
+    let found = false
+    visitDocument(content, n => {
+      if (n.type === 'heading' && changelogContainsVersion('# ' + nodeText(n), version) || n.type === 'markdownFragment' && changelogContainsVersion(String(n.attrs!.source), version)) found = true
+    })
+    return found
+  }
   const normalized = version.replace(/^v(?=\d)/, '')
   const escaped = normalized.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const token = new RegExp(`^${/^\d/.test(normalized) ? 'v?' : ''}${escaped}(?=$|[\\s（(:：])`)
@@ -206,10 +213,10 @@ export function remapDocumentationLinks(
   noteIds: Map<number, number>,
   publicRoutes?: ReadonlyMap<string, string>,
 ): string {
-  const edits = contentLinkEdits(content)
+  const links = documentLinks(parseStoredDocument(content))
   const replacements = new Map<string, string>()
   const legacy = new RegExp(`^/(?:preview/)?project/${projectId}/v/${sourceId}/docs/([0-9]+)$`)
-  for (const { url } of edits) {
+  for (const url of links.urls) {
     let local = url
     if (/^https?:\/\//.test(url)) {
       if (!process.env.NEXT_PUBLIC_SITE_ORIGIN) continue
@@ -228,5 +235,5 @@ export function remapDocumentationLinks(
       if (id !== undefined) replacements.set(url, `/preview/project/${projectId}/v/${targetId}/docs/${id}${suffix}`)
     }
   }
-  return replaceContentLinks(content, edits, replacements)
+  return serializeDocument(links.replace(replacements))
 }

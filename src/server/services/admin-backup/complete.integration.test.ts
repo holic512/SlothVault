@@ -1,3 +1,5 @@
+import { serializeDocument } from '@/modules/document/core'
+import { fromMarkdown } from '@/modules/document/interop/markdown'
 import { canonicalProjectVersionEvidenceMemo } from '@/server/services/project-version-evidence-protocol'
 import { parseReleaseManifest } from '@/server/services/release-manifest'
 import { createHash, randomUUID } from 'node:crypto'
@@ -230,13 +232,13 @@ async function seed() {
   const version = await client.projectVersion.create({ data: { projectId: project.id, version: '1.0', status: 0, weight: 0 } })
   const category = await client.category.create({ data: { projectVersionId: version.id, categoryName: 'Guide', weight: 0, status: 1 } })
   const note = await client.noteInfo.create({ data: { categoryId: category.id, noteTitle: 'Evidence', weight: 0, status: 1 } })
-  await client.noteContent.create({ data: { noteInfoId: note.id, content: '# Frozen bytes\n', status: 1, isPrimary: true, evidenceId: randomUUID() } })
+  await client.noteContent.create({ data: { noteInfoId: note.id, content: serializeDocument(fromMarkdown('# Frozen bytes\n')), status: 1, isPrimary: true, evidenceId: randomUUID() } })
   const release = await publishProjectVersion(version.id)
   const trash = await client.projectVersion.create({ data: { projectId: project.id, version: 'trash', status: 0, weight: 1, isDeleted: true, deletedAt } })
   const deletedCategory = await client.category.create({ data: { projectVersionId: trash.id, categoryName: 'Deleted', weight: 0, status: 0, isDeleted: true, deletedAt } })
   const deletedNote = await client.noteInfo.create({ data: { categoryId: deletedCategory.id, noteTitle: 'Deleted note', weight: 0, status: 0, isDeleted: true, deletedAt } })
-  await client.noteContent.create({ data: { noteInfoId: deletedNote.id, content: '[proof](/uploads/other/proof.txt)', status: 0, isDeleted: true, deletedAt } })
-  await client.article.create({ data: { title: 'Deleted article', content: 'Stored trash', status: 0, isDeleted: true, deletedAt, allowedMemberships: { create: { membershipLevelId: level.id } } } })
+  await client.noteContent.create({ data: { noteInfoId: deletedNote.id, content: serializeDocument(fromMarkdown('[proof](/uploads/other/proof.txt)')), status: 0, isDeleted: true, deletedAt } })
+  await client.article.create({ data: { title: 'Deleted article', content: serializeDocument(fromMarkdown('Stored trash')), status: 0, isDeleted: true, deletedAt, allowedMemberships: { create: { membershipLevelId: level.id } } } })
   const menu = await client.projectMenu.create({ data: { projectId: project.id, label: 'Deleted menu', icon: 'github', weight: 0, status: 0, isDeleted: true, deletedAt } })
   await client.projectMenu.create({ data: { projectId: project.id, parentId: menu.id, label: 'Deleted child', icon: 'none', weight: 0, status: 0, isDeleted: true, deletedAt } })
   await client.$transaction((tx) => rebuildFileReferences(tx))
@@ -330,7 +332,7 @@ describe(`complete backups with isolated ${fixture.provider} and uploads`, { tim
     expect(restored.data.releaseCredentials).toHaveLength(1)
     expect(restored.data.releaseCredentials[0]).toMatchObject({ subjectType: 'PROJECT_VERSION', transactionSignature: '5'.repeat(88) })
     expect(await getPublicReleaseEvidence('5'.repeat(88))).toMatchObject({ subjectType: 'PROJECT_VERSION', subjectHash: s.release.releaseHash })
-    expect(await getAdminReleaseEvidence(Number(restored.data.releaseCredentials[0].id))).toMatchObject({ manifest: { schema: 3 } })
+    expect(await getAdminReleaseEvidence(Number(restored.data.releaseCredentials[0].id))).toMatchObject({ manifest: { schema: 4 } })
     const restoredUser = await client.user.findUniqueOrThrow({ where: { username: 'member' } })
     expect(restored.data.pluginInstallations[0]).toMatchObject({ pluginId: backupPlugin.id, enabled: false })
     expect(restored.data.pluginTables.map(row => row.descriptorJson)).toEqual(before.data.pluginTables.map(row => row.descriptorJson))
@@ -749,6 +751,15 @@ describe('persistent imported backup nodes', { timeout: 30_000 }, () => {
     const s = await seed(), original = await snapshot()
     const bytes = await editedBundle(original, data => {
       Reflect.set(data, 'version', '2.18.0')
+      const source = '# Frozen bytes\n', sha = (text: string) => digest(Buffer.from(text))
+      for (const rows of [data.data.noteContents, data.data.projectHomes, data.data.systemHomepages, data.data.articles]) for (const row of rows) Reflect.deleteProperty(row, 'documentVersion')
+      for (const row of data.data.noteContents) row.content = row.isDeleted ? '[proof](/uploads/other/proof.txt)' : source
+      for (const row of data.data.articles) row.content = 'Stored trash'
+      const release = data.data.projectVersions.find(v => v.publishedAt)!
+      const contentHash = sha(JSON.stringify({ schema: 3, categories: [{ name: 'Guide', notes: [{ title: 'Evidence', hash: sha(source) }] }] }))
+      release.manifestVersion = 3
+      release.releaseManifestJson = JSON.stringify({ schema: 3, projectName: 'Protected', version: '1.0', contentHash })
+      release.releaseHash = sha(release.releaseManifestJson)
       for (const key of ['articles', 'projects', 'projectVersions', 'noteInfos'] as const) for (const row of data.data[key]) { Reflect.deleteProperty(row, 'publicId'); Reflect.deleteProperty(row, 'legacyUrlId') }
       for (const menu of data.data.projectMenus) Reflect.deleteProperty(menu, 'icon')
     })
@@ -936,9 +947,9 @@ describe('persistent imported backup nodes', { timeout: 30_000 }, () => {
     expect(job.status).toBe('succeeded')
     const imported = await getBackupSnapshot(source.importId)
     await previewCompleteRestore({ snapshotId: imported.id }, s.admin.id)
-    await atomicJson(recordPath('snapshots', original.id), { ...original, manifest: { ...original.manifest, databaseVersion: '2.22.0' } })
+    await atomicJson(recordPath('snapshots', original.id), { ...original, manifest: { ...original.manifest, databaseVersion: '2.23.0' } })
     const historical = (await backupHistory()).snapshots.find(item => item.id === original.id)!
-    expect(historical).toMatchObject({ restorable: false, compatibility: { status: 'unsupported', sourceVersion: '2.22.0', targetVersion: DATABASE_BACKUP_VERSION, reason: 'data-version' } })
+    expect(historical).toMatchObject({ restorable: false, compatibility: { status: 'unsupported', sourceVersion: '2.23.0', targetVersion: DATABASE_BACKUP_VERSION, reason: 'data-version' } })
     await expect(previewCompleteRestore({ snapshotId: original.id }, s.admin.id)).rejects.toMatchObject({ status: 400, data: { reason: 'BACKUP_UNSUPPORTED_FORMAT' } })
     const download = await downloadGet(request('download', { token: s.session.token }), context(original.id))
     expect(download.status).toBe(200); await download.body!.cancel()

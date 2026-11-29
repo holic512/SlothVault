@@ -1,3 +1,5 @@
+import { fromMarkdown } from '@/modules/document/interop/markdown'
+import { serializeDocument } from '@/modules/document/core'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
@@ -51,7 +53,7 @@ function articleRecord(overrides: Record<string, unknown> = {}) {
     title: 'Independent article',
     summary: null,
     cover: null,
-    content: '# Body',
+    content: serializeDocument(fromMarkdown('# Body')),
     status: 0,
     publishedAt: null,
     createdAt,
@@ -92,14 +94,14 @@ describe('administrator independent articles', () => {
 
   it('keeps complete bodies in article details', async () => {
     mocks.prisma.article.findUnique.mockResolvedValue(articleRecord())
-    expect(await getAdminArticle(8)).toMatchObject({ id: '8', content: '# Body' })
+    expect(await getAdminArticle(8)).toMatchObject({ id: '8', content: fromMarkdown('# Body') })
   })
 
   it('creates a draft without accepting lifecycle state from the caller', async () => {
     mocks.prisma.article.create.mockResolvedValue(articleRecord())
     await createAdminArticle({
       title: ' Independent article ',
-      content: '# Body',
+      content: fromMarkdown('# Body'),
       cover: '/uploads/article-cover/550e8400-e29b-41d4-a716-446655440000.webp',
     })
 
@@ -108,7 +110,7 @@ describe('administrator independent articles', () => {
         title: 'Independent article',
         summary: null,
         cover: '/uploads/article-cover/550e8400-e29b-41d4-a716-446655440000.webp',
-        content: '# Body',
+        content: serializeDocument(fromMarkdown('# Body')),
         status: 0,
         requiredMembershipLevelId: null,
         allowedMemberships: { create: [] },
@@ -131,18 +133,18 @@ describe('administrator independent articles', () => {
   })
 
   it('rejects publication until the body contains meaningful content', async () => {
-    mocks.prisma.article.findFirst.mockResolvedValue(articleRecord({ content: '  ' }))
+    mocks.prisma.article.findFirst.mockResolvedValue(articleRecord({ content: serializeDocument(fromMarkdown('  ')) }))
     await expect(publishAdminArticle(8)).rejects.toThrow('Title and content are required')
     expect(mocks.prisma.article.update).not.toHaveBeenCalled()
   })
 
   it('updates published content in place and invalidates the public cache', async () => {
-    mocks.prisma.article.update.mockResolvedValue(articleRecord({ status: 1, content: '# Revised' }))
-    await updateAdminArticle(8, { content: '# Revised' })
+    mocks.prisma.article.update.mockResolvedValue(articleRecord({ status: 1, content: serializeDocument(fromMarkdown('# Revised')) }))
+    await updateAdminArticle(8, { content: fromMarkdown('# Revised') })
 
     expect(mocks.prisma.article.update).toHaveBeenCalledWith({
       where: { id: 8 },
-      data: { content: '# Revised', updatedAt: expect.any(Date) },
+      data: { content: serializeDocument(fromMarkdown('# Revised')), updatedAt: expect.any(Date) },
       include: requiredMembershipLevelInclude,
     })
     expect(mocks.invalidate).toHaveBeenCalledWith(8)

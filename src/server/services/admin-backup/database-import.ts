@@ -234,6 +234,7 @@ export async function importDatabaseRecords(tx: Prisma.TransactionClient, payloa
         summary: item.summary,
         cover: item.cover,
         content: item.content,
+        documentVersion: item.documentVersion,
         status: item.status,
         allowedMemberships: { create: allowedIds.map((id) => ({ membershipLevelId: requiredMappedId(ids.membershipLevels, id, 'article membership') })) },
         requiredMembershipLevelId: item.requiredMembershipLevelId
@@ -347,6 +348,7 @@ export async function importDatabaseRecords(tx: Prisma.TransactionClient, payloa
       data: {
         projectId: requiredMappedId(ids.projects, item.projectId, 'projectId'),
         content: item.content,
+        documentVersion: item.documentVersion,
         status: item.status,
         createdAt: new Date(item.createdAt),
         updatedAt: new Date(item.updatedAt),
@@ -386,6 +388,7 @@ export async function importDatabaseRecords(tx: Prisma.TransactionClient, payloa
         noteInfoId: requiredMappedId(ids.noteInfos, item.noteInfoId, 'noteInfoId'),
         evidenceId: item.evidenceId,
         content: item.content,
+        documentVersion: item.documentVersion,
         versionNote: item.versionNote,
         isPrimary: item.isPrimary,
         status: item.status,
@@ -447,6 +450,7 @@ export async function importDatabaseRecords(tx: Prisma.TransactionClient, payloa
     const created = await tx.systemHomepage.create({
       data: {
         content: item.content,
+        documentVersion: item.documentVersion,
         status: item.status,
         createdAt: new Date(item.createdAt),
         updatedAt: new Date(item.updatedAt),
@@ -530,8 +534,8 @@ export async function importDatabaseRecords(tx: Prisma.TransactionClient, payloa
       )
       const source = await loadReleaseTree(tx, mappedVersionId)
       if (!source) throw new Error('Imported project version mapping is missing')
-      const snapshot = parseReleaseManifest(item.releaseManifestJson)
-      const built = buildReleaseManifest(source, snapshot.projectName)
+      const snapshot = parseReleaseManifest(item.releaseManifestJson, item.manifestVersion)
+      const built = buildReleaseManifest(source, snapshot.projectName, snapshot.schema)
       if (built.issues.length > 0 || built.hash !== item.releaseHash || Buffer.from(built.bytes!).toString('utf8') !== item.releaseManifestJson) {
         throw new HttpError('Backup release integrity verification failed', 409, 409, {
           reason: 'BACKUP_RELEASE_INTEGRITY_FAILED',

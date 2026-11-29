@@ -9,6 +9,7 @@
  * @author holic512
  */
 import 'server-only'
+import { SUPPORTED_MANIFEST_VERSIONS } from '@/server/services/release-manifest'
 import { exportPluginRows, pluginBackupDelegates } from '@/server/plugins/backup'
 import { createHash } from 'node:crypto'
 import { mkdir, mkdtemp, open, rm } from 'node:fs/promises'
@@ -31,18 +32,18 @@ export const collectionDelegates: Record<string, string> = {
   ...pluginBackupDelegates,
   users: 'user', userWallets: 'userWallet', userDeletionRecords: 'userDeletionRecord', pointTransactions: 'pointTransaction', membershipLevels: 'membershipLevel', membershipGrants: 'membershipGrant', articles: 'article', projects: 'project', projectVersions: 'projectVersion', categories: 'category', projectMenus: 'projectMenu', projectHomes: 'projectHome', noteInfos: 'noteInfo', noteContents: 'noteContent', fileManagements: 'fileManagement', fileReferences: 'fileReference', systemConfigs: 'systemConfig', systemHomepages: 'systemHomepage', releaseCredentials: 'releaseCredential', releaseCredentialAttempts: 'releaseCredentialAttempt',
 }
-export function backupRowSchema(key: string): z.ZodType {
-  let schema: z.ZodType = backupDataSchema.shape[key as keyof typeof backupDataSchema.shape]
+export function backupRowSchema(key: string, shape: Record<string, z.ZodType> = backupDataSchema.shape): z.ZodType {
+  let schema: z.ZodType = shape[key]
   while (schema && !(schema instanceof z.ZodArray) && 'unwrap' in schema) schema = (schema as z.ZodDefault<z.ZodType>).unwrap()
   if (!(schema instanceof z.ZodArray)) throw new HttpError('Unknown backup collection', 400, 400)
   return schema.element as z.ZodType
 }
-export function parseBackupRow(key: string, value: unknown): { id: string } {
+export function parseBackupRow(key: string, value: unknown, shape?: Record<string, z.ZodType>): { id: string } {
   if (!value || typeof value !== 'object') throw new HttpError('Invalid backup record', 400, 400)
   const row = value as Record<string, unknown>
   const required = key === 'projects' ? ['readAccessMode','downloadAccessMode','readMembershipLevelIds','downloadMembershipLevelIds'] : key === 'articles' ? ['allowedMembershipLevelIds'] : []
   if (required.some(field => !Object.hasOwn(row, field) || row[field] === undefined)) throw new HttpError('Incomplete backup access policy', 400, 400)
-  return backupRowSchema(key).parse(value) as { id: string }
+  return backupRowSchema(key, shape).parse(value) as { id: string }
 }
 function portableRow(key: string, input: Record<string, unknown>) {
   const row = { ...input }
@@ -78,8 +79,8 @@ export async function exportDatabaseSnapshot(directory: string, store: RecordSto
         } else while (true) {
           const where: Record<string, unknown> = { id: { gt: after } }
           if (key === 'systemConfigs') where.configKey = { notIn: [RESTORE_COMMIT_CONFIG_KEY, ...DEPRECATED_CONFIG_KEYS] }
-          if (key === 'releaseCredentials') { where.subjectType = 'PROJECT_VERSION'; where.subjectManifestVersion = 3 }
-          if (key === 'releaseCredentialAttempts') where.credential = { subjectType: 'PROJECT_VERSION', subjectManifestVersion: 3 }
+          if (key === 'releaseCredentials') { where.subjectType = 'PROJECT_VERSION'; where.subjectManifestVersion = { in: SUPPORTED_MANIFEST_VERSIONS } }
+          if (key === 'releaseCredentialAttempts') where.credential = { subjectType: 'PROJECT_VERSION', subjectManifestVersion: { in: SUPPORTED_MANIFEST_VERSIONS } }
           const include = key === 'articles' ? { allowedMemberships: true } : key === 'projects' ? { readMemberships: true, downloadMemberships: true } : undefined
           const rows = await (tx as unknown as Record<string, Delegate>)[collectionDelegates[key]].findMany({ where, orderBy: { id: 'asc' }, take: 100, ...(include ? { include } : {}) })
           if (!rows.length) break

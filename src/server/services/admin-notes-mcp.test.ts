@@ -1,3 +1,5 @@
+import { serializeDocument } from '@/modules/document/core'
+import { fromMarkdown } from '@/modules/document/interop/markdown'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
@@ -96,11 +98,11 @@ describe('MCP note content service contracts', () => {
     })
   })
 
-  it('returns full Markdown only from the explicit content lookup', async () => {
+  it('returns the full document only from the explicit content lookup', async () => {
     mocks.noteContentFindUnique.mockResolvedValue({
       id: 41,
       noteInfoId: 31,
-      content: '# Draft',
+      content: serializeDocument(fromMarkdown('# Draft')),
       versionNote: null,
       isPrimary: true,
       status: 1,
@@ -112,7 +114,7 @@ describe('MCP note content service contracts', () => {
     await expect(getAdminNoteContent(41)).resolves.toMatchObject({
       id: '41',
       noteInfoId: '31',
-      content: '# Draft',
+      content: fromMarkdown('# Draft'),
     })
   })
 
@@ -120,7 +122,7 @@ describe('MCP note content service contracts', () => {
     const current = {
       id: 41,
       noteInfoId: 31,
-      content: '# New',
+      content: serializeDocument(fromMarkdown('# New')),
       versionNote: null,
       isPrimary: false,
       status: 1,

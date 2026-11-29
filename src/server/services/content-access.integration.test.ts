@@ -1,3 +1,5 @@
+import { parseStoredDocument, serializeDocument } from '@/modules/document/core'
+import { fromMarkdown } from '@/modules/document/interop/markdown'
 import { mkdtempSync, readFileSync, readdirSync, rmSync, mkdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -82,10 +84,10 @@ describe('project permissions, file references and portable backup', () => {
     const files = []
     for (const name of ['source.zip', 'diagram.png', 'unused.png']) files.push(await client.fileManagement.create({ data: { originalName: name, fileName: name, filePath: `uploads/test/${name}`, fileSize: 4n, businessType: 'Other', status: 1 } }))
     const content = '# Exact protected body\r\n![diagram](/uploads/test/diagram.png)\n[source](/uploads/test/source.zip)\n'
-    const body = await client.noteContent.create({ data: { noteInfoId: note.id, content, status: 1, isPrimary: true, evidenceId: randomUUID() } })
+    const body = await client.noteContent.create({ data: { noteInfoId: note.id, content: serializeDocument(fromMarkdown(content)), status: 1, isPrimary: true, evidenceId: randomUUID() } })
     const release = await publishProjectVersion(version.id)
     const signature = '3'.repeat(88)
-    await client.releaseCredential.create({ data: { projectVersionId: version.id, issuerUserId: admin.id, subjectType: 'PROJECT_VERSION', subjectId: release.releaseId, subjectHash: release.releaseHash, subjectManifestVersion: 3, network: 'mainnet', signerAddress: '1'.repeat(32), memo: canonicalProjectVersionEvidenceMemo({ installationId: randomUUID(), releaseId: release.releaseId, manifest: parseReleaseManifest((await client.projectVersion.findUniqueOrThrow({ where: { id: version.id } })).releaseManifestJson), releaseHash: release.releaseHash, network: 'mainnet', signer: '1'.repeat(32) }), transactionSignature: signature, status: 2, finalizedAt: new Date() } })
+    await client.releaseCredential.create({ data: { projectVersionId: version.id, issuerUserId: admin.id, subjectType: 'PROJECT_VERSION', subjectId: release.releaseId, subjectHash: release.releaseHash, subjectManifestVersion: release.manifestVersion, network: 'mainnet', signerAddress: '1'.repeat(32), memo: canonicalProjectVersionEvidenceMemo({ installationId: randomUUID(), releaseId: release.releaseId, manifest: parseReleaseManifest((await client.projectVersion.findUniqueOrThrow({ where: { id: version.id } })).releaseManifestJson), releaseHash: release.releaseHash, network: 'mainnet', signer: '1'.repeat(32) }), transactionSignature: signature, status: 2, finalizedAt: new Date() } })
     return { admin, types, users, projectId, publicProjectId: project.publicId!, version, category, note, body, files, release, signature }
   }
   it('implements A/B reading, C downloading and no implicit access for high rank D', async () => {
@@ -96,7 +98,7 @@ describe('project permissions, file references and portable backup', () => {
     expect((await getProjectSidebar(s.projectId, s.version.id))[0].notes).toHaveLength(1)
     await expect(getProjectNote(s.projectId, s.version.id, s.note.id)).rejects.toMatchObject({ status: 401 })
     await expect(getProjectNote(s.projectId, s.version.id, s.note.id, s.users[3])).rejects.toMatchObject({ status: 403 })
-    expect((await getProjectNote(s.projectId, s.version.id, s.note.id, s.users[0])).content).toBe(s.body.content)
+    expect((await getProjectNote(s.projectId, s.version.id, s.note.id, s.users[0])).content).toEqual(parseStoredDocument(s.body.content))
     await expect(getProjectVersionManifest(s.version.id, { publicProjectId: s.projectId, viewer: s.users[0] })).rejects.toMatchObject({ status: 403 })
     await expect(getPublicReleaseEvidenceManifest(s.signature, s.users[0])).rejects.toMatchObject({ status: 403 })
     expect((await getProjectVersionManifest(s.version.id, { publicProjectId: s.projectId, viewer: s.users[2] })).releaseHash).toBe(s.release.releaseHash)
@@ -114,7 +116,7 @@ describe('project permissions, file references and portable backup', () => {
     await expect(authorizeManagedFile(s.files[2].filePath, s.users[2])).rejects.toMatchObject({ status: 403 })
     const administrator = { userId: s.admin.id, role: 'ADMIN' }
     expect((await getProjectVersionManifest(s.version.id, { publicProjectId: s.projectId, viewer: administrator })).bytes).toEqual(original.bytes)
-    expect((await getProjectNote(s.projectId, s.version.id, s.note.id, s.users[0])).content).toBe(s.body.content)
+    expect((await getProjectNote(s.projectId, s.version.id, s.note.id, s.users[0])).content).toEqual(parseStoredDocument(s.body.content))
     await expect(getPublicReleaseEvidenceManifest(s.signature, s.users[2])).rejects.toMatchObject({ status: 403 })
   })
   it('authorizes shared files only through actual visible references and checks explicit project context', async () => {
@@ -122,7 +124,7 @@ describe('project permissions, file references and portable backup', () => {
     const other = await createAdminProject({ projectName: 'Public' })
     const publicVersion = await client.projectVersion.create({ data: { projectId: Number(other.id), version: 'public', status: 1, weight: 0, publishedAt: new Date(), releaseId: randomUUID(), releaseHash: 'a'.repeat(64), manifestVersion: 3 } })
     expect(publicVersion.publishedAt).not.toBeNull()
-    const home = await client.projectHome.create({ data: { projectId: Number(other.id), content: '[source](/uploads/test/source.zip)', status: 1 } })
+    const home = await client.projectHome.create({ data: { projectId: Number(other.id), content: serializeDocument(fromMarkdown('[source](/uploads/test/source.zip)')), status: 1 } })
     await client.$transaction(tx => rebuildFileReferences(tx))
     await expect(authorizeManagedFile(s.files[0].filePath, null)).resolves.toBeUndefined()
     await expect(authorizeManagedFile(s.files[0].filePath, s.users[0], { projectId: s.projectId })).rejects.toMatchObject({ status: 403 })
@@ -191,14 +193,14 @@ describe('project permissions, file references and portable backup', () => {
   })
   it('ignores cached article rules and high display ranks when loading protected bodies', async () => {
     const s = await seed()
-    const article = await createAdminArticle({ title: 'Article', content: 'Secret article', allowedMembershipLevelIds: [s.types[0].id] })
+    const article = await createAdminArticle({ title: 'Article', content: fromMarkdown('Secret article'), allowedMembershipLevelIds: [s.types[0].id] })
     const id = Number(article.id)
     await client.article.update({ where: { id }, data: { status: 1, publishedAt: new Date() } })
     const stale = await getPublicArticleMetadata(id)
     expect((await resolvePublicArticleReader(stale, s.users[3])).content).toBeNull()
     await updateAdminArticle(id, { allowedMembershipLevelIds: [s.types[2].id] })
     expect((await resolvePublicArticleReader(stale, s.users[0])).content).toBeNull()
-    expect((await resolvePublicArticleReader(stale, s.users[2])).content).toBe('Secret article')
+    expect((await resolvePublicArticleReader(stale, s.users[2])).content).toEqual(fromMarkdown('Secret article'))
   })
   it('refreshes file project associations when moving draft notes and categories', async () => {
     const s = await seed()
@@ -206,7 +208,7 @@ describe('project permissions, file references and portable backup', () => {
     const version = await client.projectVersion.create({ data: { projectId: Number(other.id), version: 'draft', status: 0, weight: 0 } })
     const category = await client.category.create({ data: { projectVersionId: version.id, categoryName: 'Draft', status: 1, weight: 0 } })
     const note = await client.noteInfo.create({ data: { categoryId: category.id, noteTitle: 'Draft', status: 1, weight: 0 } })
-    const body = await client.noteContent.create({ data: { noteInfoId: note.id, content: '[source](/uploads/test/source.zip)', status: 1, isPrimary: true } })
+    const body = await client.noteContent.create({ data: { noteInfoId: note.id, content: serializeDocument(fromMarkdown('[source](/uploads/test/source.zip)')), status: 1, isPrimary: true } })
     await client.$transaction(tx => rebuildFileReferences(tx))
     const target = await client.projectVersion.create({ data: { projectId: s.projectId, version: 'new draft', status: 0, weight: 0 } })
     await updateAdminCategory(category.id, { projectVersionId: String(target.id) })
@@ -235,7 +237,7 @@ describe('project permissions, file references and portable backup', () => {
     expect((await getNoteResponse(noteRequest, params)).status).toBe(401)
     mocks.viewer = s.users[0]
     const readable = await getNoteResponse(noteRequest, params)
-    expect((await readable.json()).data.content).toBe(s.body.content)
+    expect((await readable.json()).data.content).toEqual(parseStoredDocument(s.body.content))
     expect(readable.headers.get('Cache-Control')).toBe('private, no-store')
     expect((await headNoteResponse(noteRequest, params)).body).toBeNull()
     const compatibility = await verifyAccessResponse(new NextRequest('http://localhost/api/project/1/verify-access', { method: 'POST' }), params)
@@ -271,7 +273,7 @@ describe('project permissions, file references and portable backup', () => {
     const file = await client.fileManagement.create({ data: { originalName: 'cover.webp', fileName: 'cover.webp', filePath: 'uploads/article-cover/550e8400-e29b-41d4-a716-446655440000.webp', fileSize: 4n, businessType: 'ArticleCover', status: 1 } })
     mkdirSync(join(mocks.uploadRoot, 'article-cover'), { recursive: true })
     writeFileSync(join(mocks.uploadRoot, 'article-cover/550e8400-e29b-41d4-a716-446655440000.webp'), 'test')
-    const cover = await createAdminArticle({ title: 'Cover', cover: '/uploads/article-cover/550e8400-e29b-41d4-a716-446655440000.webp', content: 'Body', allowedMembershipLevelIds: [s.types[2].id] })
+    const cover = await createAdminArticle({ title: 'Cover', cover: '/uploads/article-cover/550e8400-e29b-41d4-a716-446655440000.webp', content: fromMarkdown('Body'), allowedMembershipLevelIds: [s.types[2].id] })
     await client.article.update({ where: { id: Number(cover.id) }, data: { status: 1, publishedAt: new Date() } })
     await client.$transaction(tx => rebuildFileReferences(tx))
     await expect(authorizeManagedFile(file.filePath, null)).resolves.toBeUndefined()

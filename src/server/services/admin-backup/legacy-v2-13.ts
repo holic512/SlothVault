@@ -12,7 +12,7 @@ import 'server-only'
 import { prePublicIdDataSchema, addPublicIdentifiers } from './legacy-v2-20'
 import { z } from 'zod'
 import { USER_ATTRIBUTION_FIELDS, type UserIdentity } from '@/lib/user-attribution'
-import { backupDataSchema, legacyProjectMenuSchema, type BackupData } from './database-schema'
+import { markdownBackupDataSchema as backupDataSchema, legacyProjectMenuSchema } from './database-schema'
 import { legacyWalletData, convertWalletStore } from './legacy-v2-14'
 import { LEGACY_BACKUP_COLLECTION_KEYS } from './constants'
 import type { RecordStore } from './record-store'
@@ -76,7 +76,7 @@ export function convertLegacyStore(store: RecordStore) {
     }
   }
 }
-export function convertLegacyPayload(input: unknown): BackupData {
+export function convertLegacyPayload(input: unknown) {
   const source = legacyPayloadSchema.parse(input)
   const users = new Map((source.data.users as Row[]).map(row => [row.id, row]))
   return backupDataSchema.parse(addPublicIdentifiers(legacyWalletData(Object.fromEntries(Object.entries(source.data).map(([key, rows]) => [key, (rows as Row[]).map(row => convertRow(key, row, id => users.get(id)))])))))

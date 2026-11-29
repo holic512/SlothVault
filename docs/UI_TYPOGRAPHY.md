@@ -40,7 +40,7 @@ Ant Design 的基础数字字号为 15px、次要字号为 13px，标题通过 C
 - `AdminTypographyProvider` 嵌套在管理端鉴权边界内，继承全站颜色、风格与语言，仅覆盖字体 tokens。内部 `App` 提供本地 `App.useApp()` 上下文，使确认弹窗、message 和 notification 使用后台主题；不要改用脱离上下文的静态 API。
 - Ant Design 数字 tokens 与上表同步；`admin-typography.module.css` 将实际界面文字映射到 `rem`。页面与 portal 共用 `scope` 类，浮层通过 `ConfigProvider` 的语义 `classNames` 接入，自定义 portal 显式带上该类。不要将完整后台布局类附加到浮层，也不要通过 `body` 或全局根字号压缩页面。
 - 共享委托组件使用 `admin-commission-workspace` 标记，仅管理端应用紧凑规则。编辑器工具栏、帮助与状态区使用后台字号；源码输入层与高亮层同时使用 13px、1.72 行高，避免光标与内容错位。
-- `MarkdownView` 的文章、笔记、首页和合同正文继续使用下方阅读规范，保持预览、公开阅读和打印一致。封面占位字、关闭符号等图形不属于正文层级。
+- `DocumentView` 的文章、笔记、首页与 `MarkdownView` 的兼容正文继续使用下方阅读规范，保持预览、公开阅读和打印一致。封面占位字、关闭符号等图形不属于正文层级。
 - 图表使用实际 SVG 视口尺寸计算坐标，不用固定 `viewBox` 缩放文字；窄屏降低日期刻度数量，保留首尾日期。检查折叠侧栏和浏览器字体放大后的刻度间距。
 
 ## 阅读宽度与间距
@@ -54,7 +54,7 @@ Ant Design 的基础数字字号为 15px、次要字号为 13px，标题通过 C
 
 ## 共享渲染与作者兼容
 
-`MarkdownView` 默认使用 `presentation="reading"`，适用于文档、笔记、文章、合同和回收站预览。系统首页、项目首页及其编辑预览显式使用 `presentation="landing"`。`MarkdownContentEditor` 接受同名属性，默认使用阅读模式。
+`DocumentView` 和兼容阅读器 `MarkdownView` 默认使用 `presentation="reading"`，适用于文档、笔记、文章、合同和回收站预览。系统首页、项目首页及其编辑预览显式使用 `presentation="landing"`。`DocumentWorkspace` 接受同名属性，默认使用阅读模式。
 
 页面只负责外围布局和页面标题，共享 Markdown 样式负责正文排版；不要在编辑器或页面样式中另设 H1–H6 字号，造成预览与实际阅读不一致。
 

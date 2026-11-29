@@ -4,14 +4,14 @@
  * @module Public Homepage
  * @description Renders the optional personal cover, administrator-managed Markdown homepage and database-backed filing information.
  * @logic Read homepage content and validated cover independently at request time, frame meaningful content or the existing empty state, and retain authorized plugin slots around the core content.
- * @dependencies homepage services, HomepageSurface, MarkdownView, PublicNavbar, SystemFilingFooter, next-intl, PluginSlot
+ * @dependencies homepage services, HomepageSurface, DocumentView, PublicNavbar, SystemFilingFooter, next-intl, PluginSlot
  * @index_tags homepage,public,cover,markdown,empty-state
  * @author holic512
  */
 import { getTranslations } from 'next-intl/server'
 
 import { PluginSlot } from '@/components/plugins/plugin-ui'
-import { MarkdownView } from '@/components/markdown/markdown-view'
+import { DocumentView } from '@/modules/document/reader/document-view'
 import { PublicNavbar } from '@/components/shell/public-navbar'
 import { HomepageSurface } from '@/components/shell/homepage-surface'
 import { SystemFilingFooter } from '@/components/shell/system-filing-footer'
@@ -42,7 +42,7 @@ export default async function HomePage() {
         <div className="content-container content-container--reading">
           <PluginSlot name="public.home.before" surface="public" />
           {content ? (
-            <MarkdownView content={content} className="homepage-markdown" presentation="landing" />
+            <DocumentView content={content} className="homepage-markdown" presentation="landing" />
           ) : (
             <section className="homepage-empty" aria-labelledby="homepage-empty-title">
               <h1 id="homepage-empty-title">{t('title')}</h1>

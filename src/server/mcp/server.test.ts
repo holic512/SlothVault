@@ -1,3 +1,4 @@
+import { fromMarkdown } from '@/modules/document/interop/markdown'
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
@@ -154,6 +155,7 @@ import { HttpError } from '@/server/http/errors'
 import { POST, GET, DELETE } from '@/app/mcp/route'
 import { ADMIN_MCP_INSTRUCTIONS } from '@/server/mcp/server'
 import { MCP_MAX_REQUEST_BODY_BYTES, MCP_MAX_TOOL_INPUT_ELEMENTS } from '@/server/mcp/limits'
+import { redactMcpSensitiveFields } from '@/server/mcp/tools/common'
 
 const principal = {
   authentication: 'mcp-api-key' as const,
@@ -217,6 +219,8 @@ type McpJsonResponse = {
     prompts: Array<{ name: string }>
     resourceTemplates: Array<{ name: string; uriTemplate: string }>
     structuredContent: {
+      nodes: Array<Record<string, unknown>>
+      document: ReturnType<typeof fromMarkdown>
       list: Array<Record<string, unknown>>
       grants: Array<Record<string, unknown>>
     }
@@ -283,7 +287,7 @@ describe('administrator MCP server', () => {
   })
 
   it('keeps bodies out of list schemas and both wire outputs, and measures list/detail payloads', async () => {
-    const article = { id: '12', title: 'Article', summary: null, cover: null, content: '正文示例'.repeat(5_000), status: 1,
+    const article = { id: '12', title: 'Article', summary: null, cover: null, content: fromMarkdown('正文示例'.repeat(5_000)), status: 1,
       allowedMembershipLevelIds: [], allowedMembershipLevels: [], requiredMembershipLevelId: null,
       requiredMembershipLevel: null, publishedAt: timestamp, createdAt: timestamp, updatedAt: timestamp, isDeleted: false }
     const oldList = { list: Array.from({ length: 20 }, (_, index) => ({ ...article, id: String(index + 1) })), page: 1, pageSize: 20, total: 20 }
@@ -294,7 +298,7 @@ describe('administrator MCP server', () => {
     expect(listed.result.structuredContent.list).toHaveLength(20)
     for (const item of listed.result.structuredContent.list) expect(item).not.toHaveProperty('content')
     expect(JSON.parse(listed.result.content[0].text)).toEqual(listed.result.structuredContent)
-    expect(JSON.stringify(listed)).not.toContain(article.content)
+    expect(JSON.stringify(listed)).not.toContain('正文示例')
     mocks.getAdminArticle.mockResolvedValue(article)
     const detail = await resultOf({ jsonrpc: '2.0', id: 82, method: 'tools/call', params: { name: 'content.article.get', arguments: { articleId: '12' } } })
     expect(detail.result.structuredContent).toMatchObject(JSON.parse(JSON.stringify(article)))
@@ -307,12 +311,12 @@ describe('administrator MCP server', () => {
     const before = bytes(legacy), after = bytes(listed), detailBytes = bytes(detail)
     expect(after / before).toBeLessThan(0.1)
     expect((after + detailBytes) / before).toBeLessThan(0.15)
-    process.stdout.write('[article-payload-benchmark] ' + JSON.stringify({ articles: 20, charactersPerBody: article.content.length,
+    process.stdout.write('[article-payload-benchmark] ' + JSON.stringify({ articles: 20, charactersPerBody: JSON.stringify(article.content).length,
       oldListBytes: before, newListBytes: after, newListPlusOneDetailBytes: after + detailBytes,
       listReductionPercent: Number(((1 - after / before) * 100).toFixed(2)), oldLocateAndReadCalls: 1, newLocateAndReadCalls: 2 }) + '\n')
   })
 
-  it('publishes the 5.2 identity and the complete safe daily-management tool registry', async () => {
+  it('publishes the 6.0 identity and the complete safe daily-management tool registry', async () => {
     const initialize = await resultOf({
       jsonrpc: '2.0', id: 1, method: 'initialize',
       params: {
@@ -321,12 +325,13 @@ describe('administrator MCP server', () => {
       },
     })
     expect(initialize).toMatchObject({
-      result: { serverInfo: { name: 'slothvault-admin-mcp', version: '5.2.0' } },
+      result: { serverInfo: { name: 'slothvault-admin-mcp', version: '6.0.0' } },
     })
 
     const listed = await resultOf({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} })
     const names = listed.result.tools.map((tool: { name: string }) => tool.name)
     expect(names).toEqual([
+      'content.document.capabilities', 'content.document.validate', 'content.document.from_markdown',
       'content.markdown.capabilities', 'content.markdown.validate',
       'content.project.list', 'content.project.get', 'content.project.create', 'content.project.update',
       'content.project.version.list', 'content.project.version.get', 'content.project.version.create_draft',
@@ -357,6 +362,52 @@ describe('administrator MCP server', () => {
     )).toBe(false)
     expect(listed.result.tools.every((tool: { inputSchema?: unknown }) => tool.inputSchema)).toBe(true)
     expect(listed.result.tools.every((tool: { outputSchema?: unknown }) => tool.outputSchema)).toBe(true)
+  })
+
+  it('imports Markdown into objects and reports invalid node paths through MCP', async () => {
+    const call = (name: string, args: Record<string, unknown>) => resultOf({ jsonrpc: '2.0', id: 89, method: 'tools/call', params: { name, arguments: args } })
+    const caps = await call('content.document.capabilities', {})
+    expect(caps.result.structuredContent.nodes).toEqual(expect.arrayContaining([expect.objectContaining({ type: 'echarts' })]))
+    const imported = await call('content.document.from_markdown', { markdown: '# Overview' })
+    const document = imported.result.structuredContent.document
+    expect(document).toMatchObject({ version: 1, content: [{ type: 'heading' }] })
+    expect((await call('content.document.validate', { document })).result.structuredContent).toEqual({ valid: true, issues: [] })
+    const invalid = await call('content.document.validate', { document: { ...document, content: [{ type: 'unregistered' }] } })
+    expect(invalid.result.structuredContent).toMatchObject({ valid: false, issues: [{ path: ['content', 0, 'type'] }] })
+    const rawWrite = await call('content.article.create', { title: 'Example', content: '# not a document object' })
+    expect(rawWrite.result?.isError ?? Boolean(rawWrite.error)).toBe(true)
+  })
+
+  it('preserves authored chart keys and numeric IDs in both MCP output formats', async () => {
+    const source = [{ ip: '一月', caseId: 12, amount: 12 }, { ip: '二月', caseId: 52, amount: 52 }]
+    const chart = { version: 1, height: 360, caption: '', option: {
+      dataset: { source }, series: [{ type: 'bar', encode: { x: 'ip', y: 'amount' } }],
+    } }
+    const document = { version: 1, type: 'doc', content: [{ type: 'echarts', attrs: chart }] }
+    const call = (name: string, args: Record<string, unknown>) => resultOf({ jsonrpc: '2.0', id: 89, method: 'tools/call', params: { name, arguments: args } })
+    const imported = await call('content.document.from_markdown', { markdown: `\`\`\`echarts\n${JSON.stringify(chart)}\n\`\`\`` })
+    expect(imported.result.structuredContent.document).toEqual(document)
+    const article = { id: 12, title: 'Chart', summary: null, cover: null, content: document, status: 0,
+      requiredMembershipLevelId: null, requiredMembershipLevel: null, allowedMembershipLevelIds: [], allowedMembershipLevels: [],
+      createdAt: timestamp, updatedAt: timestamp, publishedAt: null, isDeleted: false }
+    mocks.createAdminArticle.mockResolvedValue(article)
+    mocks.getAdminArticle.mockResolvedValue(article)
+    for (const [tool, args] of [
+      ['content.article.create', { title: 'Chart', content: document }],
+      ['content.article.get', { articleId: '12' }],
+    ] as const) {
+      const { result } = await call(tool, args)
+      expect(result.isError, tool).not.toBe(true)
+      expect(result.structuredContent).toMatchObject({ id: '12', content: document })
+      expect(JSON.parse(result.content[0].text)).toEqual(result.structuredContent)
+    }
+  })
+
+  it('still redacts service fields and normalizes IDs surrounding document content', () => {
+    const content = fromMarkdown('# A document')
+    expect(redactMcpSensitiveFields({ list: [{ id: 31, content, metadata: { requestId: 52, ip: 'hidden', secretHash: 'hidden' } }],
+      other: { content: { passwordHash: 'hidden' } },
+    })).toEqual({ list: [{ id: '31', content, metadata: { requestId: '52' } }], other: { content: {} } })
   })
 
   it('discovers and validates Markdown through the real MCP adapter', async () => {
@@ -391,7 +442,7 @@ describe('administrator MCP server', () => {
   })
 
   it('supports article publication and withdrawal through registered tools', async () => {
-    const article = { id: '12', title: 'Article', summary: null, cover: null, content: '# Body', status: 1,
+    const article = { id: '12', title: 'Article', summary: null, cover: null, content: fromMarkdown('# Body'), status: 1,
       allowedMembershipLevelIds: [], allowedMembershipLevels: [], requiredMembershipLevelId: null, requiredMembershipLevel: null, publishedAt: timestamp,
       createdAt: timestamp, updatedAt: timestamp, isDeleted: false }
     mocks.publishAdminArticle.mockResolvedValue(article)
@@ -443,7 +494,7 @@ describe('administrator MCP server', () => {
   it('exposes actionable unavailable-file paths through MCP body-write errors', async () => {
     mocks.updateAdminNoteContent.mockRejectedValueOnce(new HttpError('Upload referenced files before saving content', 409, 409, { reason: 'MANAGED_FILE_UNAVAILABLE', filePaths: ['uploads/note-attachment/missing.zip'] }))
     const called = await resultOf({ jsonrpc: '2.0', id: 24, method: 'tools/call', params: {
-      name: 'content.note.content.update_draft', arguments: { noteContentId: '41', content: '[source](/uploads/note-attachment/missing.zip)' },
+      name: 'content.note.content.update_draft', arguments: { noteContentId: '41', content: fromMarkdown('[source](/uploads/note-attachment/missing.zip)') },
     } })
     expect(called.result.isError).toBe(true)
     expect(JSON.parse(called.result.content[0].text)).toMatchObject({ error: { status: 409, data: { reason: 'MANAGED_FILE_UNAVAILABLE', filePaths: ['uploads/note-attachment/missing.zip'] } } })
@@ -826,9 +877,9 @@ describe('SDK protocol simulation through the /mcp route', () => {
     mocks.listAdminProjects.mockResolvedValue({ list: [project({ latestVersion: "v1", latestVersionId: "11", categoryCount: 2 })], page: 1, pageSize: 20, total: 1 })
     try {
       await client.connect(transport)
-      expect(client.getServerVersion()).toEqual({ name: 'slothvault-admin-mcp', version: '5.2.0' })
+      expect(client.getServerVersion()).toEqual({ name: 'slothvault-admin-mcp', version: '6.0.0' })
       expect(client.getInstructions()).toBe(ADMIN_MCP_INSTRUCTIONS)
-      expect((await client.listTools()).tools).toHaveLength(67)
+      expect((await client.listTools()).tools).toHaveLength(70)
       expect((await client.listPrompts()).prompts).toHaveLength(4)
       expect((await client.listResourceTemplates()).resourceTemplates).toHaveLength(1)
       expect((await client.listResources()).resources).toEqual([])

@@ -51,7 +51,7 @@ export function registerAdminMcpPrompts(server: McpServer) {
 1. 调用 content.project.list，以项目名称为 keyword 分页检查所有匹配结果；比较时使用去除首尾空白后的精确名称。
 2. 如果发现精确同名项目，立即停止并报告冲突，不复用、不修改，也不创建重复项目。
 3. 如果没有精确同名项目，调用 content.project.create 创建项目，再用返回的 projectId 调用 content.project.version.create_draft 创建空版本草稿。
-4. 如果提供了提纲，将其解析为分类、笔记和 Markdown 正文，依次调用 content.category.create、content.note.create、content.note.content.create_draft。首个正文会自动成为主正文；不要另行创建空占位正文。
+4. 如果提供了提纲，将其解析为分类、笔记和 Document v1 正文（Markdown 先用 content.document.from_markdown 转换，传返回的 document 对象），依次调用 content.category.create、content.note.create、content.note.content.create_draft。首个正文会自动成为主正文；不要另行创建空占位正文。
 5. 需要校正草稿时，只可使用 content.project.update、content.category.update、content.note.update、content.note.content.update_draft 和 content.note.content.set_primary。
 6. 任一 Tool 失败后立即停止，报告已成功创建的实体 ID 和失败原因，避免继续制造不完整的平行结构。
 7. 不调用任何发布、撤回、删除、恢复、批量或可见性操作。完成后汇总项目、版本、分类、笔记和正文 ID；不要声称已经发布。

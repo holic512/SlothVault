@@ -4,15 +4,19 @@
  * @module Mixed Document Viewer
  * @description Renders Markdown, safe HTML and registered extensions through one responsive document surface.
  * @logic Apply reading or landing typography, parse GFM and raw HTML, filter inline CSS, create stable heading links, sanitize the final tree, harden external resources, render registered interactive blocks with protected image previews, and route managed links through contextual reading/download checks.
- * @dependencies react-markdown, remark-gfm, rehype-raw, rehype-slug, rehype-autolink-headings, rehype-sanitize, MermaidDiagram
+ * @dependencies react-markdown, unified Markdown parser, rehype, github-slugger, protected media and extension renderers
  * @index_tags markdown,html,viewer,sanitize,security,typography
  * @author holic512
  */
-import { Children, cloneElement, isValidElement } from 'react'
+import { Children, cloneElement, isValidElement, Fragment } from 'react'
+import type GithubSlugger from 'github-slugger'
+import type { Element, Root } from 'hast'
+import type { PluggableList, Plugin } from 'unified'
 import { MarkdownFencedBlock, ContainerBlock } from './extension-blocks'
 import { DocumentImages, DocumentImage, ImagePreviewAction } from './document-images'
 import remarkDirective from 'remark-directive'
-import { remarkMarkdownContainers, rehypeMarkdownMarkers } from '@/lib/markdown/processor'
+import remarkRehype from 'remark-rehype'
+import { createMarkdownParser, remarkMarkdownContainers, rehypeMarkdownMarkers } from '@/lib/markdown/processor'
 import { markdownFencedExtensions } from '@/lib/markdown/contract'
 import ReactMarkdown, { defaultUrlTransform } from 'react-markdown'
 import rehypeAutolinkHeadings from 'rehype-autolink-headings'
@@ -83,17 +87,50 @@ const sanitizeSchema = {
   attributes: sanitizeAttributes,
 } satisfies SanitizeSchema
 
+const safeRehypePlugins: PluggableList = [
+  rehypeRaw, rehypeMarkdownMarkers, rehypeSafeDocumentStyles, [rehypeSanitize, sanitizeSchema],
+]
+const headingParser = createMarkdownParser().use(remarkMarkdownContainers)
+  .use(remarkRehype, { allowDangerousHtml: true }).use(safeRehypePlugins)
+
+function forEachUnsluggedHeading(parent: Root | Element, visit: (heading: Element) => void) {
+  for (const node of parent.children) {
+    if (node.type !== 'element') continue
+    if (/^h[1-6]$/.test(node.tagName) && !node.properties.id) visit(node)
+    forEachUnsluggedHeading(node, visit)
+  }
+}
+
+function headingText(node: Element): string {
+  return node.children.map(child => child.type === 'text' ? child.value : child.type === 'element' ? headingText(child) : '').join('')
+}
+
+/** Allocates fragment anchors in document order; React can render fragments independently. */
+export function allocateMarkdownHeadingIds(source: string, slugger: GithubSlugger) {
+  const ids: string[] = []
+  const tree = headingParser.runSync(headingParser.parse(source), source)
+  forEachUnsluggedHeading(tree, heading => ids.push(slugger.slug(headingText(heading))))
+  return ids
+}
+
+const rehypeAllocatedHeadingIds: Plugin<[readonly string[]], Root> = ids => tree => {
+  let index = 0
+  forEachUnsluggedHeading(tree, heading => { heading.properties.id = ids[index++] })
+}
+
 export type MarkdownPresentation = 'reading' | 'landing'
 
 export function MarkdownView({
   content,
-  className = '',
+  className = '', embedded = false, headingIds,
   presentation = 'reading',
   projectId,
   canDownload = true,
   downloadMessage,
 }: {
   content: string
+  embedded?: boolean
+  headingIds?: readonly string[]
   className?: string
   presentation?: MarkdownPresentation
   projectId?: string
@@ -115,16 +152,14 @@ export function MarkdownView({
     )
   }
 
+  const Images = embedded ? Fragment : DocumentImages
   return (
-    <DocumentImages><article className={articleClassName} data-presentation={presentation}>
+    <Images><article className={articleClassName} data-presentation={presentation}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm, remarkDirective, remarkMarkdownContainers]}
         rehypePlugins={[
-          rehypeRaw,
-          rehypeMarkdownMarkers,
-          rehypeSafeDocumentStyles,
-          [rehypeSanitize, sanitizeSchema],
-          rehypeSlug,
+          ...safeRehypePlugins,
+          headingIds ? [rehypeAllocatedHeadingIds, headingIds] : rehypeSlug,
           [rehypeAutolinkHeadings, { behavior: 'wrap' }],
         ]}
         urlTransform={defaultUrlTransform}
@@ -171,6 +206,6 @@ export function MarkdownView({
       >
         {content}
       </ReactMarkdown>
-    </article></DocumentImages>
+    </article></Images>
   )
 }

@@ -59,7 +59,8 @@ import {
 import { useLocale, useTranslations } from 'next-intl'
 import { useRouter, useSearchParams } from 'next/navigation'
 
-import { MarkdownContentEditor } from '@/components/admin/markdown-content-editor'
+import { DocumentWorkspace } from '@/modules/document/editor/workspace'
+import { emptyDocument, type DocumentV1 } from '@/modules/document/core'
 import { formatAdminDate, formatAdminError } from '@/lib/admin-localization'
 import { noteTagsSchema } from '@/lib/note-tags'
 import { apiFetch, ApiClientError } from '@/lib/api-client'
@@ -113,7 +114,7 @@ type NoteInfo = {
 type NoteContent = {
   id: string
   noteInfoId: string
-  content: string
+  content: DocumentV1
   versionNote: string | null
   isPrimary: boolean
   status: number
@@ -614,7 +615,7 @@ export function NoteContentEditor({ noteId }: { noteId?: string }) {
     try {
       const editing = revisionDialog.mode === 'edit'
       const data = changedFields({
-        ...(editing ? {} : { noteInfoId: selectedNoteId, content: '' }),
+        ...(editing ? {} : { noteInfoId: selectedNoteId, content: emptyDocument() }),
         versionNote: revisionDialog.versionNote.trim() || null,
         ...(!readOnly ? { status: revisionDialog.status } : {}),
       }, editing ? contents.find(item => item.id === revisionDialog.id) : undefined)
@@ -1042,7 +1043,7 @@ function RevisionEditor({ item, readOnly, onDirtyChange, onSaved, projectId }: {
   }
 
   return <>
-    <MarkdownContentEditor
+    <DocumentWorkspace
       projectId={projectId}
       fillContainer
       header={(

@@ -3,8 +3,8 @@
  * @project SlothVault
  * @module MCP Tool Contracts
  * @description Defines shared validation, output serialization, annotations, and safe error mapping for administrator MCP tools.
- * @logic Validate stable decimal identifiers and bounded primitives, serialize service DTOs for MCP structured output, and expose only actionable HttpError details while hiding unexpected internals.
- * @dependencies MCP TypeScript SDK, zod, server/http, admin catalog values
+ * @logic Redact service DTOs and normalize their IDs without changing authored document bodies; expose only actionable HttpError details.
+ * @dependencies MCP TypeScript SDK, zod, server/http, admin catalog values, Document v1
  * @index_tags mcp,tools,validation,output,error,annotations
  * @author holic512
  */
@@ -13,6 +13,7 @@ import 'server-only'
 import type { CallToolResult, ToolAnnotations } from '@modelcontextprotocol/sdk/types.js'
 import { z, type ZodType } from 'zod'
 
+import type { DocumentV1 } from '@/modules/document/core'
 import { HttpError } from '@/server/http/errors'
 import { toJsonSafe } from '@/server/http/response'
 import { parseJsonDecimalId } from '@/server/services/admin-catalog'
@@ -110,7 +111,13 @@ export function paginatedListSchema<T extends ZodType>(itemSchema: T) {
   return z.object({ list: z.array(itemSchema), ...paginationOutputShape })
 }
 
-/** Removes credentials and private key material from values before MCP serialization. */
+function isDocumentBody(value: unknown): value is DocumentV1 {
+  if (!value || typeof value !== 'object') return false
+  const doc = value as Partial<DocumentV1>
+  return doc.type === 'doc' && doc.version === 1 && Array.isArray(doc.content) && Object.keys(doc).length === 3
+}
+
+/** Redacts service metadata without treating authored data keys as service fields. */
 export function redactMcpSensitiveFields<T>(value: T): T {
   if (Array.isArray(value)) return value.map(redactMcpSensitiveFields) as unknown as T
   if (!value || typeof value !== 'object') return value
@@ -118,10 +125,12 @@ export function redactMcpSensitiveFields<T>(value: T): T {
   const redacted: Record<string, unknown> = {}
   for (const [key, item] of Object.entries(value)) {
     if (SENSITIVE_FIELD_NAMES.has(key)) continue
-    redacted[key] = /(?:^id$|Id$)/.test(key) &&
+    redacted[key] = (key === 'content' || key === 'document') && isDocumentBody(item)
+      ? item
+      : /(?:^id$|Id$)/.test(key) &&
       (typeof item === 'number' || typeof item === 'bigint')
-      ? item.toString()
-      : redactMcpSensitiveFields(item)
+        ? item.toString()
+        : redactMcpSensitiveFields(item)
   }
   return redacted as unknown as T
 }

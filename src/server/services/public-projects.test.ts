@@ -1,3 +1,5 @@
+import { fromMarkdown } from '@/modules/document/interop/markdown'
+import { serializeDocument } from '@/modules/document/core'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
@@ -95,7 +97,7 @@ describe('public project reading', () => {
     })
     mocks.prisma.noteContent.findMany.mockResolvedValue([{
       id: 18,
-      content: '# Essay',
+      content: serializeDocument(fromMarkdown('# Essay')),
       versionNote: 'First edition',
       updatedAt,
     }])
@@ -112,7 +114,7 @@ describe('public project reading', () => {
       noteId: '10000000-0000-4000-8000-000000000012',
       noteTitle: 'A public essay',
       tags: [],
-      content: '# Essay',
+      content: fromMarkdown('# Essay'),
       versionNote: 'First edition',
       updatedAt,
     })

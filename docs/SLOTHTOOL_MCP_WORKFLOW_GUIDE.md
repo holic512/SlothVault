@@ -1,6 +1,6 @@
 # Codex / Claude Code 原生 MCP 管理流程
 
-本版本支持 SlothVault MCP `5.2.0`：67 个宿主工具（另有启用插件动态贡献的工具）、4 个 Prompt、1 个受保护 Resource 模板。Codex / Claude Code 应按需读取实时目录；本文中的工具名是本版本示例。
+本版本支持 SlothVault MCP `6.0.0`：70 个宿主工具（另有启用插件动态贡献的工具）、4 个 Prompt、1 个受保护 Resource 模板。Codex / Claude Code 应按需读取实时目录；本文中的工具名是本版本示例。
 
 ## 连接与授权
 
@@ -56,7 +56,7 @@ slothtool slothvault skill update
 
 命令直接下载并校验独立 Skill，同步 slothvault-mcp 受管链接，无需独立 MCP 客户端。自定义内容保留并报告冲突；网络失败表示未检查。Deployment 独立安装/更新，不绑定原生连接。历史迁移与数据保留见 [集成架构](../integrations/ARCHITECTURE.md#退役和本地遗留数据)。契约见 [集成协议](../integrations/PROTOCOL.md)。
 
-正文哈希的字节规则、元数据边界和数据库升级方式参见 [Manifest v3](./RELEASE_MANIFEST_V3.md)。
+正文哈希的字节规则、元数据边界和数据库升级方式参见 [Document v1 与 Manifest v4](./DOCUMENT_MODULES.md) 和 [历史 v3](./RELEASE_MANIFEST_V3.md)。
 
 ## 委托项目工作流
 
@@ -73,4 +73,4 @@ slothtool slothvault skill update
 
 ## Markdown 扩展能力
 
-通过 `content.markdown.capabilities` 按需读取本站语法、JSON Schema、预设和限制，再调用 `content.markdown.validate` 校验正文；现有正文写入字段仍是 Markdown 字符串。支持 ECharts 数据图表、数字递增、显现动效和布局容器，禁止正文脚本。静态校验不等于视觉验收。图片使用上传返回的原图 URL，阅读端按需请求权限保护的缩略图，点击加载原图。Skill 的示例与限制由共享契约生成。
+正文写入工具接受 Document v1 **对象**。先查 `content.document.capabilities` 了解节点和预设。若已有 Markdown，可用 `content.markdown.validate` 检查扩展语法，再用 `content.document.from_markdown` 转换；传入返回的 `document`，不要传 Markdown 或 JSON 字符串。直接构造的对象使用 `content.document.validate` 检查错误路径。图片继续使用已上传的原图 URL，缩略图与附件仍受现有权限约束。详见[文档模块与例子](./DOCUMENT_MODULES.md)。

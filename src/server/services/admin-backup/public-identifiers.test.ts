@@ -1,3 +1,5 @@
+import { serializeDocument } from '@/modules/document/core'
+import { fromMarkdown } from '@/modules/document/interop/markdown'
 import { randomUUID } from 'node:crypto'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -39,7 +41,7 @@ describe('public identities in portable backups', () => {
       expect(converted.data[key][0].publicId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
       expect(converted.data[key][0].legacyUrlId).toBe(source[key][0].id)
     }
-    expect(converted.data.noteContents[0].content).toBe(source.noteContents[0].content)
+    expect(converted.data.noteContents[0].content).toBe(serializeDocument(fromMarkdown(String(source.noteContents[0].content))))
     expect(converted.data.projectMenus[0].icon).toBe(version <= '2.18.0' ? null : 'github')
     expect(JSON.stringify(source)).toBe(original)
     const adapter = requireBackupCompatibility({ formatVersion: 2, databaseVersion: version })
@@ -54,7 +56,7 @@ describe('public identities in portable backups', () => {
         expect(() => adapter.parseRow(key, { ...source[key][0], publicId: randomUUID(), legacyUrlId: null })).toThrow()
       }
       expect(payload.data.projectMenus[0].icon).toBe(version <= '2.18.0' ? null : 'github')
-      expect(payload.data.noteContents[0].content).toBe(source.noteContents[0].content)
+      expect(payload.data.noteContents[0].content).toBe(serializeDocument(fromMarkdown(String(source.noteContents[0].content))))
     } finally { store.close(); rmSync(directory, { recursive: true, force: true }) }
     expect(() => parseDatabaseImportPayload({ version, mode: 'overwrite', data: { ...source, projects: [{ ...source.projects[0], publicId: randomUUID(), legacyUrlId: null }] } })).toThrow()
   })

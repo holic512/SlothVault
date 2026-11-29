@@ -4,15 +4,16 @@
  * @module Project Document Outline
  * @description Adds a responsive heading outline to the public Markdown reader.
  * @logic Read headings from the rendered document, reuse their anchors, and track the current section while scrolling.
- * @dependencies React, MarkdownView
+ * @dependencies React, DocumentView
  * @index_tags project,markdown,outline,navigation
  * @author holic512
  */
 'use client'
 
+import type { DocumentV1 } from '@/modules/document/core'
 import { useEffect, useRef, useState } from 'react'
 
-import { MarkdownView } from '@/components/markdown/markdown-view'
+import { DocumentView } from '@/modules/document/reader/document-view'
 import styles from '@/styles/modules/document-outline.module.css'
 
 type DocumentHeading = { id: string; title: string; level: number }
@@ -27,7 +28,7 @@ export function readDocumentHeadings(root: ParentNode): DocumentHeading[] {
     }))
 }
 
-export function ProjectDocumentContent({ content, outlineLabel, projectId, canDownload, downloadMessage }: { content: string; outlineLabel: string; projectId?: string; canDownload?: boolean; downloadMessage?: string }) {
+export function ProjectDocumentContent({ content, outlineLabel, projectId, canDownload, downloadMessage }: { content: DocumentV1; outlineLabel: string; projectId?: string; canDownload?: boolean; downloadMessage?: string }) {
   const documentRef = useRef<HTMLDivElement>(null)
   const [headings, setHeadings] = useState<DocumentHeading[]>([])
   const [activeId, setActiveId] = useState('')
@@ -126,7 +127,7 @@ export function ProjectDocumentContent({ content, outlineLabel, projectId, canDo
           </nav>
         </details>
       )}
-      <div ref={documentRef} data-telemetry-reader="true"><MarkdownView content={content} projectId={projectId} canDownload={canDownload} downloadMessage={downloadMessage} /></div>
+      <div ref={documentRef} data-telemetry-reader="true"><DocumentView content={content} projectId={projectId} canDownload={canDownload} downloadMessage={downloadMessage} /></div>
     </div>
   )
 }

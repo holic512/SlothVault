@@ -41,10 +41,10 @@
 
 新建笔记后先取得实际 ID，用 outline 给出的 url 替换草稿中的内部链接（草稿为 preview URL）；也可先建正文草稿再做链接补全。不保存 doc:、猜测 ID 或失效占位地址。所有材料先上传成功再写引用它的正文。
 
-本地检查清单示例（content 可改为相对 contentFile）：
+本地检查清单示例（`contentFile` 是相对路径的 Document v1 JSON 文件；也可内嵌 `content` 对象）。Markdown 先用 `content.document.from_markdown` 转换，`apply_draft` 的 content 必须是对象：
 
 ```json
-{"sourceBaseline":{"repositoryIdentity":"github.com/owner/repo","version":"1.0.0","commit":"完整40或64位SHA"},"documents":[{"key":"quick-start","title":"快速开始","kind":"tutorial","sourcePaths":["src/**"],"url":"由outline返回","content":"# 快速开始\n\n真实步骤"},{"key":"changelog","title":"更新日志","kind":"changelog","sourcePaths":["package.json"],"url":"由outline返回","content":"# 更新日志\n\n## 1.0.0\n\n首次文档。"}]}
+{"sourceBaseline":{"repositoryIdentity":"github.com/owner/repo","version":"1.0.0","commit":"完整40或64位SHA"},"documents":[{"key":"quick-start","title":"快速开始","kind":"tutorial","sourcePaths":["src/**"],"url":"由outline返回","contentFile":"quick-start.json"},{"key":"changelog","title":"更新日志","kind":"changelog","sourcePaths":["package.json"],"url":"由outline返回","contentFile":"changelog.json"}]}
 ```
 
 执行 `python3 <Skill目录>/scripts/check_project_docs.py <临时清单.json>`。结构错误先修复；提示人工判断，不为消除提示强行扩写。人工检查技术事实、命令条件和语义重复。

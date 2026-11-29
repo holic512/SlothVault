@@ -1,6 +1,6 @@
 # Project and attachment workflows
 
-Identify the project/version and reuse specified drafts, bodies, and attachments. Published project names, descriptions, and weights remain editable; send only changed fields. Version numbers, category names, note titles, bodies and document membership are frozen. Version evidence uses one compact Manifest v3 per publication and network; use the website wallet flow for signing.
+Identify the project/version and reuse specified drafts, bodies, and attachments. Published project names, descriptions, and weights remain editable; send only changed fields. Version numbers, category names, note titles, bodies and document membership are frozen. Version evidence uses one compact Manifest v4 (v3 for existing releases) per publication and network; use the website wallet flow for signing.
 
 ## Single-note tags
 

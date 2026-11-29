@@ -1,3 +1,4 @@
+import { fromMarkdown } from '@/modules/document/interop/markdown'
 import { createElement } from 'react'
 import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -44,8 +45,8 @@ vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
 }))
 
-vi.mock('@/components/admin/markdown-content-editor', () => ({
-  MarkdownContentEditor: () => null,
+vi.mock('@/modules/document/editor/workspace', () => ({
+  DocumentWorkspace: () => null,
 }))
 
 vi.mock('@tanstack/react-query', () => ({
@@ -54,7 +55,7 @@ vi.mock('@tanstack/react-query', () => ({
     const version = { id: '2', projectId: '2', version: '1.0', description: null, weight: 0, status: scenario.hidden ? 0 : 1, releaseId: scenario.published ? 'release-id' : null, releaseHash: scenario.published ? 'a'.repeat(64) : null, publishedAt: scenario.published ? '2026-09-23' : null, isDeleted: false }
     const category = { id: '2', categoryName: 'Documents', projectVersionId: '2', projectVersion: version }
     const note = { id: '2', categoryId: '2', noteTitle: 'Example note', tags: ['API', '教程'], category }
-    const revision = { id: '1', noteInfoId: '2', content: '# Example', versionNote: 'First revision', status: 1, updatedAt: '2026-09-23', isPrimary: true, isDeleted: false }
+    const revision = { id: '1', noteInfoId: '2', content: fromMarkdown('# Example'), versionNote: 'First revision', status: 1, updatedAt: '2026-09-23', isPrimary: true, isDeleted: false }
     const data: Record<string, unknown> = {
       'admin-note-workspace-projects': { list: [{ id: '2', projectName: 'Example project' }] },
       'admin-note': note,

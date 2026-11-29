@@ -121,6 +121,7 @@ model Article {
   summary                   String?
   cover                     String?
   content                   String
+  documentVersion Int @default(1) @map("document_version")
   status                    Int              @default(0)
   requiredMembershipLevelId Int?             @map("required_membership_level_id")
   publishedAt               DateTime?        @map("published_at")
@@ -229,6 +230,7 @@ model ProjectHome {
   id        Int   @id @default(autoincrement())
   projectId Int   @unique(map: "uq_collections_project_home_project_id") @map("project_id")
   content   String
+  documentVersion Int @default(1) @map("document_version")
   status    Int      @default(1)
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @default(now()) @map("updated_at")
@@ -316,6 +318,7 @@ model NoteContent {
   noteInfoId  Int   @map("note_info_id")
   evidenceId  String?  @unique(map: "uq_docs_note_content_evidence_id") @map("evidence_id")
   content     String
+  documentVersion Int @default(1) @map("document_version")
   versionNote String?  @map("version_note")
   isPrimary   Boolean  @default(false) @map("is_primary")
   status      Int
@@ -358,6 +361,7 @@ model SystemConfig {
 model SystemHomepage {
   id        Int   @id @default(autoincrement())
   content   String
+  documentVersion Int @default(1) @map("document_version")
   status    Int      @default(1)
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @default(now()) @map("updated_at")

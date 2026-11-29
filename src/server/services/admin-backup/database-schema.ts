@@ -16,6 +16,7 @@ import { attributionJsonSchema, userIdentitySchema } from '@/lib/user-attributio
 import { isAbsolute } from 'node:path'
 
 import { z } from 'zod'
+import { parseStoredDocument, serializeDocument } from '@/modules/document/core'
 import { noteTagsSchema } from '@/lib/note-tags'
 import { projectMenuIconKeys } from '@/lib/project-menu-icons'
 import { publicContentIdPattern } from '@/lib/public-content-id'
@@ -431,7 +432,7 @@ const userDeletionRecordSchema = z.object({
   userCreatedAt: dateStringSchema, deletedAt: dateStringSchema,
 }).strict()
 
-export const backupDataSchema = z.object({
+export const markdownBackupDataSchema = z.object({
   ...pluginBackupShape,
   users: z.array(userSchema).default([]),
   userWallets: z.array(z.object({ id: idStringSchema, userId: idStringSchema, address: nonEmptyString(64), createdAt: dateStringSchema }).strict()).default([]),
@@ -456,6 +457,20 @@ export const backupDataSchema = z.object({
   releaseCredentials: z.array(releaseCredentialSchema).default([]),
   releaseCredentialAttempts: z.array(releaseCredentialAttemptSchema).default([]),
 }).strict()
+
+const documentBody = {
+  documentVersion: z.literal(1),
+  content: z.string().refine(value => {
+    try { return serializeDocument(parseStoredDocument(value)) === value } catch { return false }
+  }, 'Invalid canonical document body'),
+}
+export const backupDataSchema = markdownBackupDataSchema.extend({
+  articles: z.array(articleSchema.extend(documentBody)).optional().default([]),
+  projectHomes: z.array(projectHomeSchema.extend(documentBody)),
+  systemHomepages: z.array(systemHomepageSchema.extend(documentBody)),
+  noteContents: z.array(noteContentSchema.extend(documentBody)),
+  projectVersions: z.array(projectVersionSchema.extend({ manifestVersion: z.literal([3, 4]).nullable().optional().default(null) })),
+})
 
 export const databaseImportPayloadSchema = z.object({
   data: backupDataSchema,

@@ -14,7 +14,7 @@ import { z } from 'zod'
 
 import { collectMcpToolDefinitions, type McpToolDefinition } from '@/server/mcp/registry'
 
-import { DOCUMENT_CONTENT_MAX_CHARACTERS } from '@/lib/document-content'
+import { documentSchema } from '@/modules/document/core'
 import {
   createAdminArticle,
   publishAdminArticle,
@@ -60,13 +60,13 @@ const articleListOutputSchema = z.object({
   isDeleted: z.boolean(),
 })
 
-const articleOutputSchema = articleListOutputSchema.extend({ content: z.string() })
+const articleOutputSchema = articleListOutputSchema.extend({ content: documentSchema })
 
 const articleValuesSchema = {
   title: z.string().trim().min(1).max(255),
   summary: z.string().trim().max(500).nullable().optional(),
   cover: z.string().max(500).nullable().optional(),
-  content: z.string().max(DOCUMENT_CONTENT_MAX_CHARACTERS).describe('Markdown 与安全 HTML 正文；高级扩展先查询 content.markdown.capabilities，再用 content.markdown.validate 静态校验。'),
+  content: documentSchema.describe('Document v1 对象（不是字符串）；先查询 content.document.capabilities 或使用 content.document.from_markdown 转换。'),
 }
 
 const updateArticleSchema = z.strictObject({

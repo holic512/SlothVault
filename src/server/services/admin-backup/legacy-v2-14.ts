@@ -11,7 +11,7 @@
 import 'server-only'
 import { prePublicIdDataSchema, addPublicIdentifiers } from './legacy-v2-20'
 import { z } from 'zod'
-import { backupDataSchema, legacyProjectMenuSchema } from './database-schema'
+import { markdownBackupDataSchema as backupDataSchema, legacyProjectMenuSchema } from './database-schema'
 import { addLegacyMenuIcons } from './legacy-v2-18'
 import { LEGACY_BACKUP_COLLECTION_KEYS } from './constants'
 import type { RecordStore } from './record-store'

@@ -8,10 +8,10 @@
  * @index_tags api,admin,system-homepage,get,create
  * @author holic512
  */
+import { documentSchema } from '@/modules/document/core'
 import { z } from 'zod'
 
 import {
-  DOCUMENT_CONTENT_MAX_CHARACTERS,
   DOCUMENT_JSON_MAX_BYTES,
 } from '@/lib/document-content'
 import { requireAdminSession } from '@/server/auth/session'
@@ -24,7 +24,7 @@ import {
 } from '@/server/services/admin-content'
 
 const createHomepageSchema = z.object({
-  content: z.string().max(DOCUMENT_CONTENT_MAX_CHARACTERS),
+  content: documentSchema,
   status: z.unknown().optional(),
 })
 

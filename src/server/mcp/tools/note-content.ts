@@ -14,7 +14,7 @@ import { z } from 'zod'
 
 import { collectMcpToolDefinitions, type McpToolDefinition } from '@/server/mcp/registry'
 
-import { DOCUMENT_CONTENT_MAX_CHARACTERS } from '@/lib/document-content'
+import { documentSchema, emptyDocument } from '@/modules/document/core'
 import {
   createAdminNoteContent,
   getAdminNoteContent,
@@ -45,12 +45,12 @@ const noteContentVersionOutputSchema = z.object({
 })
 
 export const noteContentOutputSchema = noteContentVersionOutputSchema.extend({
-  content: z.string(),
+  content: documentSchema,
 })
 
 const updateContentSchema = z.strictObject({
   noteContentId: decimalIdSchema,
-  content: z.string().max(DOCUMENT_CONTENT_MAX_CHARACTERS).describe('Markdown 与安全 HTML 正文；高级扩展先查询 content.markdown.capabilities，再用 content.markdown.validate 静态校验。').optional(),
+  content: documentSchema.describe('Document v1 对象（不是字符串）；先查询 content.document.capabilities 或使用 content.document.from_markdown 转换。').optional(),
   versionNote: z.string().trim().max(255).nullable().optional(),
   status: statusSchema.optional(),
 }).refine(
@@ -64,7 +64,7 @@ export const noteContentToolDefinitions: McpToolDefinition[] = collectMcpToolDef
     'content.note.content.list_versions',
     {
       title: '列出笔记正文版本',
-      description: '列出未删除正文版本的轻量元数据，不返回 Markdown 正文。该工具只读。',
+      description: '列出未删除正文版本的轻量元数据，不返回正文 正文。该工具只读。',
       inputSchema: z.strictObject({ noteId: decimalIdSchema }),
       outputSchema: z.object({ list: z.array(noteContentVersionOutputSchema) }),
       annotations: READ_ONLY_ANNOTATIONS,
@@ -77,7 +77,7 @@ export const noteContentToolDefinitions: McpToolDefinition[] = collectMcpToolDef
     'content.note.content.get',
     {
       title: '读取笔记正文',
-      description: '按正文版本 ID 读取完整 Markdown 与版本元数据。该工具只读。',
+      description: '按正文版本 ID 读取完整文档对象 与版本元数据。该工具只读。',
       inputSchema: z.strictObject({ noteContentId: decimalIdSchema }),
       outputSchema: noteContentOutputSchema,
       annotations: READ_ONLY_ANNOTATIONS,
@@ -93,7 +93,7 @@ export const noteContentToolDefinitions: McpToolDefinition[] = collectMcpToolDef
       description: '在未发布版本中创建正文历史项；正文引用的图片和附件必须先上传成功，使用实际返回的 filePath；首个未删除正文会自动成为主版本。',
       inputSchema: z.strictObject({
         noteId: decimalIdSchema,
-        content: z.string().max(DOCUMENT_CONTENT_MAX_CHARACTERS).describe('Markdown 与安全 HTML 正文；高级扩展先查询 content.markdown.capabilities，再用 content.markdown.validate 静态校验。').default(''),
+        content: documentSchema.describe('Document v1 对象（不是字符串）；先查询 content.document.capabilities 或使用 content.document.from_markdown 转换。').default(emptyDocument),
         versionNote: z.string().trim().max(255).nullable().default(null),
         status: statusSchema.default(1),
       }),
@@ -114,7 +114,7 @@ export const noteContentToolDefinitions: McpToolDefinition[] = collectMcpToolDef
     'content.note.content.update_draft',
     {
       title: '更新笔记正文草稿',
-      description: '更新正文 Markdown、版本说明或启用状态；正文图片和下载附件必须先上传成功，使用实际返回的 filePath；不删除且不切换主版本。',
+      description: '更新正文文档对象、版本说明或启用状态；正文图片和下载附件必须先上传成功，使用实际返回的 filePath；不删除且不切换主版本。',
       inputSchema: updateContentSchema,
       outputSchema: noteContentOutputSchema,
       annotations: UPDATE_ANNOTATIONS,

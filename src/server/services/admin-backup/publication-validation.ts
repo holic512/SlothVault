@@ -12,7 +12,7 @@ import 'server-only'
 import { createHash, randomUUID } from 'node:crypto'
 import { HttpError } from '@/server/http/errors'
 import type { Prisma } from '@generated/prisma-postgresql/client'
-import { canonicalReleaseManifest, parseReleaseManifest, releaseManifestHash } from '@/server/services/release-manifest'
+import { canonicalReleaseManifest, parseReleaseManifest, releaseManifestHash, releaseBodyDigest } from '@/server/services/release-manifest'
 import type { BackupData } from './database-schema'
 import { recordStore, recordWhere, type RecordStore } from './record-store'
 
@@ -45,10 +45,11 @@ export function verifyBackupPublications(data: BackupData) {
   if (!store) throw new Error('Publication validation requires a disk record index')
   for (const version of data.projectVersions) {
     if (!version.publishedAt) continue
-    const snapshot = parseReleaseManifest(version.releaseManifestJson), scope = '$publication-' + randomUUID()
+    const scope = '$publication-' + randomUUID()
     let categoryCount = 0
     const fail = (): never => { throw new HttpError('Backup release integrity verification failed', 409, 409, { reason: 'BACKUP_RELEASE_INTEGRITY_FAILED' }) }
     try {
+      const snapshot = parseReleaseManifest(version.releaseManifestJson, version.manifestVersion)
       for (const category of recordWhere(data.categories, 'projectVersionId', version.id)) {
         if (category.isDeleted || category.status !== 1) continue
         const notes = scope + ':' + category.id; let noteCount = 0
@@ -57,11 +58,11 @@ export function verifyBackupPublications(data: BackupData) {
           let primary: BackupData['noteContents'][number] | undefined
           for (const content of recordWhere(data.noteContents, 'noteInfoId', note.id)) {
             if (content.isDeleted || !content.isPrimary) continue
-            if (primary || content.status !== 1 || !content.content.trim()) fail()
+            if (primary || content.status !== 1) fail()
             primary = content
           }
-          const primaryContent = primary ?? fail()
-          store.put(notes, { id: note.id, title: note.noteTitle, hash: createHash('sha256').update(primaryContent.content).digest('hex') })
+          const hash = releaseBodyDigest(primary ?? fail(), snapshot.schema) ?? fail()
+          store.put(notes, { id: note.id, title: note.noteTitle, hash })
           noteCount++
         }
         if (!noteCount) fail()
@@ -71,14 +72,17 @@ export function verifyBackupPublications(data: BackupData) {
       }
       if (!categoryCount) fail()
       const categories = store.rows<Category>(scope).sort((a, b) => byteCompare(a.name, b.name) || compareStreams(noteJson(store, a.notes), noteJson(store, b.notes)))
-      const hash = createHash('sha256').update('{"schema":3,"categories":['); let comma = ''
+      const hash = createHash('sha256').update(`{"schema":${snapshot.schema},"categories":[`); let comma = ''
       for (const category of categories) {
         hash.update(comma + '{"name":' + JSON.stringify(category.name) + ',"notes":')
         for (const fragment of noteJson(store, category.notes)) hash.update(fragment)
         hash.update('}'); comma = ','
       }
-      const manifest = canonicalReleaseManifest({ schema: 3, projectName: snapshot.projectName, version: version.version, contentHash: hash.update(']}').digest('hex') })
+      const manifest = canonicalReleaseManifest({ schema: snapshot.schema, projectName: snapshot.projectName, version: version.version, contentHash: hash.update(']}').digest('hex') })
       if (manifest !== version.releaseManifestJson || releaseManifestHash(manifest) !== version.releaseHash) fail()
+    } catch (error) {
+      if (error instanceof HttpError) throw error
+      fail()
     } finally {
       store.statement('DELETE FROM records WHERE collection>=? AND collection<?').run(scope, scope + '\uffff')
     }
@@ -91,10 +95,10 @@ export async function verifyRestoredPublications(tx: Prisma.TransactionClient, d
   if (!store) throw new Error('Restore publication validation requires a disk record index')
   const scope = '$restored-' + randomUUID()
   const specs = {
-    projectVersions: { delegate: tx.projectVersion, select: { id: true, version: true, publishedAt: true, releaseHash: true, releaseManifestJson: true } },
+    projectVersions: { delegate: tx.projectVersion, select: { id: true, version: true, publishedAt: true, manifestVersion: true, releaseHash: true, releaseManifestJson: true } },
     categories: { delegate: tx.category, select: { id: true, projectVersionId: true, categoryName: true, status: true, isDeleted: true } },
     noteInfos: { delegate: tx.noteInfo, select: { id: true, categoryId: true, noteTitle: true, status: true, isDeleted: true } },
-    noteContents: { delegate: tx.noteContent, select: { id: true, noteInfoId: true, content: true, isPrimary: true, status: true, isDeleted: true } },
+    noteContents: { delegate: tx.noteContent, select: { id: true, noteInfoId: true, content: true, documentVersion: true, isPrimary: true, status: true, isDeleted: true } },
   }
   try {
     for (const [key, spec] of Object.entries(specs)) {

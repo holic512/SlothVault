@@ -9,6 +9,8 @@ import type { PrismaClient } from '../../../generated/prisma-postgresql/client'
 import { Keypair, SendTransactionError, SystemProgram, Transaction } from '@solana/web3.js'
 import bs58 from 'bs58'
 import { NextRequest } from 'next/server'
+import { legacyDocument, serializeDocument } from '@/modules/document/core'
+import { fromMarkdown } from '@/modules/document/interop/markdown'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({ client: undefined as PrismaClient | undefined, rpc: vi.fn(), finalized: vi.fn() }))
@@ -38,8 +40,8 @@ vi.mock('@/server/services/release-evidence-chain', () => ({
 }))
 import { cancelReleaseEvidenceAttempt, getAdminReleaseEvidence, getAdminReleaseEvidenceReceipt, verifyAdminReleaseEvidence, getPublicReleaseEvidenceManifest, getPublicReleaseEvidence, listReleaseEvidence, prepareEvidence, reconcileReleaseEvidence, submitReleaseEvidence, syncReleaseEvidenceBySignature, verifyPublicReleaseEvidence } from './release-evidence'
 import { canonicalProjectVersionEvidenceMemo, projectVersionEvidenceMessageHash } from './project-version-evidence-protocol'
-import { parseReleaseManifest } from './release-manifest'
-import { publishProjectVersion } from './project-version-release'
+import { buildReleaseManifest, parseReleaseManifest } from './release-manifest'
+import { loadReleaseTree, publishProjectVersion } from './project-version-release'
 import { getProjectVersionEvidenceSummary, getAdminProjectVersionEvidenceSummary } from './release-evidence'
 import { POST as preparePost } from '@/app/api/admin/evidence/prepare/route'
 import { POST as syncPost } from '@/app/api/admin/evidence/sync/route'
@@ -65,7 +67,7 @@ beforeEach(async () => {
   const version = await client.projectVersion.create({ data: { projectId: project.id, version: '1', weight: 0, status: 0 } })
   const category = await client.category.create({ data: { projectVersionId: version.id, categoryName: 'Guide', weight: 0, status: 1 } })
   const note = await client.noteInfo.create({ data: { categoryId: category.id, noteTitle: 'Current note', weight: 0, status: 1 } })
-  const content = await client.noteContent.create({ data: { noteInfoId: note.id, content: '# Exact content', status: 1, evidenceId: randomUUID(), isPrimary: true } })
+  const content = await client.noteContent.create({ data: { noteInfoId: note.id, content: serializeDocument(fromMarkdown('# Exact content')), status: 1, evidenceId: randomUUID(), isPrimary: true } })
   contentId = content.id
   versionId = version.id
   await publishProjectVersion(version.id)
@@ -343,10 +345,10 @@ describe('mainnet evidence confirmation and historical recovery', { timeout: 30_
 })
 afterEach(async () => { await client.$disconnect(); rmSync(directory, { recursive: true, force: true }) })
 
-describe('project-version v3 evidence boundaries with SQLite', () => {
+describe('project-version v3/v4 evidence boundaries with SQLite', () => {
   it.each([[[]], [['devnet']], [['mainnet']], [['mainnet', 'devnet']]])('exposes only formal project receipts publicly for %j', async (networks) => {
     const version = await client.projectVersion.findUniqueOrThrow({ where: { id: versionId } })
-    for (const network of networks) await client.releaseCredential.create({ data: { projectVersionId: versionId, issuerUserId: 1, subjectType: 'PROJECT_VERSION', subjectId: version.releaseId!, subjectHash: version.releaseHash!, subjectManifestVersion: 3, network, signerAddress: '11111111111111111111111111111111', memo: canonicalProjectVersionEvidenceMemo({ installationId: (await client.systemInstallation.findFirstOrThrow()).installationId!, releaseId: version.releaseId!, manifest: parseReleaseManifest(version.releaseManifestJson), releaseHash: version.releaseHash!, network: network as 'mainnet' | 'devnet', signer: '11111111111111111111111111111111' }), transactionSignature: (network === 'mainnet' ? '6' : '7').repeat(88), status: 2 } })
+    for (const network of networks) await client.releaseCredential.create({ data: { projectVersionId: versionId, issuerUserId: 1, subjectType: 'PROJECT_VERSION', subjectId: version.releaseId!, subjectHash: version.releaseHash!, subjectManifestVersion: version.manifestVersion!, network, signerAddress: '11111111111111111111111111111111', memo: canonicalProjectVersionEvidenceMemo({ installationId: (await client.systemInstallation.findFirstOrThrow()).installationId!, releaseId: version.releaseId!, manifest: parseReleaseManifest(version.releaseManifestJson), releaseHash: version.releaseHash!, network: network as 'mainnet' | 'devnet', signer: '11111111111111111111111111111111' }), transactionSignature: (network === 'mainnet' ? '6' : '7').repeat(88), status: 2 } })
     const publicSummary = await getProjectVersionEvidenceSummary(versionId, { publicProjectId: 1, viewer: { userId: 1, role: 'ADMIN' } })
     expect(publicSummary.networks).toHaveLength(1)
     expect(publicSummary.networks[0]).toMatchObject({ network: 'mainnet', status: networks.includes('mainnet') ? 2 : null })
@@ -442,7 +444,12 @@ describe('project-version v3 evidence boundaries with SQLite', () => {
     expect(response.status).toBe(200)
   })
 
-  it('supports version signing, finality, public verification and manifest access rules', async () => {
+  it.each([3, 4] as const)('supports v%i signing, finality, public verification and manifest access rules', async schema => {
+    if (schema === 3) {
+      await client.noteContent.update({ where: { id: contentId }, data: { content: serializeDocument(legacyDocument('# Exact content')) } })
+      const legacy = buildReleaseManifest((await loadReleaseTree(client, versionId))!, undefined, 3)
+      await client.projectVersion.update({ where: { id: versionId }, data: { manifestVersion: 3, releaseHash: legacy.hash!, releaseManifestJson: Buffer.from(legacy.bytes!).toString() } })
+    }
     const wallet = Keypair.generate()
     mocks.rpc.mockImplementation(async (_network: string, operation: (connection: unknown) => Promise<unknown>) => operation({
       getLatestBlockhash: async () => ({ blockhash: '11111111111111111111111111111111', lastValidBlockHeight: 100 }),
@@ -461,7 +468,7 @@ describe('project-version v3 evidence boundaries with SQLite', () => {
     await client.noteInfo.update({ where: { id: (await client.noteContent.findUniqueOrThrow({ where: { id: contentId } })).noteInfoId }, data: { noteTitle: 'Tampered' } })
     expect(await verifyPublicReleaseEvidence(noteSignature)).toMatchObject({ verified: false, chainVerified: true, integrityVerified: false })
     await client.noteInfo.update({ where: { id: (await client.noteContent.findUniqueOrThrow({ where: { id: contentId } })).noteInfoId }, data: { noteTitle: 'Current note' } })
-    expect((await getPublicReleaseEvidenceManifest(noteSignature)).manifest).toMatchObject({ schema: 3, projectName: 'Current project', version: '1' })
+    expect((await getPublicReleaseEvidenceManifest(noteSignature)).manifest).toMatchObject({ schema, projectName: 'Current project', version: '1' })
     expect(prepared.memo).not.toMatch(/Exact content|Current note|Guide/)
     const stored = await client.releaseCredential.findUniqueOrThrow({ where: { id: Number(prepared.credentialId) }, include: { projectVersion: true } })
     await client.project.update({ where: { id: stored.projectVersion.projectId }, data: { downloadAccessMode: 'DISABLED' } })
@@ -506,7 +513,7 @@ describe('project-version v3 evidence boundaries with SQLite', () => {
     const input = { subject: { type: 'projectVersion' as const, projectVersionId: versionId }, network: 'devnet' as const, signerAddress: wallet.publicKey.toBase58(), issuerUserId: 1 }
     const outcomes = await Promise.allSettled([prepareEvidence(input), prepareEvidence(input)])
     expect(outcomes.filter(o => o.status === 'fulfilled')).toHaveLength(1)
-    const credential = await client.releaseCredential.findFirstOrThrow({ where: { subjectManifestVersion: 3 }, include: { attempts: true } })
+    const credential = await client.releaseCredential.findFirstOrThrow({ where: { subjectManifestVersion: 4 }, include: { attempts: true } })
     expect(credential.attempts).toHaveLength(1)
     await client.releaseCredentialAttempt.update({ where: { id: credential.attempts[0].id }, data: { expiresAt: new Date(0) } })
     const retry = await prepareEvidence(input)

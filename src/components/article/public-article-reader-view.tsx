@@ -4,16 +4,17 @@
  * @module Public Independent Article Reader
  * @description Renders one standalone blog article with a restrained editorial hero and the shared safe Markdown reader.
  * @logic Present publication metadata and optional cover independently from project releases, then render the authoritative Markdown body.
- * @dependencies next-intl/server, ArticleCover, MarkdownView, PublicNavbar, SystemFilingFooter
+ * @dependencies next-intl/server, ArticleCover, DocumentView, PublicNavbar, SystemFilingFooter
  * @index_tags article,blog,reader,public,markdown
  * @author holic512
  */
+import type { DocumentV1 } from '@/modules/document/core'
 import { ArrowLeft, Clock3, LockKeyhole } from 'lucide-react'
 import { getLocale, getTranslations } from 'next-intl/server'
 import Link from 'next/link'
 
 import { ArticleCover } from '@/components/article/article-cover'
-import { MarkdownView } from '@/components/markdown/markdown-view'
+import { DocumentView } from '@/modules/document/reader/document-view'
 import { PublicNavbar } from '@/components/shell/public-navbar'
 import { SystemFilingFooter } from '@/components/shell/system-filing-footer'
 import publicStyles from '@/styles/modules/public.module.css'
@@ -28,7 +29,7 @@ export async function PublicArticleReaderView({
     title: string
     summary: string
     cover: string | null
-    content: string | null
+    content: DocumentV1 | null
     publishedAt: string
     updatedAt: string
     allowedMembershipLevels: Array<{ id: string; name: string; rank: number; status: number }>
@@ -70,7 +71,7 @@ export async function PublicArticleReaderView({
                     {article.viewerAuthenticated ? t('membershipAction') : t('loginAction')}
                   </Link>
                 </section>
-              ) : <div data-telemetry-reader="true"><MarkdownView content={article.content || ''} /></div>}
+              ) : <div data-telemetry-reader="true">{article.content && <DocumentView content={article.content} />}</div>}
             </div>
           </article>
         </div>

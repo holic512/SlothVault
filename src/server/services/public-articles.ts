@@ -8,8 +8,9 @@
  * @index_tags article,blog,public,archive,membership,authorization,summary
  * @author holic512
  */
+import { documentText, parseStoredDocument, type DocumentV1 } from '@/modules/document/core'
 import 'server-only'
-import { presentContentLinks } from './public-content-links'
+import { presentDocument } from './public-content-links'
 
 import { isAdminRole } from '@/server/auth/roles'
 import { HttpError } from '@/server/http/errors'
@@ -31,7 +32,7 @@ export type PublicArticleMetadata = {
 }
 
 export type PublicArticleReader = PublicArticleMetadata & {
-  content: string | null
+  content: DocumentV1 | null
   locked: boolean
   viewerAuthenticated: boolean
 }
@@ -52,7 +53,7 @@ export function articleSummary(content: string, maximum = 160) {
 }
 
 function publicSummary(summary: string | null, content: string) {
-  return summary?.trim() || articleSummary(content)
+  return summary?.trim() || articleSummary(documentText(parseStoredDocument(content)))
 }
 
 function requiredLevelDto(level: { id: number; name: string; rank: number } | null) {
@@ -161,5 +162,5 @@ export async function resolvePublicArticleReader(
     select: { content: true },
   })
   if (!content) throw new HttpError('Article not found', 404, 404)
-  return { ...article, content: await presentContentLinks(content.content), locked: false, viewerAuthenticated }
+  return { ...article, content: await presentDocument(content.content), locked: false, viewerAuthenticated }
 }

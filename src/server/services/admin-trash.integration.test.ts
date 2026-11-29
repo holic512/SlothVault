@@ -1,3 +1,5 @@
+import { fromMarkdown } from '@/modules/document/interop/markdown'
+import { serializeDocument } from '@/modules/document/core'
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -66,22 +68,22 @@ describe('SQLite content trash round trip', () => {
     const released = await client.projectVersion.create({ data: { projectId: project.id, version: 'stable', weight: 0, status: 1, publishedAt: new Date(), releaseId: 'stable-release', releaseHash: 'stable-hash', manifestVersion: 1 } })
     const releasedCategory = await client.category.create({ data: { projectVersionId: released.id, categoryName: 'Published', weight: 0, status: 1 } })
     const releasedNote = await client.noteInfo.create({ data: { categoryId: releasedCategory.id, noteTitle: 'Published note', weight: 0, status: 1 } })
-    const releasedContent = await client.noteContent.create({ data: { noteInfoId: releasedNote.id, content: '# Frozen body', status: 1, isPrimary: true } })
+    const releasedContent = await client.noteContent.create({ data: { noteInfoId: releasedNote.id, content: serializeDocument(fromMarkdown('# Frozen body')), status: 1, isPrimary: true } })
     const draft = await client.projectVersion.create({ data: { projectId: project.id, version: 'draft', weight: 0, status: 0 } })
     const category = await client.category.create({ data: { projectVersionId: draft.id, categoryName: 'Guides', weight: 0, status: 1 } })
     const note = await client.noteInfo.create({ data: { categoryId: category.id, noteTitle: 'How-to', weight: 0, status: 1 } })
-    const current = await client.noteContent.create({ data: { noteInfoId: note.id, content: '# Version one', status: 1, isPrimary: true } })
-    const older = await client.noteContent.create({ data: { noteInfoId: note.id, content: '# Previously deleted', status: 1, isDeleted: true } })
+    const current = await client.noteContent.create({ data: { noteInfoId: note.id, content: serializeDocument(fromMarkdown('# Version one')), status: 1, isPrimary: true } })
+    const older = await client.noteContent.create({ data: { noteInfoId: note.id, content: serializeDocument(fromMarkdown('# Previously deleted')), status: 1, isDeleted: true } })
     const menu = await client.projectMenu.create({ data: { projectId: project.id, label: 'Docs', status: 1 } })
     const submenu = await client.projectMenu.create({ data: { projectId: project.id, parentId: menu.id, label: 'Guide', status: 1 } })
-    const home = await client.projectHome.create({ data: { projectId: project.id, content: '# Homepage', status: 1 } })
+    const home = await client.projectHome.create({ data: { projectId: project.id, content: serializeDocument(fromMarkdown('# Homepage')), status: 1 } })
 
     await deleteTrashItem('project', project.id)
 
     expect(await client.project.findUniqueOrThrow({ where: { id: project.id } })).toMatchObject({ isDeleted: true, status: 0, deletedAt: expect.any(Date) })
     expect(await client.projectVersion.findUniqueOrThrow({ where: { id: released.id } })).toMatchObject({ isDeleted: false, deletedAt: null, publishedAt: expect.any(Date), releaseId: 'stable-release', releaseHash: 'stable-hash', manifestVersion: 1 })
     expect(await client.category.findUniqueOrThrow({ where: { id: releasedCategory.id } })).toMatchObject({ isDeleted: false, deletedAt: null })
-    expect(await client.noteContent.findUniqueOrThrow({ where: { id: releasedContent.id } })).toMatchObject({ isDeleted: false, content: '# Frozen body', isPrimary: true })
+    expect(await client.noteContent.findUniqueOrThrow({ where: { id: releasedContent.id } })).toMatchObject({ isDeleted: false, content: serializeDocument(fromMarkdown('# Frozen body')), isPrimary: true })
     expect(await client.projectVersion.findUniqueOrThrow({ where: { id: draft.id } })).toMatchObject({ isDeleted: true, deletedAt: expect.any(Date) })
     expect(await client.noteContent.findUniqueOrThrow({ where: { id: older.id } })).toMatchObject({ isDeleted: true, deletedAt: null })
     expect(await client.noteContent.findUniqueOrThrow({ where: { id: current.id } })).toMatchObject({ isDeleted: true, isPrimary: false })
@@ -93,9 +95,9 @@ describe('SQLite content trash round trip', () => {
     const children = await listTrashChildren('project', project.id)
     expect(children.find((item) => item.id === String(released.id))).toMatchObject({ frozen: true, hiddenByParent: true, isDeleted: false })
     expect(children.find((item) => item.kind === 'home' && item.id === String(home.id))).toMatchObject({ kind: 'home', isDeleted: true })
-    expect(await getTrashPreview('content', current.id)).toMatchObject({ content: '# Version one' })
-    expect(await getTrashPreview('content', releasedContent.id)).toMatchObject({ content: '# Frozen body' })
-    expect(await getTrashPreview('home', home.id)).toMatchObject({ content: '# Homepage' })
+    expect(await getTrashPreview('content', current.id)).toMatchObject({ content: fromMarkdown('# Version one') })
+    expect(await getTrashPreview('content', releasedContent.id)).toMatchObject({ content: fromMarkdown('# Frozen body') })
+    expect(await getTrashPreview('home', home.id)).toMatchObject({ content: fromMarkdown('# Homepage') })
     await expect(deleteTrashItem('category', releasedCategory.id)).rejects.toMatchObject({ status: 409 })
 
     await restoreTrashItem('content', current.id)
@@ -113,14 +115,14 @@ describe('SQLite content trash round trip', () => {
 
   it('restores articles as drafts and leaves legacy deletion time unknown', async () => {
     const client = await database()
-    const oldArticle = await client.article.create({ data: { title: 'Legacy', content: '# Legacy', status: 0, isDeleted: true } })
-    const recent = await client.article.create({ data: { title: 'Recent', content: '# Recent', status: 1, publishedAt: new Date() } })
+    const oldArticle = await client.article.create({ data: { title: 'Legacy', content: serializeDocument(fromMarkdown('# Legacy')), status: 0, isDeleted: true } })
+    const recent = await client.article.create({ data: { title: 'Recent', content: serializeDocument(fromMarkdown('# Recent')), status: 1, publishedAt: new Date() } })
     await deleteTrashItem('article', recent.id)
 
     const list = await listTrashArticles(1, 20, '')
     expect(list.list.find((item) => item.id === String(oldArticle.id))?.deletedAt).toBeNull()
     expect(list.list.find((item) => item.id === String(recent.id))?.deletedAt).toBeInstanceOf(Date)
-    expect(await getTrashPreview('article', recent.id)).toMatchObject({ content: '# Recent' })
+    expect(await getTrashPreview('article', recent.id)).toMatchObject({ content: fromMarkdown('# Recent') })
 
     await restoreTrashItem('article', recent.id)
     expect(await client.article.findUniqueOrThrow({ where: { id: recent.id } })).toMatchObject({ isDeleted: false, deletedAt: null, status: 0, publishedAt: expect.any(Date) })
@@ -131,15 +133,15 @@ describe('SQLite content trash round trip', () => {
     const project = await client.project.create({ data: { projectName: 'Menu project', weight: 0, status: 1 } })
     const parent = await client.projectMenu.create({ data: { projectId: project.id, label: 'Root' } })
     const child = await client.projectMenu.create({ data: { projectId: project.id, parentId: parent.id, label: 'Nested' } })
-    const homepage = await client.projectHome.create({ data: { projectId: project.id, content: '# Home' } })
+    const homepage = await client.projectHome.create({ data: { projectId: project.id, content: serializeDocument(fromMarkdown('# Home')) } })
 
     await deleteTrashItem('project', project.id)
     await restoreTrashItem('project', project.id)
     expect(await client.projectMenu.findUniqueOrThrow({ where: { id: parent.id } })).toMatchObject({ isDeleted: true })
     expect(await client.projectMenu.findUniqueOrThrow({ where: { id: child.id } })).toMatchObject({ isDeleted: true })
     expect((await listTrashProjects(1, 20, '')).list).toMatchObject([{ kind: 'project', isDeleted: false }])
-    await expect(createOrRestoreProjectHome(project.id, { content: '# Unwanted overwrite' })).rejects.toMatchObject({ status: 409 })
-    expect(await client.projectHome.findUniqueOrThrow({ where: { id: homepage.id } })).toMatchObject({ content: '# Home', isDeleted: true })
+    await expect(createOrRestoreProjectHome(project.id, { content: fromMarkdown('# Unwanted overwrite') })).rejects.toMatchObject({ status: 409 })
+    expect(await client.projectHome.findUniqueOrThrow({ where: { id: homepage.id } })).toMatchObject({ content: serializeDocument(fromMarkdown('# Home')), isDeleted: true })
 
     await restoreTrashItem('menu', child.id)
     expect(await client.projectMenu.findUniqueOrThrow({ where: { id: parent.id } })).toMatchObject({ isDeleted: false })
@@ -154,7 +156,7 @@ describe('SQLite content trash round trip', () => {
     const second = await client.projectVersion.create({ data: { projectId: project.id, version: 'second', weight: 0, status: 0 } })
     const category = await client.category.create({ data: { projectVersionId: first.id, categoryName: 'Category', weight: 0, status: 1 } })
     const note = await client.noteInfo.create({ data: { categoryId: category.id, noteTitle: 'Note', weight: 0, status: 1 } })
-    const content = await client.noteContent.create({ data: { noteInfoId: note.id, content: 'Body', isPrimary: true, status: 1 } })
+    const content = await client.noteContent.create({ data: { noteInfoId: note.id, content: serializeDocument(fromMarkdown('Body')), isPrimary: true, status: 1 } })
 
     expect(await deleteVersionBatch([first.id, second.id])).toEqual({ count: 2 })
     const deletedFirst = await client.projectVersion.findUniqueOrThrow({ where: { id: first.id } })

@@ -14,7 +14,7 @@ import { access, realpath, stat } from 'node:fs/promises'
 import { constants } from 'node:fs'
 import { isAbsolute, relative, sep } from 'node:path'
 import type { Prisma } from '@generated/prisma-postgresql/client'
-import { extractManagedFiles, managedUploadPath, type FileSourceType, type ManagedFileLink } from '@/lib/managed-files'
+import { extractStoredDocumentFiles, managedUploadPath, type FileSourceType, type ManagedFileLink } from '@/lib/managed-files'
 import { readHomepageCover } from '@/lib/homepage-cover'
 import { HttpError } from '@/server/http/errors'
 import { resolveStoredUploadPath, UPLOAD_ROOT } from './admin-files'
@@ -25,7 +25,7 @@ type Reader = Prisma.TransactionClient
 /** Validate only supplied body/media fields; indexing historical content never calls this. */
 export async function assertManagedContentFiles(reader: Reader, content?: string, media: Array<string | null | undefined> = []) {
   const paths = [...new Set([
-    ...(content === undefined ? [] : extractManagedFiles(content).map((link) => link.filePath)),
+    ...(content === undefined ? [] : extractStoredDocumentFiles(content).map((link) => link.filePath)),
     ...media.flatMap((url) => { const path = managedUploadPath(url ?? undefined); return path ? [path] : [] }),
   ])]
   if (!paths.length) return
@@ -117,7 +117,7 @@ export async function syncFileReferences(reader: Reader, sourceType: FileSourceT
       break
     }
   }
-  const links = [...new Map((menuLinks ?? [...extractManagedFiles(content), ...mediaLinks]).map(link => [`${link.filePath}:${link.usage}`, link])).values()]
+  const links = [...new Map((menuLinks ?? [...extractStoredDocumentFiles(content), ...mediaLinks]).map(link => [`${link.filePath}:${link.usage}`, link])).values()]
   const files = links.length ? await reader.fileManagement.findMany({
     where: { filePath: { in: [...new Set(links.map((link) => link.filePath))] } }, select: { id: true, filePath: true },
   }) : []

@@ -1,3 +1,5 @@
+import { fromMarkdown } from '@/modules/document/interop/markdown'
+import { documentText, parseStoredDocument, serializeDocument } from '@/modules/document/core'
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { performance } from 'node:perf_hooks'
 import Database from 'better-sqlite3'
@@ -41,10 +43,10 @@ beforeEach(async () => {
   notes = []; const state = emptyDocumentationState(); state.sourceBaseline = base; state.categories = [{ key: 'guide', categoryId: String(categoryId) }]
   for (let i = 1; i <= 40; i++) {
     const note = await fixture.client.noteInfo.create({ data: { categoryId, authorId: 1, noteTitle: `Note ${i}`, weight: 0, status: 1, tagsJson: '["API"]' } })
-    const content = await fixture.client.noteContent.create({ data: { noteInfoId: note.id, content: `# Note ${i}\n\n` + 'Useful instructions. '.repeat(100), status: 1, isPrimary: true } })
+    const content = await fixture.client.noteContent.create({ data: { noteInfoId: note.id, content: serializeDocument(fromMarkdown(`# Note ${i}\n\n` + 'Useful instructions. '.repeat(100))), status: 1, isPrimary: true } })
     notes.push({ id: note.id, contentId: content.id }); state.documents.push({ key: `note-${i}`, noteId: String(note.id), kind: i === 40 ? 'changelog' : 'reference', sourcePaths: ['src/**'], lastContentRevision: 0 })
   }
-  await fixture.client.noteContent.update({ where: { id: notes[39].contentId }, data: { content: '# 更新日志\n\n## 1.0.0\n\n首次记录。' } })
+  await fixture.client.noteContent.update({ where: { id: notes[39].contentId }, data: { content: serializeDocument(fromMarkdown('# 更新日志\n\n## 1.0.0\n\n首次记录。')) } })
   await fixture.client.projectVersion.update({ where: { id: versionId }, data: { documentationStateJson: JSON.stringify(state) } })
   fixture.queries = []
 })
@@ -77,7 +79,7 @@ describe('project documentation transactions', () => {
   it('reads selected bodies in requested order, rejects unknown IDs and enforces UTF-8 budgets', async () => {
     expect((await getManyNoteContents([notes[1].contentId, notes[0].contentId])).list.map(item => item.id)).toEqual([String(notes[1].contentId), String(notes[0].contentId)])
     await expect(getManyNoteContents([999999])).rejects.toMatchObject({ status: 404 })
-    await fixture.client.noteContent.update({ where: { id: notes[0].contentId }, data: { content: '汉'.repeat(175000) } })
+    await fixture.client.noteContent.update({ where: { id: notes[0].contentId }, data: { content: serializeDocument(fromMarkdown('汉'.repeat(175000))) } })
     await expect(getManyNoteContents([notes[0].contentId])).rejects.toMatchObject({ status: 413 })
   })
   it('updates titles without reading bodies and leaves identical batches unchanged', async () => {
@@ -89,13 +91,13 @@ describe('project documentation transactions', () => {
   })
   it('rejects invalid batches and frozen versions before writes', async () => {
     await expect(apply(0, Array.from({ length: 21 }, (_, i) => ({ type: 'note', key: `x-${i}` })))).rejects.toMatchObject({ status: 400 })
-    await expect(apply(0, [{ type: 'note', key: 'note-1', content: '汉'.repeat(175000) }])).rejects.toMatchObject({ status: 413 })
+    await expect(apply(0, [{ type: 'note', key: 'note-1', content: fromMarkdown('汉'.repeat(175000)) }])).rejects.toMatchObject({ status: 413 })
     await fixture.client.projectVersion.update({ where: { id: versionId }, data: { publishedAt: new Date() } })
     await expect(apply(0, [])).rejects.toMatchObject({ data: { reason: 'VERSION_FROZEN' } })
   })
   it('rolls back an earlier body write when a later upload reference is invalid', async () => {
     const original = await fixture.client.noteContent.findUniqueOrThrow({ where: { id: notes[0].contentId } })
-    await expect(apply(0, [{ type: 'note', key: 'note-1', content: '# Changed' }, { type: 'note', key: 'note-2', content: '![missing](/uploads/not-uploaded.png)' }])).rejects.toThrow()
+    await expect(apply(0, [{ type: 'note', key: 'note-1', content: fromMarkdown('# Changed') }, { type: 'note', key: 'note-2', content: fromMarkdown('![missing](/uploads/not-uploaded.png)') }])).rejects.toThrow()
     expect((await fixture.client.noteContent.findUniqueOrThrow({ where: { id: notes[0].contentId } })).content).toBe(original.content)
     expect((await getDocumentationOutline(versionId, 1, 1)).documentRevision).toBe(0)
   })
@@ -109,18 +111,18 @@ describe('project documentation transactions', () => {
   })
   it('keeps confirmed baselines until all planned keys and the changelog pass preflight', async () => {
     const target = { ...base, commit: 'b'.repeat(40) }
-    const first = await apply(0, [{ type: 'note', key: 'note-1', content: '# Revised' }], { targetBaseline: target, plannedDocumentKeys: ['note-1', 'note-40'] })
+    const first = await apply(0, [{ type: 'note', key: 'note-1', content: fromMarkdown('# Revised') }], { targetBaseline: target, plannedDocumentKeys: ['note-1', 'note-40'] })
     expect(first.documentationState.sourceBaseline?.commit).toBe(base.commit)
     expect((await checkDraftProjectVersion(versionId)).ready).toBe(false)
     await expect(publishProjectVersion(versionId)).rejects.toMatchObject({ data: { reason: 'RELEASE_VALIDATION_FAILED' } })
     await expect(apply(first.documentRevision, [], { finalize: true })).rejects.toMatchObject({ data: { reason: 'DOCUMENTATION_SYNC_INCOMPLETE' } })
-    const second = await apply(first.documentRevision, [{ type: 'note', key: 'note-40', content: '# 更新日志\n\n## 1.0.0\n\n修订教程。' }])
+    const second = await apply(first.documentRevision, [{ type: 'note', key: 'note-40', content: fromMarkdown('# 更新日志\n\n## 1.0.0\n\n修订教程。') }])
     const final = await apply(second.documentRevision, [], { finalize: true })
     expect(final.documentationState.pending).toBeNull(); expect(final.documentationState.sourceBaseline?.commit).toBe(target.commit)
     expect((await checkDraftProjectVersion(versionId)).ready).toBe(true)
   })
   it('does not confirm a baseline from a different version substring or a code example', async () => {
-    const first = await apply(0, [{ type: 'note', key: 'note-40', content: '# 更新日志\n\n## 1.0.01\n\nOther version.\n\n```markdown\n## 1.0.0\n```' }], { targetBaseline: base, plannedDocumentKeys: ['note-40'] })
+    const first = await apply(0, [{ type: 'note', key: 'note-40', content: fromMarkdown('# 更新日志\n\n## 1.0.01\n\nOther version.\n\n```markdown\n## 1.0.0\n```') }], { targetBaseline: base, plannedDocumentKeys: ['note-40'] })
     await expect(apply(first.documentRevision, [], { finalize: true })).rejects.toMatchObject({ data: { reason: 'DOCUMENTATION_CHANGELOG_REQUIRED' } })
     expect((await getDocumentationOutline(versionId, 1, 1)).documentationState.pending).not.toBeNull()
   })
@@ -130,15 +132,15 @@ describe('project documentation transactions', () => {
     const target = { ...base, version: '2.0.0' }
     const saved = await applyDocumentationDraft({ projectVersionId: String(version.id), expectedRevision: 0, targetBaseline: target, plannedDocumentKeys: ['start', 'changelog'], changes: [
       { type: 'category', key: 'start', categoryName: '开始' },
-      { type: 'note', key: 'start', categoryKey: 'start', noteTitle: '快速开始', content: '# 快速开始\n\n实际操作。' },
-      { type: 'note', key: 'changelog', categoryKey: 'start', noteTitle: '更新日志', kind: 'changelog', content: '# 更新日志\n\n## 2.0.0\n\n首次记录。' },
+      { type: 'note', key: 'start', categoryKey: 'start', noteTitle: '快速开始', content: fromMarkdown('# 快速开始\n\n实际操作。') },
+      { type: 'note', key: 'changelog', categoryKey: 'start', noteTitle: '更新日志', kind: 'changelog', content: fromMarkdown('# 更新日志\n\n## 2.0.0\n\n首次记录。') },
     ], finalize: true }, 1)
     expect(saved.results).toHaveLength(3); expect(saved.documentationState.pending).toBeNull()
     expect(saved.documentationState.documents).toHaveLength(2)
   })
   it('clones a revision-locked draft with histories, primary content, tags and remapped keys', async () => {
-    await fixture.client.noteContent.create({ data: { noteInfoId: notes[0].id, content: 'Historical body', status: 1, isPrimary: false } })
-    const body = `[Read](/preview/project/${projectId}/v/${versionId}/docs/${notes[1].id})`
+    await fixture.client.noteContent.create({ data: { noteInfoId: notes[0].id, content: serializeDocument(fromMarkdown('Historical body')), status: 1, isPrimary: false } })
+    const body = serializeDocument(fromMarkdown(`[Read](/preview/project/${projectId}/v/${versionId}/docs/${notes[1].id})`))
     await fixture.client.noteContent.update({ where: { id: notes[0].contentId }, data: { content: body } })
     await expect(cloneProjectVersion(versionId, { version: '2.0.0' })).rejects.toMatchObject({ data: { reason: 'VERSION_NOT_PUBLISHED' } })
     await expect(cloneProjectVersion(versionId, { version: '2.0.0', allowDraftSource: true, expectedSourceRevision: 99 })).rejects.toMatchObject({ data: { reason: 'VERSION_WRITE_CONFLICT' } })
@@ -166,6 +168,9 @@ describe('project documentation transactions', () => {
     const parsed = parseDatabaseImportPayload({ version: backup.version, data: backup.data, mode: 'overwrite' })
     expect(readDocumentationState(parsed.data.projectVersions[0].documentationStateJson).documents).toHaveLength(40)
     const old = { ...structuredClone(backup), version: '2.15.0' }
+    for (const rows of [old.data.noteContents, old.data.projectHomes, old.data.systemHomepages, old.data.articles]) for (const row of rows) {
+      row.content = documentText(parseStoredDocument(row.content)); delete (row as { documentVersion?: number }).documentVersion
+    }
     for (const rows of [old.data.projects, old.data.projectVersions, old.data.noteInfos, old.data.articles]) for (const row of rows) { delete (row as { publicId?: string }).publicId; delete (row as { legacyUrlId?: string | null }).legacyUrlId }
     for (const row of old.data.projectMenus) delete (row as { icon?: string | null }).icon
     for (const row of old.data.projectVersions) delete (row as { documentationStateJson?: string | null }).documentationStateJson

@@ -32,8 +32,8 @@
 
 SlothVault 将日常写作与长期维护的项目资料放在同一站点：文章按篇发布，项目文档按版本组织。你可以先完成内容发布，再按需添加公开可核验的版本存证，而不必让读者安装或连接钱包。
 
-- **写作与文档各得其所**：独立 Markdown 文章用于记录与分享；项目、版本、分类与笔记承载成体系的资料。
-- **草稿可以迭代，发布版本保持冻结**：校验文档树后生成发布快照与 Manifest v3，后续更新在新版本中继续。
+- **写作与文档各得其所**：支持 Markdown 导入和图表的独立文章用于记录与分享；项目、版本、分类与笔记承载成体系的资料。
+- **草稿可以迭代，发布版本保持冻结**：校验文档树后生成发布快照与 Manifest v4（旧 v3 仍可核验），后续更新在新版本中继续。
 - **数据与部署由自己掌握**：选择 SQLite、MySQL 或 PostgreSQL，使用网页安装器、自托管附件和完整备份。
 - **管理不止于内容**：会员访问、积分账本、委托交付与管理员 MCP；按需安装卡密、Solana 购分等插件。
 
@@ -124,9 +124,9 @@ sudo ./integrations/deployment/menu.py
 
 | 能力 | 当前实现 |
 | --- | --- |
-| **文章发布** | 独立 Markdown 文章、摘要、封面、归档、正文图片与受控下载附件。 |
+| **文章发布** | 支持 Markdown 导入和图表的独立文章、摘要、封面、归档、正文图片与受控下载附件。 |
 | **项目文档** | 项目 → 版本 → 分类 → 笔记；正文历史、主版本、标签、项目首页与菜单。 |
-| **版本发布** | 发布前文档树校验、不可变快照、紧凑 Manifest v3、完整性校验与受权限控制的 Manifest 下载。 |
+| **版本发布** | 发布前文档树校验、不可变快照、紧凑 Manifest v4、完整性校验与受权限控制的 Manifest 下载。 |
 | **公开阅读** | 中文与英文界面、明亮与暗黑主题、单色编辑与标准界面风格、标准与液态玻璃卡片；移动端抽屉导航。公开内容无需连接钱包。 |
 | **账户与权益** | 密码登录、可选 Solana 钱包签名登录、多钱包绑定、资料与安全设置、并列会员类型、内容访问权限。 |
 | **积分与购分** | 宿主管理积分余额、不可变流水与管理员调整；卡密插件提供批量发行和一次性兑换，Solana 支付插件默认使用 USDT 购分。 |
@@ -162,14 +162,14 @@ sudo ./integrations/deployment/menu.py
 
 ### 可选存证，而非阅读前提
 
-内容发布与链上存证相互独立。管理员可为已发布项目版本发送一笔 Solana Memo 交易，绑定 Manifest v3 的 `releaseHash` 与正文树聚合 `contentHash`；正文不写入链上。同一发布版本在每个网络最多保留一条最终凭证。
+内容发布与链上存证相互独立。管理员可为已发布项目版本发送一笔 Solana Memo 交易，绑定发布时 Manifest 的 `releaseHash` 与正文树聚合 `contentHash`；正文不写入链上。同一发布版本在每个网络最多保留一条最终凭证。
 
 - 存证支持 **Mainnet** 与 **Devnet**，Devnet 当前仅允许 Phantom；这里的网络选择仅适用于存证，购分支付固定使用 Mainnet。
 - 版本菜单提供凭证查看与 Manifest 下载；公开版本凭证路由为 `/evidence/<transactionSignature>`。
 - 委托记录保留独立的提交与存证流程，不与项目版本凭证混用。
 - 存证不代表 NFT、版权归属或可转移资产，也不免除正常链上手续费。
 
-完整的哈希规则、校验边界与可见性约束见 [Manifest v3 规范](./docs/RELEASE_MANIFEST_V3.md)；委托流程见[委托工作区说明](./plugins/commissions/README.md)。
+完整的哈希规则、校验边界与可见性约束见[文档对象与 Manifest v4](./docs/DOCUMENT_MODULES.md) 和 [历史 Manifest v3 规范](./docs/RELEASE_MANIFEST_V3.md)；委托流程见[委托工作区说明](./plugins/commissions/README.md)。
 
 ## 管理员 MCP 与项目文档维护
 
@@ -270,7 +270,7 @@ docs/                        安装、权限、备份、存证与发布指南
 | 配置 Solana 主网 USDT / SOL 购分 | [Solana 支付插件](./plugins/sol-payments/README.md) |
 | 管理委托、合同与交付 | [委托工作区](./plugins/commissions/README.md) |
 | 备份、恢复或处理恢复中断 | [完整备份与恢复](./docs/BACKUP_AND_RESTORE.md) |
-| 理解发布快照与存证哈希 | [Manifest v3](./docs/RELEASE_MANIFEST_V3.md) |
+| 扩展正文、理解发布快照与存证哈希 | [文档对象与效果绑定](./docs/DOCUMENT_MODULES.md) · [历史 Manifest v3](./docs/RELEASE_MANIFEST_V3.md) |
 | 连接管理员 MCP、查看工具清单 | [接入说明](./docs/MCP_ADMIN.md) · [Registry](./docs/MCP_REGISTRY.md) |
 | 通过智能体维护项目文档 | [Skill 工作流](./integrations/skill/slothvault-mcp/references/project-documentation.md) · [原生 MCP 工作流](./docs/SLOTHTOOL_MCP_WORKFLOW_GUIDE.md) |
 | 理解运行统计与诊断边界 | [运行观测](./docs/telemetry.md) |

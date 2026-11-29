@@ -1,3 +1,5 @@
+import { emptyDocument, frozenMarkdownSource, legacyDocument, parseStoredDocument, serializeDocument } from '@/modules/document/core'
+import { fromMarkdown } from '@/modules/document/interop/markdown'
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -17,7 +19,7 @@ vi.mock('@/server/database/client', () => ({ getDatabaseClient: () => mocks.clie
 vi.mock('@/server/services/public-article-cache', () => ({ invalidatePublicArticleCache: vi.fn() }))
 vi.mock('@/server/services/public-project-cache', () => ({ invalidatePublicProjectCache: vi.fn() }))
 import { createAdminArticle, getAdminArticle, listAdminArticles, publishAdminArticle, withdrawAdminArticle } from './admin-articles'
-import { cloneProjectVersion, getProjectVersionIntegrity, publishProjectVersion, setProjectVersionVisibility } from './project-version-release'
+import { buildReleaseManifest, cloneProjectVersion, getProjectVersionIntegrity, loadReleaseTree, publishProjectVersion, setProjectVersionVisibility } from './project-version-release'
 import { updateAdminCategory } from './admin-catalog/categories'
 import { listAdminProjectVersionsByProject, updateAdminProjectVersion } from './admin-catalog/project-versions'
 import { updateAdminProjectMetadataFromMcp } from './admin-catalog/projects'
@@ -66,7 +68,7 @@ for (const provider of providers) describe(`${provider} publication lifecycle`, 
     const version = await client.projectVersion.create({ data: { projectId: project.id, version: '1.0.0', status: 0, weight: 100 } })
     const category = await client.category.create({ data: { projectVersionId: version.id, categoryName: 'Intro', weight: 0, status: 1 } })
     const note = await client.noteInfo.create({ data: { categoryId: category.id, noteTitle: 'Guide', weight: 0, status: 1 } })
-    const body = await client.noteContent.create({ data: { noteInfoId: note.id, content: '# Exact body\r\n![image](/file.png)\n', status: 1, isPrimary: true } })
+    const body = await client.noteContent.create({ data: { noteInfoId: note.id, content: serializeDocument(fromMarkdown('# Exact body\r\n![image](/file.png)\n')), status: 1, isPrimary: true } })
     return { project, version, category, note, body }
   }
   async function draft(projectId: number, name = '1.0.1') {
@@ -159,12 +161,12 @@ for (const provider of providers) describe(`${provider} publication lifecycle`, 
     expect((await listAdminNoteTags(s.note.id)).tags).toHaveLength(3)
   })
   it('publishes and withdraws articles through the same validated lifecycle', async () => {
-    const article = await createAdminArticle({ title: 'Test article', content: '' })
+    const article = await createAdminArticle({ title: 'Test article', content: emptyDocument() })
     const id = Number(article.id)
     try {
       await expect(publishAdminArticle(id)).rejects.toThrow('Title and content')
       expect((await client.article.findUniqueOrThrow({ where: { id } })).publishedAt).toBeNull()
-      await client.article.update({ where: { id }, data: { content: '# Complete body' } })
+      await client.article.update({ where: { id }, data: { content: serializeDocument(fromMarkdown('# Complete body')) } })
       const released = await publishAdminArticle(id)
       expect(released.status).toBe(1)
       expect(await withdrawAdminArticle(id)).toMatchObject({ status: 0, publishedAt: released.publishedAt })
@@ -173,11 +175,11 @@ for (const provider of providers) describe(`${provider} publication lifecycle`, 
   })
 
   it('reads body-free lists and full details against the real database', async () => {
-    const article = await createAdminArticle({ title: 'List/detail regression', content: 'Only in detail' })
+    const article = await createAdminArticle({ title: 'List/detail regression', content: fromMarkdown('Only in detail') })
     const listed = await listAdminArticles({ page: 1, pageSize: 10, skip: 0, keyword: 'List/detail regression', status: 0 })
     expect(listed.list.find(item => item.id === article.id)).toMatchObject({ title: article.title, summary: null })
     expect(listed.list.every(item => !('content' in item))).toBe(true)
-    expect(await getAdminArticle(Number(article.id))).toMatchObject({ content: 'Only in detail' })
+    expect(await getAdminArticle(Number(article.id))).toMatchObject({ content: fromMarkdown('Only in detail') })
   })
   it('publishes once, edits metadata without changing the digest, and atomically rejects mixed body changes', async () => {
     const s = await seed()
@@ -192,7 +194,7 @@ for (const provider of providers) describe(`${provider} publication lifecycle`, 
     await updateAdminNote(s.note.id, { weight: 9 })
     await updateNoteContent(s.body.id, { versionNote: 'Renamed body', content: s.body.content, status: 1 })
     expect(await getProjectVersionIntegrity(s.version.id)).toMatchObject({ valid: true, computedHash: first.releaseHash })
-    await expect(updateNoteContent(s.body.id, { versionNote: 'Must roll back', content: 'changed' })).rejects.toMatchObject({ data: { reason: 'VERSION_FROZEN' } })
+    await expect(updateNoteContent(s.body.id, { versionNote: 'Must roll back', content: serializeDocument(fromMarkdown('changed')) })).rejects.toMatchObject({ data: { reason: 'VERSION_FROZEN' } })
     await expect(updateAdminCategory(s.category.id, { categoryName: 'Must roll back', status: 0 })).rejects.toMatchObject({ data: { reason: 'VERSION_FROZEN' } })
     await expect(updateAdminNote(s.note.id, { noteTitle: 'Must roll back', status: 0 })).rejects.toMatchObject({ data: { reason: 'VERSION_FROZEN' } })
     expect(await client.noteContent.findUniqueOrThrow({ where: { id: s.body.id } })).toMatchObject({ versionNote: 'Renamed body', content: s.body.content })
@@ -210,6 +212,30 @@ for (const provider of providers) describe(`${provider} publication lifecycle`, 
     expect((await getProjectVersionIntegrity(target.id)).manifest?.contentHash).toBe((await getProjectVersionIntegrity(s.version.id)).manifest?.contentHash)
     expect(second.releaseId).not.toBe(released.releaseId)
     await expect(cloneProjectVersion(s.version.id, { targetVersionId: target.id })).rejects.toMatchObject({ data: { reason: 'VERSION_FROZEN' } })
+  })
+  it('unseals v3 primary and historical Markdown only in the clone, remaps links and publishes v4', async () => {
+    const s = await seed()
+    const path = `/project/${s.project.publicId}/v/${s.version.publicId}/docs/${s.note.publicId}`
+    const markdown = `# Sealed\r\n\r\n[Self](${path}?read=1#section) and \`${path}\`  \r\n`
+    const content = serializeDocument(legacyDocument(markdown)), history = '# History\r\n'
+    await client.noteContent.update({ where: { id: s.body.id }, data: { content } })
+    await client.noteContent.create({ data: { noteInfoId: s.note.id, content: serializeDocument(legacyDocument(history)), isPrimary: false, status: 0 } })
+    const built = buildReleaseManifest((await loadReleaseTree(client, s.version.id))!, undefined, 3)
+    const manifest = Buffer.from(built.bytes!).toString('utf8')
+    await client.projectVersion.update({ where: { id: s.version.id }, data: { status: 1, publishedAt: new Date(), releaseId: randomUUID(), manifestVersion: 3, releaseManifestJson: manifest, releaseHash: built.hash } })
+    expect(await getProjectVersionIntegrity(s.version.id)).toMatchObject({ valid: true, manifestVersion: 3, storedHash: built.hash })
+    const draft = await cloneProjectVersion(s.version.id, { version: 'next' })
+    const copy = await client.projectVersion.findUniqueOrThrow({ where: { id: Number(draft.id) }, include: { categories: { include: { noteInfos: { include: { contents: true } } } } } })
+    const note = copy.categories[0].noteInfos[0], primary = note.contents.find(row => row.isPrimary)!
+    expect(frozenMarkdownSource(parseStoredDocument(primary.content))).toBeNull()
+    const newLink = `/project/${s.project.publicId}/v/${copy.publicId}/docs/${note.publicId}?read=1#section`
+    expect(primary.content).toBe(serializeDocument(fromMarkdown(markdown.replace(path + '?read=1#section', newLink))))
+    expect(note.contents.find(row => !row.isPrimary)).toMatchObject({ status: 0, content: serializeDocument(fromMarkdown(history)), documentVersion: 1 })
+    expect(await publishProjectVersion(copy.id)).toMatchObject({ manifestVersion: 4 })
+    expect(await getProjectVersionIntegrity(copy.id)).toMatchObject({ valid: true, manifestVersion: 4 })
+    expect(await client.noteContent.findUniqueOrThrow({ where: { id: s.body.id } })).toMatchObject({ content })
+    expect(await client.projectVersion.findUniqueOrThrow({ where: { id: s.version.id } })).toMatchObject({ releaseManifestJson: manifest, releaseHash: built.hash, manifestVersion: 3 })
+    expect((await getProjectVersions(s.project.id)).map(v => v.manifestVersion)).toEqual([4, 3])
   })
   it('rejects nonempty and cross-project targets and serializes concurrent clones without partial trees', async () => {
     const s = await seed()
@@ -241,9 +267,10 @@ for (const provider of providers) describe(`${provider} publication lifecycle`, 
     const query = { projectId: s.project.id, page: 1, pageSize: 10, skip: 0, orderByField: 'publishedAt' as const, order: 'desc' as const, includeProjectInfo: false }
     expect((await listAdminProjectVersionsByProject(query)).list.map(item => item.id)).toEqual([next.id, String(s.version.id), String(empty.id)])
     expect((await listAdminProjectVersionsByProject({ ...query, pageSize: 2, skip: 1 })).list.map(item => item.id)).toEqual([String(s.version.id), String(empty.id)])
-    expect((await getProjectVersions(s.project.id)).map(item => item.id)).toEqual([next.id, String(s.version.id)])
+    const { publicId } = await client.projectVersion.findUniqueOrThrow({ where: { id: Number(next.id) } })
+    expect((await getProjectVersions(s.project.id)).map(item => item.id)).toEqual([publicId, s.version.publicId])
     await setProjectVersionVisibility(Number(next.id), 0)
-    expect((await getProjectVersions(s.project.id)).map(item => item.id)).toEqual([String(s.version.id)])
+    expect((await getProjectVersions(s.project.id)).map(item => item.id)).toEqual([s.version.publicId])
     expect((await listAdminProjectVersionsByProject({ ...query, orderByField: 'weight' })).list[0].id).toBe(String(s.version.id))
   })
   it('detects direct body, hierarchy and snapshot tampering while preserving the publication name', async () => {

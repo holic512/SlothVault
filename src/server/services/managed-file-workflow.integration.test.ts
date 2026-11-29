@@ -1,3 +1,5 @@
+import { fromMarkdown } from '@/modules/document/interop/markdown'
+import { serializeDocument, parseStoredDocument } from '@/modules/document/core'
 import { randomUUID } from 'node:crypto'
 import { mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { readFile, symlink, unlink, writeFile } from 'node:fs/promises'
@@ -68,20 +70,20 @@ describe('managed file classification and upload-before-content writes', () => {
   })
 
   it('rejects unknown references without creating an article, then saves actual upload results', async () => {
-    await expect(createAdminArticle({ title: 'Article', content: '[source](/uploads/article-attachment/missing.zip)' })).rejects.toMatchObject({ data: { reason: 'MANAGED_FILE_UNAVAILABLE', filePaths: ['uploads/article-attachment/missing.zip'] } })
+    await expect(createAdminArticle({ title: 'Article', content: fromMarkdown('[source](/uploads/article-attachment/missing.zip)') })).rejects.toMatchObject({ data: { reason: 'MANAGED_FILE_UNAVAILABLE', filePaths: ['uploads/article-attachment/missing.zip'] } })
     expect(await fixture.client.article.count()).toBe(0)
     expect(await fixture.client.fileReference.count()).toBe(0)
     const file = await uploadAdminFileBuffer({ originalName: 'source.zip', businessType: 'ArticleAttachment', buffer: zip })
-    const article = await createAdminArticle({ title: 'Article', content: `[source](/${file.filePath})` })
+    const article = await createAdminArticle({ title: 'Article', content: fromMarkdown(`[source](/${file.filePath})`) })
     expect(await fixture.client.fileReference.count({ where: { sourceType: 'ARTICLE', sourceId: Number(article.id), fileId: Number(file.id) } })).toBe(1)
-    await expect(updateAdminArticle(Number(article.id), { content: '[bad](/uploads/missing.zip)' })).rejects.toMatchObject({ status: 409 })
-    expect((await fixture.client.article.findUniqueOrThrow({ where: { id: Number(article.id) } })).content).toBe(article.content)
+    await expect(updateAdminArticle(Number(article.id), { content: fromMarkdown('[bad](/uploads/missing.zip)') })).rejects.toMatchObject({ status: 409 })
+    expect((await fixture.client.article.findUniqueOrThrow({ where: { id: Number(article.id) } })).content).toBe(serializeDocument(article.content))
     expect(await fixture.client.fileReference.count()).toBe(1)
   })
 
   it('blocks inactive/missing physical files and accepts a path with another active metadata record', async () => {
     const file = await uploadAdminFileBuffer({ originalName: 'source.zip', businessType: 'NoteAttachment', buffer: zip })
-    const content = `[source](/${file.filePath})`
+    const content = serializeDocument(fromMarkdown(`[source](/${file.filePath})`))
     await fixture.client.fileManagement.update({ where: { id: Number(file.id) }, data: { status: 0 } })
     await expect(fixture.client.$transaction((tx) => assertManagedContentFiles(tx, content))).rejects.toMatchObject({ status: 409 })
     await fixture.client.fileManagement.create({ data: { originalName: 'copy.zip', fileName: file.fileName, filePath: file.filePath, fileSize: 22n, businessType: 'NoteAttachment', status: 1 } })
@@ -95,9 +97,9 @@ describe('managed file classification and upload-before-content writes', () => {
   })
 
   it('ignores external links and code examples and leaves unchanged legacy content editable as metadata', async () => {
-    await expect(createAdminArticle({ title: 'Examples', content: '[external](https://external.example/uploads/no.zip)\n\n```md\n![sample](/uploads/missing.png)\n```' })).resolves.toHaveProperty('id')
-    const legacy = await fixture.client.article.create({ data: { title: 'Legacy', content: '[missing](/uploads/missing.zip)', cover: '/uploads/article-cover/550e8400-e29b-41d4-a716-446655440000.png' } })
-    await expect(updateAdminArticle(legacy.id, { title: 'Renamed', content: legacy.content, cover: legacy.cover })).resolves.toMatchObject({ title: 'Renamed', content: legacy.content })
+    await expect(createAdminArticle({ title: 'Examples', content: fromMarkdown('[external](https://external.example/uploads/no.zip)\n\n```md\n![sample](/uploads/missing.png)\n```') })).resolves.toHaveProperty('id')
+    const legacy = await fixture.client.article.create({ data: { title: 'Legacy', content: serializeDocument(fromMarkdown('[missing](/uploads/missing.zip)')), cover: '/uploads/article-cover/550e8400-e29b-41d4-a716-446655440000.png' } })
+    await expect(updateAdminArticle(legacy.id, { title: 'Renamed', content: parseStoredDocument(legacy.content), cover: legacy.cover })).resolves.toMatchObject({ title: 'Renamed', content: parseStoredDocument(legacy.content) })
     await expect(updateAdminArticle(legacy.id, { cover: '/uploads/article-cover/550e8400-e29b-41d4-a716-446655440001.png' })).rejects.toMatchObject({ status: 409 })
   })
 
@@ -106,11 +108,11 @@ describe('managed file classification and upload-before-content writes', () => {
     const version = await fixture.client.projectVersion.create({ data: { projectId: project.id, version: '1', weight: 0, status: 0 } })
     const category = await fixture.client.category.create({ data: { projectVersionId: version.id, categoryName: 'Category', weight: 0, status: 1 } })
     const note = await fixture.client.noteInfo.create({ data: { categoryId: category.id, noteTitle: 'Note', weight: 0, status: 1 } })
-    const input = { noteInfoId: note.id, content: '[missing](/uploads/missing.zip)', versionNote: null, status: 1, isPrimary: true }
+    const input = { noteInfoId: note.id, content: serializeDocument(fromMarkdown('[missing](/uploads/missing.zip)')), versionNote: null, status: 1, isPrimary: true }
     await expect(createNoteContent(input)).rejects.toMatchObject({ status: 409 })
     expect(await fixture.client.noteContent.count()).toBe(0)
     const file = await uploadAdminFileBuffer({ originalName: 'source.zip', businessType: 'NoteAttachment', buffer: zip })
-    const body = await createNoteContent({ ...input, content: `[source](/${file.filePath})` })
+    const body = await createNoteContent({ ...input, content: serializeDocument(fromMarkdown(`[source](/${file.filePath})`)) })
     expect(body.isPrimary).toBe(true)
     await expect(updateNoteContent(body.id, { content: input.content })).rejects.toMatchObject({ status: 409 })
     expect((await fixture.client.noteContent.findUniqueOrThrow({ where: { id: body.id } })).content).toBe(body.content)
@@ -123,7 +125,7 @@ describe('managed file classification and upload-before-content writes', () => {
       files.push(await fixture.client.fileManagement.create({ data: { originalName: name, fileName: name, filePath: `uploads/legacy/${name}`, fileSize: 1n, businessType: type } }))
     }
     const content = '![legacy](/uploads/legacy/a.PNG)\r\n'
-    const article = await fixture.client.article.create({ data: { title: 'Legacy', content } })
+    const article = await fixture.client.article.create({ data: { title: 'Legacy', content, documentVersion: 0 } })
     expect(await upgradeFileClassifications(fixture.client)).toEqual({ updated: 2 })
     expect(await upgradeFileClassifications(fixture.client)).toEqual({ updated: 0 })
     const updated = await fixture.client.fileManagement.findMany({ orderBy: { id: 'asc' } })
@@ -133,16 +135,16 @@ describe('managed file classification and upload-before-content writes', () => {
   })
 
   it('applies the same validation to homepage writes and rolls failed updates back', async () => {
-    const missing = '[source](/uploads/markdown/missing.zip)'
+    const missing = fromMarkdown('[source](/uploads/markdown/missing.zip)')
     await expect(createSystemHomepage({ content: missing })).rejects.toMatchObject({ status: 409 })
     const project = await fixture.client.project.create({ data: { projectName: 'Homepage', weight: 0, status: 1 } })
     await expect(createProjectHome(project.id, { content: missing })).rejects.toMatchObject({ status: 409 })
     expect(await fixture.client.projectHome.count()).toBe(0)
     const file = await uploadAdminFileBuffer({ originalName: 'source.zip', businessType: 'Markdown', buffer: zip })
-    const body = `[source](/${file.filePath})`
+    const body = fromMarkdown(`[source](/${file.filePath})`)
     const home = await createSystemHomepage({ content: body })
     await expect(updateSystemHomepage(Number(home.id), { content: missing })).rejects.toMatchObject({ status: 409 })
-    expect((await fixture.client.systemHomepage.findUniqueOrThrow({ where: { id: Number(home.id) } })).content).toBe(body)
+    expect((await fixture.client.systemHomepage.findUniqueOrThrow({ where: { id: Number(home.id) } })).content).toBe(serializeDocument(body))
     expect(await fixture.client.fileReference.count({ where: { sourceType: 'SYSTEM_HOMEPAGE' } })).toBe(1)
   })
 

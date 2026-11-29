@@ -1,5 +1,10 @@
 # Skill changes
 
+## 1.2.7
+
+- Require MCP 6 Document v1 objects for all body writes; document conversion, validation, native chart blocks and v3/v4 publication integrity.
+- Check native document bundles and article JSON offline without counting chart options as prose.
+
 ## 1.2.6
 
 - Discover and validate Markdown charts, counters, motion and layout extensions through MCP 5.2; ship generated presets, schemas and limits.
