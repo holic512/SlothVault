@@ -1,11 +1,11 @@
 /**
  * @file release-evidence-chain.ts
  * @project SlothVault
- * @module Release Evidence Chain Runtime
- * @description Executes Solana evidence operations, extracts finalized transaction facts, and probes individual RPC endpoints with an HTTP deadline.
- * @logic Fail over only on connection failures during evidence operations; probe one endpoint without retries, bound the entire response, and normalize errors without response bodies.
- * @dependencies @solana/web3.js, release evidence network configuration
- * @index_tags evidence,solana,rpc,failover,finalization,verification
+ * @module 发布存证 RPC
+ * @description 执行 Solana 存证查询、广播与网络健康探测。
+ * @logic 连接故障时使用备用 RPC；单端点探测独立限时，将归一化后的结果写入网络健康快照。
+ * @dependencies @solana/web3.js, system-config
+ * @index_tags evidence,solana,rpc,failover,finalization,network-health
  * @author holic512
  */
 import 'server-only'
@@ -15,6 +15,8 @@ import { Connection, Message, SendTransactionError, SolanaJSONRPCError, Transact
 import { HttpError } from '@/server/http/errors'
 import {
   getSolanaNetworkProfile,
+  saveNetworkHealth,
+  type NetworkHealthSnapshot,
   type SolanaNetwork,
 } from '@/server/services/system-config'
 import type { RpcProbeResult } from '@/types/admin-rpc'
@@ -149,4 +151,29 @@ export async function testEvidenceEndpoint(url: string, signal?: AbortSignal): P
     clearTimeout(timer)
     signal?.removeEventListener('abort', cancel)
   }
+}
+
+export async function testReleaseEvidenceNetworks(network?: SolanaNetwork) {
+  const networks: SolanaNetwork[] = network ? [network] : ['mainnet', 'devnet']
+  const results = []
+  for (const item of networks) {
+    const profile = await getSolanaNetworkProfile(item)
+    const [primary, fallback] = await Promise.all([
+      testEvidenceEndpoint(profile.primaryUrl),
+      testEvidenceEndpoint(profile.fallbackUrl),
+    ])
+    const snapshot: NetworkHealthSnapshot = {
+      testedAt: new Date().toISOString(),
+      primary: { ok: primary.ok, latencyMs: primary.latencyMs, error: primary.error },
+      fallback: {
+        configured: fallback.configured,
+        ok: fallback.ok,
+        latencyMs: fallback.latencyMs,
+        error: fallback.error,
+      },
+    }
+    await saveNetworkHealth(item, snapshot)
+    results.push({ network: item, enabled: profile.enabled, health: snapshot })
+  }
+  return { networks: results }
 }

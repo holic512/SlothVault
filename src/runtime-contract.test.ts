@@ -184,7 +184,7 @@ describe('Next runtime contract', () => {
 
   it('persists signed release evidence before broadcast and removes the cNFT runtime', () => {
     const evidenceService = readFileSync(
-      join(root, 'src', 'server', 'services', 'release-evidence.ts'),
+      join(root, 'src', 'server', 'services', 'release-evidence', 'submit.ts'),
       'utf8',
     )
     const chainService = readFileSync(
@@ -197,8 +197,10 @@ describe('Next runtime contract', () => {
     )
 
     expect(chainService).toContain('finalizedEvidenceTransaction')
-    expect(evidenceService.indexOf('transactionSignature: signature'))
-      .toBeLessThan(evidenceService.indexOf('connection.sendRawTransaction(raw'))
+    const signatureWrite = evidenceService.indexOf('transactionSignature: signature')
+    const broadcast = evidenceService.indexOf('connection.sendRawTransaction(raw')
+    expect(signatureWrite).toBeGreaterThanOrEqual(0)
+    expect(signatureWrite).toBeLessThan(broadcast)
     expect(schema).toMatch(/model ReleaseCredential \{/)
     expect(schema).toMatch(/@@unique\(\[subjectType, subjectId, network\]/)
     expect(schema).toMatch(/noteContentId\s+Int\?/)
@@ -251,7 +253,7 @@ describe('Next runtime contract', () => {
 
     expect(handler).toContain("method === 'GET' || method === 'HEAD'")
     expect(handler).toContain('acquireMaintenanceLock(mode)')
-    expect(filesExport).toContain("withMaintenanceLock('shared',copySnapshot)")
+    expect(filesExport).toMatch(/withMaintenanceLock\(\s*'shared'\s*,\s*copySnapshot\s*\)/)
     expect(databaseBackup).toContain('databaseSnapshotIsolationLevel()')
     expect(databaseBackup).toContain("orderBy: { id: 'asc' }, take: 100")
   })

@@ -3,14 +3,14 @@
 /**
  * @file note-content-editor.tsx
  * @project SlothVault
- * @module Unified Note Workspace
- * @description Owns project-version lifecycle actions and the linear project-to-Markdown administration flow in one responsive workspace.
- * @logic Resolve deep links and recent releases, clone into new or empty drafts, guard unsaved content, pause saves during image/attachment uploads, open saved version previews, and allow published display metadata edits while keeping tags, bodies and document membership frozen.
- * @dependencies Ant Design, React Query, React MD Editor wrapper, Next navigation, next-intl, api-client
- * @index_tags admin,notes,workspace,project-versions,categories,content-versions,autosave,responsive
+ * @module 笔记工作台
+ * @description 协调项目、版本、分类、笔记和正文修订的选择及编辑。
+ * @logic 保留深链接和未保存保护；项目版本操作、正文保存与文件上传分别由对应模块负责。
+ * @dependencies React Query, Ant Design, Next navigation, note-workspace
+ * @index_tags admin,notes,workspace,project-versions,categories,revisions
  * @author holic512
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -32,7 +32,6 @@ import {
 } from 'antd'
 import {
   BookOpenText,
-  Braces,
   ChevronRight,
   CloudUpload,
   Clipboard,
@@ -51,7 +50,6 @@ import {
   Plus,
   RefreshCw,
   Rocket,
-  Save,
   ShieldCheck,
   Star,
   Trash2,
@@ -59,70 +57,17 @@ import {
 import { useLocale, useTranslations } from 'next-intl'
 import { useRouter, useSearchParams } from 'next/navigation'
 
-import { DocumentWorkspace } from '@/modules/document/editor/workspace'
-import { emptyDocument, type DocumentV1 } from '@/modules/document/core'
+import { emptyDocument } from '@/modules/document/core'
 import { formatAdminDate, formatAdminError } from '@/lib/admin-localization'
 import { noteTagsSchema } from '@/lib/note-tags'
-import { apiFetch, ApiClientError } from '@/lib/api-client'
+import { apiFetch } from '@/lib/api-client'
 import { renderContentTag } from '@/components/tags/content-tag-render'
 import { getContentTagColor } from '@/theme/tag-colors'
+import { changedFields, filterNoteLibrary, loadProjectVersions, type Category, type NoteContent, type NoteInfo, type ProjectVersion } from './note-workspace/model'
+import { RevisionEditor } from './note-workspace/revision-editor'
+import { getProjectVersionActions, useVersionActions } from './note-workspace/use-version-actions'
 
 type Project = { id: string; projectName: string }
-type ProjectVersion = {
-  id: string
-  projectId: string
-  version: string
-  description: string | null
-  weight: number
-  status: number
-  releaseId: string | null
-  releaseHash: string | null
-  isEmpty?: boolean
-  publishedAt: string | null
-  isDeleted: boolean
-}
-type Category = {
-  id: string
-  projectVersionId: string
-  categoryName: string
-  weight: number
-  status: number
-  isDeleted: boolean
-}
-type NoteInfo = {
-  id: string
-  categoryId: string
-  noteTitle: string
-  tags: string[]
-  weight: number
-  status: number
-  isDeleted: boolean
-  contentCount?: number
-  category?: {
-    id: string
-    categoryName: string
-    projectVersionId: string
-    projectVersion?: {
-      id: string
-      version: string
-      projectId: string
-      publishedAt: string | null
-      project?: { id: string; projectName: string } | null
-    } | null
-  } | null
-}
-type NoteContent = {
-  id: string
-  noteInfoId: string
-  content: DocumentV1
-  versionNote: string | null
-  isPrimary: boolean
-  status: number
-  createdAt: string
-  updatedAt: string
-  isDeleted: boolean
-}
-type UploadedFile = { url: string }
 type EntityDialog = {
   kind: 'category' | 'note'
   tags?: string[]
@@ -139,51 +84,6 @@ type RevisionDialog = {
   status: number
 }
 type MobilePane = 'tree' | 'versions' | 'content'
-type VersionDialog = {
-  mode: 'create' | 'edit' | 'clone'
-  sourceId?: string
-  targetVersionId?: string
-  version: string
-  description: string
-  weight: number
-}
-type VersionAction = 'create' | 'edit' | 'publish' | 'delete' | 'clone' | 'hide' | 'show' | 'copyHash' | 'manifest' | 'integrity'
-const releaseIssueKeys = {
-  PROJECT_INACTIVE: 'projectInactive',
-  NO_ENABLED_CATEGORY: 'noEnabledCategory',
-  CATEGORY_NO_ENABLED_NOTE: 'categoryNoEnabledNote',
-  NOTE_PRIMARY_COUNT: 'notePrimaryCount',
-  NOTE_PRIMARY_DISABLED: 'notePrimaryDisabled',
-  NOTE_PRIMARY_EMPTY: 'notePrimaryEmpty',
-  RELEASE_METADATA_INCOMPLETE: 'metadataIncomplete',
-  MANIFEST_VERSION_UNSUPPORTED: 'manifestUnsupported',
-  RELEASE_HASH_MISMATCH: 'hashMismatch',
-} as const
-
-export function getProjectVersionActions(projectId: string, version?: Pick<ProjectVersion, 'publishedAt' | 'status'>): VersionAction[] {
-  if (!projectId) return []
-  if (!version) return ['create']
-  return version.publishedAt
-    ? ['create', 'edit', 'clone', version.status === 1 ? 'hide' : 'show', 'copyHash', 'manifest', 'integrity']
-    : ['create', 'edit', 'publish', 'delete']
-}
-
-function changedFields(values: Record<string, unknown>, current?: object) {
-  if (!current) return values
-  const before = current as Record<string, unknown>
-  return Object.fromEntries(Object.entries(values).filter(([key, value]) => key === 'tags' ? JSON.stringify(value) !== JSON.stringify(before[key] ?? []) : value !== before[key]))
-}
-
-export async function loadProjectVersions(projectId: string) {
-  const list: ProjectVersion[] = []
-  for (let page = 1; ; page += 1) {
-    const data = await apiFetch<{ list: ProjectVersion[]; total: number }>(
-      `/api/admin/mm/projectVersion/byProject/${projectId}?page=${page}&pageSize=100&orderBy=publishedAt&order=desc`,
-    )
-    list.push(...data.list)
-    if (!data.list.length || list.length >= data.total) return { list }
-  }
-}
 
 function pageUrl(projectId: string, versionId: string, categoryId = '') {
   const params = new URLSearchParams()
@@ -215,7 +115,6 @@ export function NoteContentEditor({ noteId }: { noteId?: string }) {
   const [mobilePane, setMobilePane] = useState<MobilePane>(noteId ? 'content' : 'tree')
   const [entityDialog, setEntityDialog] = useState<EntityDialog | null>(null)
   const [revisionDialog, setRevisionDialog] = useState<RevisionDialog | null>(null)
-  const [versionDialog, setVersionDialog] = useState<VersionDialog | null>(null)
   const [busy, setBusy] = useState(false)
 
   const projectsQuery = useQuery({
@@ -461,6 +360,7 @@ export function NoteContentEditor({ noteId }: { noteId?: string }) {
   }
 
   const selectVersionContext = (nextVersionId: string) => {
+    setDirty(false)
     setVersionId(nextVersionId)
     setSelectedCategoryId('')
     setSelectedNoteId('')
@@ -469,145 +369,16 @@ export function NoteContentEditor({ noteId }: { noteId?: string }) {
     router.push(pageUrl(currentProjectId, nextVersionId))
   }
 
-  const openVersionDialog = (mode: VersionDialog['mode'], source?: ProjectVersion) => {
-    setVersionDialog({
-      mode,
-      sourceId: source?.id,
-      version: mode === 'clone' ? `${source?.version || ''}-next` : mode === 'edit' ? source?.version || '' : '',
-      description: mode === 'create' ? '' : source?.description || '',
-      weight: mode === 'create' ? 0 : source?.weight || 0,
-    })
-  }
-
-  const saveProjectVersion = async () => {
-    if (!versionDialog || !currentProjectId || (!versionDialog.targetVersionId && !versionDialog.version.trim())) return
-    if (versionDialog.mode !== 'edit' && !(await confirmDiscard())) return
-    setBusy(true)
-    try {
-      const { mode, sourceId } = versionDialog
-      const data = mode === 'clone' && versionDialog.targetVersionId ? { targetVersionId: versionDialog.targetVersionId } : changedFields({
-        ...(mode === 'create' ? { projectId: currentProjectId } : {}),
-        version: versionDialog.version.trim(), description: versionDialog.description.trim() || null,
-        weight: versionDialog.weight,
-      }, mode === 'edit' ? versionsQuery.data?.list.find(item => item.id === sourceId) : undefined)
-      if (!Object.keys(data).length) { setVersionDialog(null); return }
-      const saved = await apiFetch<ProjectVersion>(
-        mode === 'create' ? '/api/admin/mm/projectVersion'
-          : mode === 'clone' ? `/api/admin/mm/projectVersion/${sourceId}/clone`
-            : `/api/admin/mm/projectVersion/${sourceId}`,
-        {
-          method: mode === 'edit' ? 'PUT' : 'POST',
-          body: JSON.stringify(data),
-        },
-      )
-      setVersionDialog(null)
-      if (mode !== 'edit') {
-        setDirty(false)
-        selectVersionContext(saved.id)
-      }
-      await refreshWorkspace()
-      message.success(mode === 'create' ? t('versionCreated') : mode === 'clone' ? vt('messages.cloned') : vt('messages.saved'))
-    } catch (error) {
-      message.error(formatAdminError(error, errorT))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const renderReleaseIssues = (issues: Array<{ code: string }>) => (
-    <ul>{issues.map((issue, index) => (
-      <li key={`${issue.code}:${index}`}>{vt(`validation.${releaseIssueKeys[issue.code as keyof typeof releaseIssueKeys] || 'unknown'}`)}</li>
-    ))}</ul>
-  )
-
-  const showReleaseIssues = (error: unknown) => {
-    const issues = error instanceof ApiClientError && error.data && typeof error.data === 'object' && 'issues' in error.data
-      ? (error.data as { issues?: Array<{ code: string }> }).issues || []
-      : []
-    if (!issues.length) {
-      message.error(formatAdminError(error, errorT))
-      return
-    }
-    modal.error({
-      title: vt('messages.publishValidationFailed'),
-      content: renderReleaseIssues(issues),
-    })
-  }
-
-  const runVersionAction = (action: VersionAction) => {
-    if (action === 'create') {
-      openVersionDialog('create')
-      return
-    }
-    const version = selectedVersion
-    if (!version) return
-    if (action === 'edit' || action === 'clone') {
-      openVersionDialog(action, version)
-      return
-    }
-    if (action === 'publish' || action === 'delete') {
-      if (dirty) {
-        message.warning(t('saveBeforeVersionAction'))
-        return
-      }
-      modal.confirm({
-        title: action === 'publish' ? t('publishConfirm', { version: version.version }) : vt('deleteConfirm', { version: version.version }),
-        content: action === 'publish' ? t('publishImmutable') : t('versionDeleteDescription'),
-        okText: action === 'publish' ? vt('actions.publish') : vt('actions.delete'),
-        okButtonProps: { danger: action === 'delete' },
-        onOk: async () => {
-          try {
-            await apiFetch(`/api/admin/mm/projectVersion/${version.id}${action === 'publish' ? '/publish' : ''}`, {
-              method: action === 'publish' ? 'POST' : 'DELETE',
-            })
-            if (action === 'delete') selectVersionContext('')
-            await refreshWorkspace()
-            message.success(action === 'publish' ? vt('messages.published') : t('deleted'))
-          } catch (error) {
-            if (action === 'publish') showReleaseIssues(error)
-            else message.error(formatAdminError(error, errorT))
-          }
-        },
-      })
-      return
-    }
-    void (async () => {
-      try {
-        if (action === 'hide' || action === 'show') {
-          await apiFetch(`/api/admin/mm/projectVersion/${version.id}`, {
-            method: 'PUT',
-            body: JSON.stringify({ status: action === 'show' ? 1 : 0 }),
-          })
-          await refreshWorkspace()
-          message.success(vt(action === 'show' ? 'messages.restored' : 'messages.hidden'))
-        } else if (action === 'copyHash') {
-          await navigator.clipboard.writeText(version.releaseHash || '')
-          message.success(vt('messages.hashCopied'))
-        } else if (action === 'manifest') {
-          const response = await fetch(`/api/admin/mm/projectVersion/${version.id}/manifest`, { credentials: 'same-origin' })
-          if (!response.ok) throw new Error(vt('messages.manifestFailed'))
-          const url = URL.createObjectURL(await response.blob())
-          const anchor = document.createElement('a')
-          anchor.href = url
-          anchor.download = `slothvault-${version.releaseId}.manifest.json`
-          anchor.click()
-          URL.revokeObjectURL(url)
-        } else if (action === 'integrity') {
-          const result = await apiFetch<{ valid: boolean; computedHash: string | null; issues: Array<{ code: string }> }>(
-            `/api/admin/mm/projectVersion/${version.id}/integrity`,
-          )
-          modal[result.valid ? 'success' : 'error']({
-            title: vt(result.valid ? 'messages.integrityVerified' : 'messages.integrityFailed'),
-            content: result.valid
-              ? <code className="release-hash-block">{result.computedHash}</code>
-              : renderReleaseIssues(result.issues),
-          })
-        }
-      } catch (error) {
-        message.error(action === 'copyHash' ? vt('messages.copyFailed') : formatAdminError(error, errorT))
-      }
-    })()
-  }
+  const { versionDialog, setVersionDialog, openVersionDialog, saveProjectVersion, runVersionAction } = useVersionActions({
+    currentProjectId,
+    selectedVersion,
+    versions: versionsQuery.data?.list,
+    dirty,
+    confirmDiscard,
+    selectVersionContext,
+    refreshWorkspace,
+    setBusy,
+  })
 
   const saveRevision = async () => {
     if (!revisionDialog || !selectedNoteId) return
@@ -669,19 +440,14 @@ export function NoteContentEditor({ noteId }: { noteId?: string }) {
     })
   }
 
-  const filteredCategories = useMemo(() => {
-    const normalized = keyword.trim().toLocaleLowerCase()
-    return (categoriesQuery.data?.list || []).filter((category) => {
-      if (!normalized) return true
-      const notes = notesQuery.data?.filter((note) => note.categoryId === category.id) || []
-      return category.categoryName.toLocaleLowerCase().includes(normalized)
-        || notes.some((note) => note.noteTitle.toLocaleLowerCase().includes(normalized))
-    })
-  }, [categoriesQuery.data?.list, keyword, notesQuery.data])
+  const visibleCategories = useMemo(
+    () => filterNoteLibrary(categoriesQuery.data?.list || [], notesQuery.data || [], keyword),
+    [categoriesQuery.data?.list, keyword, notesQuery.data],
+  )
 
-  const expandedCategoryKeys = filteredCategories
-    .filter((category) => keyword.trim() || !collapsedCategories[`${currentVersionId}:${category.id}`])
-    .map((category) => `category:${category.id}`)
+  const expandedCategoryKeys = visibleCategories
+    .filter(({ category }) => keyword.trim() || !collapsedCategories[`${currentVersionId}:${category.id}`])
+    .map(({ category }) => `category:${category.id}`)
 
   const renderTreeActions = (category: Category, note?: NoteInfo) => {
     const item = note || category
@@ -695,9 +461,7 @@ export function NoteContentEditor({ noteId }: { noteId?: string }) {
     )
   }
 
-  const treeData = filteredCategories.map((category) => {
-    const categoryNotes = (notesQuery.data || []).filter((note) => note.categoryId === category.id)
-      .filter((note) => !keyword.trim() || category.categoryName.toLocaleLowerCase().includes(keyword.trim().toLocaleLowerCase()) || note.noteTitle.toLocaleLowerCase().includes(keyword.trim().toLocaleLowerCase()))
+  const treeData = visibleCategories.map(({ category, notes: categoryNotes }) => {
     const expanded = expandedCategoryKeys.includes(`category:${category.id}`)
     return {
       key: `category:${category.id}`,
@@ -844,7 +608,7 @@ export function NoteContentEditor({ noteId }: { noteId?: string }) {
             <Input.Search allowClear value={keyword} placeholder={t('search')} onChange={(event) => setKeyword(event.target.value)} />
           </div>
           <div className="note-tree-scroll">
-            {filteredCategories.length ? (
+            {visibleCategories.length ? (
               <Tree
                 className="note-library-tree"
                 aria-label={t('structure')}
@@ -855,7 +619,7 @@ export function NoteContentEditor({ noteId }: { noteId?: string }) {
                 selectedKeys={selectedNoteId ? [`note:${selectedNoteId}`] : currentCategoryId ? [`category:${currentCategoryId}`] : []}
                 onExpand={(keys) => setCollapsedCategories((previous) => ({
                   ...previous,
-                  ...Object.fromEntries(filteredCategories.map((category) => [
+                  ...Object.fromEntries(visibleCategories.map(({ category }) => [
                     `${currentVersionId}:${category.id}`,
                     !keys.includes(`category:${category.id}`),
                   ])),
@@ -953,131 +717,4 @@ export function NoteContentEditor({ noteId }: { noteId?: string }) {
       </Modal>
     </div>
   )
-}
-
-function RevisionEditor({ item, readOnly, onDirtyChange, onSaved, projectId }: {
-  projectId?: string
-  item: NoteContent
-  readOnly: boolean
-  onDirtyChange: (dirty: boolean) => void
-  onSaved: (item: NoteContent) => void
-}) {
-  const contentT = useTranslations('AdminMM.notes.content')
-  const documentT = useTranslations('DocumentEditor')
-  const errorT = useTranslations('AdminMM.errors')
-  const locale = useLocale()
-  const { message } = App.useApp()
-  const [draft, setDraft] = useState(item.content)
-  const [savedDraft, setSavedDraft] = useState(item.content)
-  const [saving, setSaving] = useState(false)
-  const [uploading, setUploading] = useState(false)
-  const uploadingRef = useRef(false)
-  const handleUploadingChange = (active: boolean) => { uploadingRef.current = active; setUploading(active) }
-  const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null)
-  const draftRef = useRef(draft)
-  const savedDraftRef = useRef(savedDraft)
-  const savingRef = useRef(false)
-
-  useEffect(() => { savedDraftRef.current = savedDraft }, [savedDraft])
-  const save = useCallback(async (silent = false) => {
-    const contentToSave = draftRef.current
-    if (readOnly || uploadingRef.current || savingRef.current || contentToSave === savedDraftRef.current) {
-      if (!silent && contentToSave === savedDraftRef.current) message.info(contentT('messages.noChanges'))
-      return
-    }
-    savingRef.current = true
-    setSaving(true)
-    try {
-      const updated = await apiFetch<NoteContent>(`/api/admin/mm/noteContent/${item.id}`, {
-        method: 'PUT',
-        body: JSON.stringify({ content: contentToSave }),
-      })
-      savedDraftRef.current = contentToSave
-      setSavedDraft(contentToSave)
-      setLastSavedAt(new Date())
-      onSaved(updated)
-      onDirtyChange(draftRef.current !== contentToSave)
-      if (!silent) message.success(contentT('messages.saveSuccess'))
-    } catch (error) {
-      message.error(formatAdminError(error, errorT))
-    } finally {
-      savingRef.current = false
-      setSaving(false)
-    }
-  }, [contentT, errorT, item.id, message, onDirtyChange, onSaved, readOnly])
-
-  useEffect(() => {
-    if (readOnly || uploading || draft === savedDraft) return
-    const timer = window.setTimeout(() => void save(true), 3000)
-    return () => window.clearTimeout(timer)
-  }, [draft, readOnly, save, savedDraft, uploading])
-  useEffect(() => {
-    const handleKeydown = (event: KeyboardEvent) => {
-      if (!readOnly && (event.ctrlKey || event.metaKey) && event.key.toLocaleLowerCase() === 's') {
-        event.preventDefault()
-        void save(false)
-      }
-    }
-    window.addEventListener('keydown', handleKeydown)
-    return () => window.removeEventListener('keydown', handleKeydown)
-  }, [readOnly, save])
-  useEffect(() => {
-    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
-      if (draftRef.current === savedDraftRef.current) return
-      event.preventDefault()
-    }
-    window.addEventListener('beforeunload', handleBeforeUnload)
-    return () => window.removeEventListener('beforeunload', handleBeforeUnload)
-  }, [])
-
-  const uploadFiles = async (files: File[], businessType: 'NoteImage' | 'NoteAttachment') => {
-    const formData = new FormData()
-    files.forEach((file) => formData.append('file', file))
-    try {
-      const uploaded = await apiFetch<UploadedFile[]>(`/api/admin/mm/file?businessType=${businessType}`, { method: 'POST', body: formData })
-      return uploaded.map((file) => file.url)
-    } catch (error) {
-      message.error(formatAdminError(error, errorT))
-      return []
-    }
-  }
-
-  return <>
-    <DocumentWorkspace
-      projectId={projectId}
-      fillContainer
-      header={(
-        <div className="note-writing-header">
-          <div className="note-writing-version">
-            <Tag color={item.isPrimary ? 'purple' : 'blue'}>{item.isPrimary ? contentT('setPrimary') : item.versionNote || contentT('unnamedVersion')}</Tag>
-            {lastSavedAt ? <Typography.Text type="secondary">{contentT('saved')} {formatAdminDate(locale, lastSavedAt)}</Typography.Text> : null}
-          </div>
-          <span className="note-writing-divider" aria-hidden="true" />
-          <div className="document-editor-mode">
-            <span className="document-editor-mode-icon" aria-hidden="true"><Braces size={15} /></span>
-            <span>
-              <strong>{documentT('title')}</strong>
-              <small>{documentT('description')}</small>
-            </span>
-          </div>
-        </div>
-      )}
-      headerActions={(
-        <Space size={6} className="note-writing-actions">
-          <Typography.Text type="secondary">{contentT('saveHint')}</Typography.Text>
-          <Button type="primary" icon={<Save size={14} />} loading={saving} disabled={readOnly || uploading || draft === savedDraft} onClick={() => void save(false)}>{contentT('save')}</Button>
-        </Space>
-      )}
-      value={draft}
-      onChange={(value) => {
-        draftRef.current = value
-        setDraft(value)
-        onDirtyChange(value !== savedDraftRef.current)
-      }}
-      onUpload={(files) => uploadFiles(files, 'NoteImage')}
-      onUploadAttachment={(files) => uploadFiles(files, 'NoteAttachment')}
-      onUploadingChange={handleUploadingChange}
-      readOnly={readOnly || saving}
-    />
-  </>
 }

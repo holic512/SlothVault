@@ -6,7 +6,9 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { App } from 'antd'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { getProjectVersionActions, loadProjectVersions, NoteContentEditor } from './note-content-editor'
+import { NoteContentEditor } from './note-content-editor'
+import { loadProjectVersions } from './note-workspace/model'
+import { getProjectVersionActions } from './note-workspace/use-version-actions'
 import { getContentTagColor } from '@/theme/tag-colors'
 
 const scenario = vi.hoisted(() => ({

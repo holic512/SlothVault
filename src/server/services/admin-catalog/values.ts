@@ -100,14 +100,7 @@ export function safeOrderField<T extends string>(
   return value && allowed.includes(value as T) ? (value as T) : fallback
 }
 
-export function hasPrismaCode(error: unknown, code: string): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    (error as { code?: unknown }).code === code
-  )
-}
+export { hasPrismaCode } from '@/server/database/prisma-error'
 
 export function databaseTextContains(value: string): Prisma.StringFilter {
   return configuredDatabaseProvider() === 'postgresql'
