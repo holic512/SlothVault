@@ -8,49 +8,44 @@
  * @index_tags api,admin,project,detail,update,delete
  * @author holic512
  */
-import { z } from 'zod'
+import {z} from 'zod'
 
-import { requireAdminSession } from '@/server/auth/session'
-import { defineRoute } from '@/server/http/handler'
-import { readJson } from '@/server/http/request'
-import { apiOk } from '@/server/http/response'
-import {
-  deleteAdminProject,
-  getAdminProject,
-  parseDecimalId,
-  updateAdminProject,
-} from '@/server/services/admin-catalog'
+import {requireAdminSession} from '@/server/auth/session'
+import {defineRoute} from '@/server/http/handler'
+import {readJson} from '@/server/http/request'
+import {apiOk} from '@/server/http/response'
+import {deleteAdminProject, getAdminProject, parseDecimalId, updateAdminProject,} from '@/server/services/admin-catalog'
 
 const updateProjectSchema = z.object({
-  projectName: z.unknown().optional(),
-  avatar: z.unknown().optional(),
-  weight: z.unknown().optional(),
-  status: z.unknown().optional(),
-  readAccess: z.unknown().optional(),
-  downloadAccess: z.unknown().optional(),
+    projectName: z.unknown().optional(),
+    avatar: z.unknown().optional(),
+    weight: z.unknown().optional(),
+    status: z.unknown().optional(),
+    readAccess: z.unknown().optional(),
+    downloadAccess: z.unknown().optional(),
 })
 
 export const dynamic = 'force-dynamic'
 
 export const GET = defineRoute<{ id: string }>(async (request, context) => {
-  await requireAdminSession(request)
-  const { id: idRaw } = await context.params
-  const id = parseDecimalId(idRaw)
+    await requireAdminSession(request)
+    const {id: idRaw} = await context.params
+    const id = parseDecimalId(idRaw)
 
-  return apiOk(await getAdminProject(id))
+    return apiOk(await getAdminProject(id))
 })
 
 export const PUT = defineRoute<{ id: string }>(async (request, context) => {
-  await requireAdminSession(request)
-  const { id: idRaw } = await context.params
-  const id = parseDecimalId(idRaw)
-  const body = await readJson(request, updateProjectSchema)
-  return apiOk(await updateAdminProject(id, body))
+    await requireAdminSession(request)
+    const {id: idRaw} = await context.params
+    const id = parseDecimalId(idRaw)
+    const body = await readJson(request, updateProjectSchema)
+    return apiOk(await updateAdminProject(id, body))
 })
 
 export const DELETE = defineRoute<{ id: string }>(async (request, context) => {
-  await requireAdminSession(request)
-  const { id: idRaw } = await context.params
-  const id = parseDecimalId(idRaw)
-  return apiOk(await deleteAdminProject(id))
+    await requireAdminSession(request)
+    const {id: idRaw} = await context.params
+    const id = parseDecimalId(idRaw)
+    return apiOk(await deleteAdminProject(id))
 })

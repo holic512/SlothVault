@@ -8,8 +8,8 @@
  * @index_tags admin,settings,routing,branding
  * @author holic512
  */
-import { SettingsSection } from '@/components/admin/settings-manager'
+import {SettingsSection} from '@/components/admin/settings-manager'
 
 export default function BrandingSettingsPage() {
-  return <SettingsSection section="branding" />
+    return <SettingsSection section="branding"/>
 }

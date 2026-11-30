@@ -10,575 +10,575 @@
  */
 
 .root[data-presentation] {
-  width: 100%;
-  max-width: var(--sv-container-reading);
-  min-width: 0;
-  margin-inline: auto;
-  color: var(--sv-text);
-  font-family: var(--sv-font-body);
-  font-size: var(--sv-font-reading);
-  line-height: var(--sv-line-reading);
-  overflow-wrap: anywhere;
+    width: 100%;
+    max-width: var(--sv-container-reading);
+    min-width: 0;
+    margin-inline: auto;
+    color: var(--sv-text);
+    font-family: var(--sv-font-body);
+    font-size: var(--sv-font-reading);
+    line-height: var(--sv-line-reading);
+    overflow-wrap: anywhere;
 }
 
 .root[data-presentation] > :first-child {
-  margin-top: 0;
+    margin-top: 0;
 }
 
 .root[data-presentation] > :last-child {
-  margin-bottom: 0;
+    margin-bottom: 0;
 }
 
 .root[data-presentation] :is(h1, h2, h3, h4, h5, h6) {
-  color: var(--sv-text);
-  letter-spacing: -0.025em;
-  line-height: var(--sv-line-heading);
-  margin: var(--sv-reading-section-gap) 0 var(--sv-reading-heading-gap);
-  font-family: var(--sv-font-body);
-  font-weight: 600;
-  scroll-margin-top: calc(var(--sv-nav-height) + 3rem);
-  text-wrap: balance;
+    color: var(--sv-text);
+    letter-spacing: -0.025em;
+    line-height: var(--sv-line-heading);
+    margin: var(--sv-reading-section-gap) 0 var(--sv-reading-heading-gap);
+    font-family: var(--sv-font-body);
+    font-weight: 600;
+    scroll-margin-top: calc(var(--sv-nav-height) + 3rem);
+    text-wrap: balance;
 }
 
 .root[data-presentation] h1 {
-  font-size: var(--sv-font-reading-h1);
+    font-size: var(--sv-font-reading-h1);
 }
 
 .root[data-presentation] h2 {
-  font-size: var(--sv-font-reading-h2);
+    font-size: var(--sv-font-reading-h2);
 }
 
 .root[data-presentation] h3 {
-  font-size: var(--sv-font-reading-h3);
+    font-size: var(--sv-font-reading-h3);
 }
 
 .root[data-presentation] h4 {
-  font-size: var(--sv-font-reading-h4);
+    font-size: var(--sv-font-reading-h4);
 }
 
 .root[data-presentation] h5 {
-  font-size: var(--sv-font-reading-h5);
+    font-size: var(--sv-font-reading-h5);
 }
 
 .root[data-presentation] h6 {
-  font-size: var(--sv-font-reading-h6);
+    font-size: var(--sv-font-reading-h6);
 }
 
 .root[data-presentation] :is(h1, h2, h3, h4, h5, h6) > a {
-  color: inherit;
-  text-decoration: none;
+    color: inherit;
+    text-decoration: none;
 }
 
 .root[data-presentation] :is(h1, h2, h3, h4, h5, h6) > a:is(:hover, :focus-visible) {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.18em;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.18em;
 }
 
 .root[data-presentation="landing"] h1 {
-  font-size: var(--sv-font-landing-title);
+    font-size: var(--sv-font-landing-title);
 }
 
 .root[data-presentation="landing"] > h1 + p {
-  margin-bottom: var(--sv-reading-section-gap);
-  color: var(--sv-text-muted);
-  font-size: var(--sv-font-lead);
-  line-height: var(--sv-line-reading);
+    margin-bottom: var(--sv-reading-section-gap);
+    color: var(--sv-text-muted);
+    font-size: var(--sv-font-lead);
+    line-height: var(--sv-line-reading);
 }
 
 .root[data-presentation="landing"] > h2 {
-  padding-top: var(--sv-reading-paragraph-gap);
-  border-top: 1px solid var(--sv-border);
+    padding-top: var(--sv-reading-paragraph-gap);
+    border-top: 1px solid var(--sv-border);
 }
 
 .root[data-presentation] p {
-  margin: 0 0 var(--sv-reading-paragraph-gap);
+    margin: 0 0 var(--sv-reading-paragraph-gap);
 }
 
 .root[data-presentation] ul {
-  margin: 0 0 var(--sv-reading-paragraph-gap);
-  padding-inline-start: 1.5em;
+    margin: 0 0 var(--sv-reading-paragraph-gap);
+    padding-inline-start: 1.5em;
 }
 
 .root[data-presentation] ol {
-  margin: 0 0 var(--sv-reading-paragraph-gap);
-  padding-inline-start: 1.5em;
+    margin: 0 0 var(--sv-reading-paragraph-gap);
+    padding-inline-start: 1.5em;
 }
 
 .root[data-presentation] li + li {
-  margin-top: 0.375rem;
+    margin-top: 0.375rem;
 }
 
 .root[data-presentation] li > :is(ul, ol) {
-  margin-block: 0.5rem 0;
+    margin-block: 0.5rem 0;
 }
 
 .root[data-presentation] blockquote {
-  margin: 0 0 var(--sv-reading-paragraph-gap);
-  padding: var(--sv-reading-inset);
-  border-left: 3px solid var(--sv-primary);
-  border-radius: 0 12px 12px 0;
-  color: var(--sv-text-muted);
-  border-left-color: var(--sv-text);
-  background: var(--sv-bg-soft);
+    margin: 0 0 var(--sv-reading-paragraph-gap);
+    padding: var(--sv-reading-inset);
+    border-left: 3px solid var(--sv-primary);
+    border-radius: 0 12px 12px 0;
+    color: var(--sv-text-muted);
+    border-left-color: var(--sv-text);
+    background: var(--sv-bg-soft);
 }
 
 .root[data-presentation] pre {
-  max-width: 100%;
-  margin: 0 0 var(--sv-reading-paragraph-gap);
-  padding: var(--sv-reading-inset);
-  overflow: auto;
-  border: 1px solid var(--sv-border);
-  border-radius: 14px;
-  background: var(--sv-code-bg);
-  color: var(--sv-code-text);
+    max-width: 100%;
+    margin: 0 0 var(--sv-reading-paragraph-gap);
+    padding: var(--sv-reading-inset);
+    overflow: auto;
+    border: 1px solid var(--sv-border);
+    border-radius: 14px;
+    background: var(--sv-code-bg);
+    color: var(--sv-code-text);
 }
 
 .root[data-presentation] table {
-  margin: 0 0 var(--sv-reading-paragraph-gap);
-  display: block;
-  width: 100%;
-  overflow: auto;
-  border-spacing: 0;
-  border-collapse: collapse;
+    margin: 0 0 var(--sv-reading-paragraph-gap);
+    display: block;
+    width: 100%;
+    overflow: auto;
+    border-spacing: 0;
+    border-collapse: collapse;
 }
 
 .root[data-presentation] a {
-  color: var(--sv-link);
-  text-decoration: underline;
-  text-decoration-color: currentcolor;
-  text-underline-offset: 4px;
+    color: var(--sv-link);
+    text-decoration: underline;
+    text-decoration-color: currentcolor;
+    text-underline-offset: 4px;
 }
 
 .root[data-presentation] a:hover {
-  color: var(--sv-link-hover);
+    color: var(--sv-link-hover);
 }
 
 .root[data-presentation] a:active {
-  color: var(--sv-link-active);
+    color: var(--sv-link-active);
 }
 
 .root[data-presentation] hr {
-  height: 1px;
-  margin: var(--sv-reading-section-gap) 0;
-  border: 0;
-  background: linear-gradient(90deg, transparent, var(--sv-border-strong), transparent);
+    height: 1px;
+    margin: var(--sv-reading-section-gap) 0;
+    border: 0;
+    background: linear-gradient(90deg, transparent, var(--sv-border-strong), transparent);
 }
 
 .root[data-presentation] code {
-  padding: 0.14em 0.38em;
-  border: 1px solid var(--sv-border);
-  border-radius: 6px;
-  background: var(--sv-bg-soft);
-  font-family: var(--sv-font-mono);
-  font-size: 0.86em;
+    padding: 0.14em 0.38em;
+    border: 1px solid var(--sv-border);
+    border-radius: 6px;
+    background: var(--sv-bg-soft);
+    font-family: var(--sv-font-mono);
+    font-size: 0.86em;
 }
 
 .root[data-presentation] pre code {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
 }
 
 .root[data-presentation] img {
-  max-width: 100%;
-  height: auto;
-  border: 1px solid var(--sv-border);
-  border-radius: 14px;
-  box-shadow: var(--sv-shadow-tight);
+    max-width: 100%;
+    height: auto;
+    border: 1px solid var(--sv-border);
+    border-radius: 14px;
+    box-shadow: var(--sv-shadow-tight);
 }
 
 .root[data-presentation] th {
-  padding: 10px 13px;
-  border: 1px solid var(--sv-border);
-  text-align: left;
-  background: var(--sv-bg-soft);
-  font-family: var(--sv-font-body);
-  font-size: var(--sv-font-secondary);
+    padding: 10px 13px;
+    border: 1px solid var(--sv-border);
+    text-align: left;
+    background: var(--sv-bg-soft);
+    font-family: var(--sv-font-body);
+    font-size: var(--sv-font-secondary);
 }
 
 .root[data-presentation] td {
-  padding: 10px 13px;
-  border: 1px solid var(--sv-border);
-  text-align: left;
+    padding: 10px 13px;
+    border: 1px solid var(--sv-border);
+    text-align: left;
 }
 
 .root[data-presentation] mark {
-  padding: 0.05em 0.24em;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--sv-warning) 22%, transparent);
-  color: var(--sv-text);
+    padding: 0.05em 0.24em;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--sv-warning) 22%, transparent);
+    color: var(--sv-text);
 }
 
 .root[data-presentation] kbd {
-  padding: 0.18em 0.42em;
-  border: 1px solid var(--sv-border-strong);
-  border-bottom-width: 2px;
-  border-radius: 5px;
-  background: var(--sv-bg-soft);
-  font-family: var(--sv-font-mono);
-  font-size: 0.78em;
+    padding: 0.18em 0.42em;
+    border: 1px solid var(--sv-border-strong);
+    border-bottom-width: 2px;
+    border-radius: 5px;
+    background: var(--sv-bg-soft);
+    font-family: var(--sv-font-mono);
+    font-size: 0.78em;
 }
 
 .root[data-presentation] figure {
-  margin: var(--sv-reading-section-gap) 0;
+    margin: var(--sv-reading-section-gap) 0;
 }
 
 .root[data-presentation] figcaption {
-  margin-top: 9px;
-  color: var(--sv-text-muted);
-  font-size: 0.86em;
-  text-align: center;
+    margin-top: 9px;
+    color: var(--sv-text-muted);
+    font-size: 0.86em;
+    text-align: center;
 }
 
 .root[data-presentation] details {
-  margin: 0 0 var(--sv-reading-paragraph-gap);
+    margin: 0 0 var(--sv-reading-paragraph-gap);
 }
 
 .root[data-presentation] summary {
-  cursor: pointer;
+    cursor: pointer;
 }
 
 .root[data-presentation] :global(.sloth-callout) {
-  position: relative;
-  margin: 0 0 var(--sv-reading-paragraph-gap);
-  padding: var(--sv-reading-inset);
-  overflow: hidden;
-  border: 1px solid var(--sv-border);
-  border-left: 4px solid var(--sv-primary);
-  border-radius: var(--sv-radius);
-  background: color-mix(in srgb, var(--sv-bg-soft) 76%, var(--sv-bg-solid));
+    position: relative;
+    margin: 0 0 var(--sv-reading-paragraph-gap);
+    padding: var(--sv-reading-inset);
+    overflow: hidden;
+    border: 1px solid var(--sv-border);
+    border-left: 4px solid var(--sv-primary);
+    border-radius: var(--sv-radius);
+    background: color-mix(in srgb, var(--sv-bg-soft) 76%, var(--sv-bg-solid));
 }
 
 .root[data-presentation] :global(.sloth-callout)::before {
-  position: absolute;
-  top: -24px;
-  right: -18px;
-  width: 80px;
-  height: 80px;
-  border: 1px solid rgb(var(--sv-primary-rgb), 0.1);
-  border-radius: 50%;
-  content: "";
+    position: absolute;
+    top: -24px;
+    right: -18px;
+    width: 80px;
+    height: 80px;
+    border: 1px solid rgb(var(--sv-primary-rgb), 0.1);
+    border-radius: 50%;
+    content: "";
 }
 
 .root[data-presentation] :global(.sloth-callout) > :last-child {
-  margin-bottom: 0;
+    margin-bottom: 0;
 }
 
 .root[data-presentation] :global(.sloth-callout-note) {
-  border-left-color: var(--sv-primary);
+    border-left-color: var(--sv-primary);
 }
 
 .root[data-presentation] :global(.sloth-callout-warning) {
-  border-left-color: var(--sv-warning);
+    border-left-color: var(--sv-warning);
 }
 
 .root[data-presentation] :global(.sloth-callout-success) {
-  border-left-color: var(--sv-success);
+    border-left-color: var(--sv-success);
 }
 
 .root[data-presentation] :global(.sloth-content-grid) {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--sv-reading-paragraph-gap);
-  margin: var(--sv-reading-paragraph-gap) 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sv-reading-paragraph-gap);
+    margin: var(--sv-reading-paragraph-gap) 0;
 }
 
 .root[data-presentation] :global(.sloth-content-card) {
-  min-width: 0;
-  padding: var(--sv-reading-inset);
-  border: 1px solid var(--sv-border);
-  border-radius: var(--sv-radius);
-  background: var(--sv-bg-solid);
-  box-shadow: var(--sv-shadow-tight);
+    min-width: 0;
+    padding: var(--sv-reading-inset);
+    border: 1px solid var(--sv-border);
+    border-radius: var(--sv-radius);
+    background: var(--sv-bg-solid);
+    box-shadow: var(--sv-shadow-tight);
 }
 
 .root[data-presentation] :global(.sloth-content-card) > :first-child {
-  margin-top: 0;
+    margin-top: 0;
 }
 
 .root[data-presentation] :global(.sloth-content-card) > :last-child {
-  margin-bottom: 0;
+    margin-bottom: 0;
 }
 
 .root[data-presentation] :global(.sloth-disclosure) {
-  overflow: hidden;
-  border: 1px solid var(--sv-border);
-  border-radius: var(--sv-radius);
-  background: var(--sv-bg-solid);
+    overflow: hidden;
+    border: 1px solid var(--sv-border);
+    border-radius: var(--sv-radius);
+    background: var(--sv-bg-solid);
 }
 
 .root[data-presentation] :global(.sloth-disclosure) summary {
-  padding: 13px 16px;
-  background: var(--sv-bg-soft);
-  color: var(--sv-text);
-  font-weight: 700;
+    padding: 13px 16px;
+    background: var(--sv-bg-soft);
+    color: var(--sv-text);
+    font-weight: 700;
 }
 
 .root[data-presentation] :global(.sloth-disclosure) > :not(summary) {
-  margin-right: 16px;
-  margin-left: 16px;
+    margin-right: 16px;
+    margin-left: 16px;
 }
 
 .root[data-presentation] :global(.sloth-disclosure) > :nth-child(2) {
-  margin-top: 16px;
+    margin-top: 16px;
 }
 
 .root[data-presentation] :global(.sloth-disclosure) > :last-child {
-  margin-bottom: 16px;
+    margin-bottom: 16px;
 }
 
 .root[data-presentation] :global(.sloth-hero-markdown) {
-  position: relative;
-  padding: var(--sv-reading-paragraph-gap) 0 var(--sv-reading-section-gap);
-  text-align: center;
+    position: relative;
+    padding: var(--sv-reading-paragraph-gap) 0 var(--sv-reading-section-gap);
+    text-align: center;
 }
 
 .root[data-presentation] :global(.sloth-hero-markdown)::before {
-  position: absolute;
-  top: -32px;
-  left: 50%;
-  width: min(600px, 90vw);
-  height: 220px;
-  content: "";
-  background: radial-gradient(circle, rgb(var(--sv-primary-rgb), 0.18), transparent 66%);
-  transform: translateX(-50%);
-  pointer-events: none;
-  filter: grayscale(1);
+    position: absolute;
+    top: -32px;
+    left: 50%;
+    width: min(600px, 90vw);
+    height: 220px;
+    content: "";
+    background: radial-gradient(circle, rgb(var(--sv-primary-rgb), 0.18), transparent 66%);
+    transform: translateX(-50%);
+    pointer-events: none;
+    filter: grayscale(1);
 }
 
 .root[data-presentation] :global(.sloth-hero-markdown) > * {
-  position: relative;
+    position: relative;
 }
 
 .root[data-presentation] :global(.sloth-hero-markdown) p {
-  max-width: 680px;
-  margin-right: auto;
-  margin-left: auto;
-  color: var(--sv-text-muted);
-  font-size: var(--sv-font-lead);
+    max-width: 680px;
+    margin-right: auto;
+    margin-left: auto;
+    color: var(--sv-text-muted);
+    font-size: var(--sv-font-lead);
 }
 
 .root[data-presentation] :global(.sloth-actions) {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 12px;
-  margin-top: 28px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 28px;
 }
 
 .root[data-presentation] :global(.sloth-btn) {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  padding: 0 20px;
-  border: 1px solid transparent;
-  font-family: var(--sv-font-body);
-  font-size: var(--sv-font-body-size);
-  font-weight: 700;
-  text-decoration: none !important;
-  transition: background-color 120ms ease, border-color 120ms ease;
-  border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 20px;
+    border: 1px solid transparent;
+    font-family: var(--sv-font-body);
+    font-size: var(--sv-font-body-size);
+    font-weight: 700;
+    text-decoration: none !important;
+    transition: background-color 120ms ease, border-color 120ms ease;
+    border-radius: 6px;
 }
 
 .root[data-presentation] :global(.sloth-btn-primary) {
-  background: var(--sv-text);
-  color: var(--sv-bg-solid) !important;
-  box-shadow: none;
+    background: var(--sv-text);
+    color: var(--sv-bg-solid) !important;
+    box-shadow: none;
 }
 
 .root[data-presentation] :global(.sloth-btn-secondary) {
-  border-color: var(--sv-border-strong);
-  background: var(--sv-bg-solid);
-  color: var(--sv-text) !important;
+    border-color: var(--sv-border-strong);
+    background: var(--sv-bg-solid);
+    color: var(--sv-text) !important;
 }
 
 .root[data-presentation] :global(.sloth-feature-grid) {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--sv-reading-paragraph-gap);
-  margin: var(--sv-reading-paragraph-gap) 0 var(--sv-reading-section-gap);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sv-reading-paragraph-gap);
+    margin: var(--sv-reading-paragraph-gap) 0 var(--sv-reading-section-gap);
 }
 
 .root[data-presentation] :global(.sloth-feature-card) {
-  display: flex;
-  min-height: 0;
-  flex-direction: column;
-  gap: 10px;
-  justify-content: flex-end;
-  padding: var(--sv-reading-inset);
-  border: 1px solid var(--sv-border);
-  transition: background-color 120ms ease, border-color 120ms ease;
-  border-radius: 8px;
-  background: var(--sv-bg-solid);
+    display: flex;
+    min-height: 0;
+    flex-direction: column;
+    gap: 10px;
+    justify-content: flex-end;
+    padding: var(--sv-reading-inset);
+    border: 1px solid var(--sv-border);
+    transition: background-color 120ms ease, border-color 120ms ease;
+    border-radius: 8px;
+    background: var(--sv-bg-solid);
 }
 
 .root[data-presentation] :global(.sloth-feature-card):hover {
-  border-color: var(--sv-border-strong) !important;
+    border-color: var(--sv-border-strong) !important;
 }
 
 .root[data-presentation] :global(.sloth-feature-card) strong {
-  font-family: var(--sv-font-body);
-  font-size: var(--sv-font-reading);
+    font-family: var(--sv-font-body);
+    font-size: var(--sv-font-reading);
 }
 
 .root[data-presentation] :global(.sloth-feature-card) span {
-  color: var(--sv-text-muted);
-  font-size: var(--sv-font-body-size);
-  line-height: 1.55;
+    color: var(--sv-text-muted);
+    font-size: var(--sv-font-body-size);
+    line-height: 1.55;
 }
 
 @media (max-width: 640px) {
-  .root[data-presentation] :global(.sloth-feature-grid) {
-    grid-template-columns: 1fr;
-  }
+    .root[data-presentation] :global(.sloth-feature-grid) {
+        grid-template-columns: 1fr;
+    }
 
-  .root[data-presentation] :global(.sloth-content-grid) {
-    grid-template-columns: 1fr;
-  }
+    .root[data-presentation] :global(.sloth-content-grid) {
+        grid-template-columns: 1fr;
+    }
 }
 
 .root :global(.sloth-mermaid) {
-  margin-block: 1.5rem;
-  max-width: 100%;
+    margin-block: 1.5rem;
+    max-width: 100%;
 }
 
 .root :global(.sloth-mermaid-graphic) {
-  overflow-x: auto;
-  padding: 1rem;
+    overflow-x: auto;
+    padding: 1rem;
 }
 
 .root :global(.sloth-mermaid-graphic svg) {
-  display: block;
-  height: auto;
-  margin-inline: auto;
-  max-width: 100%;
+    display: block;
+    height: auto;
+    margin-inline: auto;
+    max-width: 100%;
 }
 
 .root :global(.sloth-image-trigger) {
-  display: inline-block;
-  max-width: 100%;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: zoom-in;
+    display: inline-block;
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: zoom-in;
 }
 
 .root :global(.sloth-document-image) {
-  display: inline-block;
-  max-width: 100%;
+    display: inline-block;
+    max-width: 100%;
 }
 
 .root :global(.sloth-document-image img),
 .root :global(.sloth-linked-image img) {
-  max-height: 420px;
-  object-fit: contain;
-  vertical-align: middle;
-  width: auto;
+    max-height: 420px;
+    object-fit: contain;
+    vertical-align: middle;
+    width: auto;
 }
 
 .root :global(img[data-image-sized]) {
-  max-height: none;
+    max-height: none;
 }
 
 .root :global(.sloth-image-open) {
-  display: block;
-  padding: 8px;
-  border: 0;
-  background: transparent;
-  color: var(--sv-link);
-  cursor: pointer;
+    display: block;
+    padding: 8px;
+    border: 0;
+    background: transparent;
+    color: var(--sv-link);
+    cursor: pointer;
 }
 
 .root :global(.sloth-image-trigger):focus-visible,
 .root :global(.sloth-tabs button):focus-visible {
-  outline: 2px solid var(--sv-primary);
-  outline-offset: 3px;
+    outline: 2px solid var(--sv-primary);
+    outline-offset: 3px;
 }
 
 .root :global(.sloth-extension-error) {
-  margin-block: var(--sv-reading-paragraph-gap);
-  padding: var(--sv-reading-inset);
-  border: 1px solid var(--sv-border);
-  color: var(--sv-text-muted);
+    margin-block: var(--sv-reading-paragraph-gap);
+    padding: var(--sv-reading-inset);
+    border: 1px solid var(--sv-border);
+    color: var(--sv-text-muted);
 }
 
 .root :global(.sloth-counter) {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-block: var(--sv-reading-section-gap);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-block: var(--sv-reading-section-gap);
 }
 
 .root :global(.sloth-counter output) {
-  font-size: 2.5rem;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.15;
+    font-size: 2.5rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.15;
 }
 
 .root :global(.sloth-tabs [role="tablist"]) {
-  display: flex;
-  overflow: auto;
-  border-bottom: 1px solid var(--sv-border);
+    display: flex;
+    overflow: auto;
+    border-bottom: 1px solid var(--sv-border);
 }
 
 .root :global(.sloth-tabs [role="tab"]) {
-  flex-shrink: 0;
-  min-height: 44px;
-  padding: 8px 16px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: transparent;
-  color: var(--sv-text-muted);
-  cursor: pointer;
+    flex-shrink: 0;
+    min-height: 44px;
+    padding: 8px 16px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--sv-text-muted);
+    cursor: pointer;
 }
 
 .root :global(.sloth-tabs [aria-selected="true"]) {
-  border-bottom-color: var(--sv-text);
-  color: var(--sv-text);
+    border-bottom-color: var(--sv-text);
+    color: var(--sv-text);
 }
 
 .root :global(.sloth-tabs [role="tabpanel"]) {
-  padding-block: var(--sv-reading-paragraph-gap);
+    padding-block: var(--sv-reading-paragraph-gap);
 }
 
 .root :global(.sloth-tabs [hidden]) {
-  display: none;
+    display: none;
 }
 
 .root :global(.sloth-timeline > ul),
 .root :global(.sloth-steps > ol) {
-  padding-inline-start: 1.75rem;
+    padding-inline-start: 1.75rem;
 }
 
 .root :global(.sloth-timeline > ul > li),
 .root :global(.sloth-steps > ol > li) {
-  padding: 0.5rem 0 1rem 0.5rem;
+    padding: 0.5rem 0 1rem 0.5rem;
 }
 
 .root :global(.sloth-timeline > ul > li)::marker,
 .root :global(.sloth-steps > ol > li)::marker {
-  color: var(--sv-primary);
-  font-weight: 700;
+    color: var(--sv-primary);
+    font-weight: 700;
 }
 
 @media (max-width: 640px) {
-  .root[data-presentation] :global(.sloth-content-grid) {
-    grid-template-columns: 1fr !important;
-  }
+    .root[data-presentation] :global(.sloth-content-grid) {
+        grid-template-columns: 1fr !important;
+    }
 }
 
 @media print {
-  .root :global(.sloth-motion),
-  .root :global(.sloth-motion > *) {
-    animation: none !important;
-    opacity: 1 !important;
-    transform: none !important;
-  }
+    .root :global(.sloth-motion),
+    .root :global(.sloth-motion > *) {
+        animation: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+    }
 
-  .root :global(.sloth-tabs [hidden]) {
-    display: block;
-  }
+    .root :global(.sloth-tabs [hidden]) {
+        display: block;
+    }
 }

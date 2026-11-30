@@ -17,5 +17,5 @@ export const APP_STYLE_COOKIE = 'sv_style'
 export const APP_STYLE_COOKIE_MAX_AGE = 365 * 24 * 60 * 60
 
 export function isAppStyle(value: string | undefined): value is AppStyle {
-  return Boolean(value && appStyles.includes(value as AppStyle))
+    return Boolean(value && appStyles.includes(value as AppStyle))
 }

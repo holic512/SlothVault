@@ -10,25 +10,25 @@
  * @index_tags install,complete,login,handoff
  * @author holic512
  */
-import { ArrowRightOutlined } from '@ant-design/icons'
-import { Button, Result, Typography } from 'antd'
+import {ArrowRightOutlined} from '@ant-design/icons'
+import {Button, Result, Typography} from 'antd'
 
-import type { Translation } from './types'
+import type {Translation} from './types'
 
-export function CompleteStage({ t, onLogin }: { t: Translation; onLogin: () => void }) {
-  return (
-    <div className="install-stage-content install-stage-content--complete install-stage-content--enter">
-      <Result
-        status="success"
-        title={t('complete.title')}
-        subTitle={t('complete.desc')}
-        extra={
-          <Button type="primary" icon={<ArrowRightOutlined />} iconPlacement="end" onClick={onLogin}>
-            {t('actions.login')}
-          </Button>
-        }
-      />
-      <Typography.Text type="secondary">{t('complete.redirecting')}</Typography.Text>
-    </div>
-  )
+export function CompleteStage({t, onLogin}: { t: Translation; onLogin: () => void }) {
+    return (
+        <div className="install-stage-content install-stage-content--complete install-stage-content--enter">
+            <Result
+                status="success"
+                title={t('complete.title')}
+                subTitle={t('complete.desc')}
+                extra={
+                    <Button type="primary" icon={<ArrowRightOutlined/>} iconPlacement="end" onClick={onLogin}>
+                        {t('actions.login')}
+                    </Button>
+                }
+            />
+            <Typography.Text type="secondary">{t('complete.redirecting')}</Typography.Text>
+        </div>
+    )
 }

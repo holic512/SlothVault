@@ -9,6 +9,13 @@
  * @author holic512
  */
 import 'server-only'
+
 const state = globalThis as unknown as { slothVaultBackupRecoveryError?: string }
-export function backupRecoveryError() { return state.slothVaultBackupRecoveryError ?? null }
-export function setBackupRecoveryError(error: string | null) { state.slothVaultBackupRecoveryError = error ?? undefined }
+
+export function backupRecoveryError() {
+    return state.slothVaultBackupRecoveryError ?? null
+}
+
+export function setBackupRecoveryError(error: string | null) {
+    state.slothVaultBackupRecoveryError = error ?? undefined
+}

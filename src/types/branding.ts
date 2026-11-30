@@ -9,8 +9,8 @@
  * @author holic512
  */
 export type SystemBranding = {
-  logoUrl: string
-  isCustom: boolean
-  faviconUrl: string
-  isFaviconCustom: boolean
+    logoUrl: string
+    isCustom: boolean
+    faviconUrl: string
+    isFaviconCustom: boolean
 }

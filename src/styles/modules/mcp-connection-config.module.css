@@ -1,67 +1,67 @@
 .dialog .description {
-  margin-block: var(--sv-space-5);
+    margin-block: var(--sv-space-5);
 }
 
 .block {
-  min-width: 0;
-  margin-top: var(--sv-space-5);
+    min-width: 0;
+    margin-top: var(--sv-space-5);
 }
 
 .block-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  color: var(--sv-text);
-  font-size: var(--sv-admin-font-section);
-  font-weight: var(--sv-admin-weight-strong);
-  line-height: var(--sv-admin-line-label);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    color: var(--sv-text);
+    font-size: var(--sv-admin-font-section);
+    font-weight: var(--sv-admin-weight-strong);
+    line-height: var(--sv-admin-line-label);
 }
 
 .dialog .hint:global(.ant-typography) {
-  margin: var(--sv-space-2) 0;
-  color: var(--sv-text-muted);
-  font-size: var(--sv-admin-font-secondary);
+    margin: var(--sv-space-2) 0;
+    color: var(--sv-text-muted);
+    font-size: var(--sv-admin-font-secondary);
 }
 
 .dialog .code:global(.ant-input) {
-  width: 100%;
-  padding: var(--sv-space-3);
-  overflow: auto;
-  border-color: var(--sv-control-border);
-  border-radius: var(--sv-radius-sm);
-  background: var(--sv-bg-soft);
-  color: var(--sv-text);
-  font-family: var(--sv-font-mono);
-  font-size: var(--sv-admin-font-body);
-  line-height: 1.7;
-  white-space: pre;
-  resize: none;
+    width: 100%;
+    padding: var(--sv-space-3);
+    overflow: auto;
+    border-color: var(--sv-control-border);
+    border-radius: var(--sv-radius-sm);
+    background: var(--sv-bg-soft);
+    color: var(--sv-text);
+    font-family: var(--sv-font-mono);
+    font-size: var(--sv-admin-font-body);
+    line-height: 1.7;
+    white-space: pre;
+    resize: none;
 }
 
 .code:focus-visible {
-  outline: 2px solid var(--sv-text-muted);
-  outline-offset: 2px;
+    outline: 2px solid var(--sv-text-muted);
+    outline-offset: 2px;
 }
 
 .feedback {
-  display: flex;
-  min-height: 24px;
-  align-items: flex-start;
-  gap: 6px;
-  margin-top: 6px;
-  color: var(--sv-text);
-  font-size: var(--sv-admin-font-secondary);
+    display: flex;
+    min-height: 24px;
+    align-items: flex-start;
+    gap: 6px;
+    margin-top: 6px;
+    color: var(--sv-text);
+    font-size: var(--sv-admin-font-secondary);
 }
 
 .feedback svg {
-  flex-shrink: 0;
-  margin-top: 3px;
+    flex-shrink: 0;
+    margin-top: 3px;
 }
 
 .guide-footer {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
 }

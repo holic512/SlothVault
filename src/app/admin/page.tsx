@@ -1,5 +1,5 @@
-import { redirect } from 'next/navigation'
+import {redirect} from 'next/navigation'
 
 export default function AdminEntryPage() {
-  redirect('/login?next=/admin/mm')
+    redirect('/login?next=/admin/mm')
 }

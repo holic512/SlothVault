@@ -1,6 +1,6 @@
-import { defineRoute } from '@/server/http/handler'
-import { apiOk } from '@/server/http/response'
-import { listPublicProjects } from '@/server/services/public-projects'
+import {defineRoute} from '@/server/http/handler'
+import {apiOk} from '@/server/http/response'
+import {listPublicProjects} from '@/server/services/public-projects'
 
 export const dynamic = 'force-dynamic'
 

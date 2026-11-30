@@ -1,19 +1,19 @@
-import { defineConfig, globalIgnores } from 'eslint/config'
+import {defineConfig, globalIgnores} from 'eslint/config'
 import nextVitals from 'eslint-config-next/core-web-vitals'
 import nextTypeScript from 'eslint-config-next/typescript'
 
 export default defineConfig([
-  ...nextVitals,
-  ...nextTypeScript,
-  globalIgnores([
-    '.next/**',
-    '.cache/**',
-    'data/**',
-    'generated/**',
-    'dist/**',
-    'plugins/*/dist/**',
-    'playwright-report/**',
-    'public/uploads/**',
-    'test-results/**',
-  ]),
+    ...nextVitals,
+    ...nextTypeScript,
+    globalIgnores([
+        '.next/**',
+        '.cache/**',
+        'data/**',
+        'generated/**',
+        'dist/**',
+        'plugins/*/dist/**',
+        'playwright-report/**',
+        'public/uploads/**',
+        'test-results/**',
+    ]),
 ])

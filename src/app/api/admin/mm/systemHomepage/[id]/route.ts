@@ -8,33 +8,31 @@
  * @index_tags api,admin,system-homepage,update
  * @author holic512
  */
-import { documentSchema } from '@/modules/document/core'
-import { z } from 'zod'
+import {documentSchema} from '@/modules/document/core'
+import {z} from 'zod'
 
-import {
-  DOCUMENT_JSON_MAX_BYTES,
-} from '@/lib/document-content'
-import { requireAdminSession } from '@/server/auth/session'
-import { defineRoute } from '@/server/http/handler'
-import { readJson } from '@/server/http/request'
-import { apiOk } from '@/server/http/response'
-import { parseDecimalId } from '@/server/services/admin-catalog'
-import { updateSystemHomepage } from '@/server/services/admin-content'
+import {DOCUMENT_JSON_MAX_BYTES,} from '@/lib/document-content'
+import {requireAdminSession} from '@/server/auth/session'
+import {defineRoute} from '@/server/http/handler'
+import {readJson} from '@/server/http/request'
+import {apiOk} from '@/server/http/response'
+import {parseDecimalId} from '@/server/services/admin-catalog'
+import {updateSystemHomepage} from '@/server/services/admin-content'
 
 const updateHomepageSchema = z.object({
-  content: documentSchema.optional(),
-  status: z.unknown().optional(),
-  isDeleted: z.unknown().optional(),
+    content: documentSchema.optional(),
+    status: z.unknown().optional(),
+    isDeleted: z.unknown().optional(),
 })
 
 export const dynamic = 'force-dynamic'
 
 export const PUT = defineRoute<{ id: string }>(async (request, context) => {
-  await requireAdminSession(request)
-  const { id: idRaw } = await context.params
-  const id = parseDecimalId(idRaw)
-  const body = await readJson(request, updateHomepageSchema, {
-    maxBytes: DOCUMENT_JSON_MAX_BYTES,
-  })
-  return apiOk(await updateSystemHomepage(id, body))
+    await requireAdminSession(request)
+    const {id: idRaw} = await context.params
+    const id = parseDecimalId(idRaw)
+    const body = await readJson(request, updateHomepageSchema, {
+        maxBytes: DOCUMENT_JSON_MAX_BYTES,
+    })
+    return apiOk(await updateSystemHomepage(id, body))
 })

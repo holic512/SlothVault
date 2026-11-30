@@ -8,45 +8,40 @@
  * @index_tags api,admin,note-content,update,delete,transaction
  * @author holic512
  */
-import { documentSchema } from '@/modules/document/core'
-import { z } from 'zod'
+import {documentSchema} from '@/modules/document/core'
+import {z} from 'zod'
 
-import {
-  DOCUMENT_JSON_MAX_BYTES,
-} from '@/lib/document-content'
-import { requireAdminSession } from '@/server/auth/session'
-import { defineRoute } from '@/server/http/handler'
-import { readJson } from '@/server/http/request'
-import { apiOk } from '@/server/http/response'
-import { parseDecimalId } from '@/server/services/admin-catalog'
-import {
-  deleteAdminNoteContent,
-  updateAdminNoteContent,
-} from '@/server/services/admin-notes'
+import {DOCUMENT_JSON_MAX_BYTES,} from '@/lib/document-content'
+import {requireAdminSession} from '@/server/auth/session'
+import {defineRoute} from '@/server/http/handler'
+import {readJson} from '@/server/http/request'
+import {apiOk} from '@/server/http/response'
+import {parseDecimalId} from '@/server/services/admin-catalog'
+import {deleteAdminNoteContent, updateAdminNoteContent,} from '@/server/services/admin-notes'
 
 const updateNoteContentSchema = z.object({
-  content: documentSchema.optional(),
-  versionNote: z.unknown().optional(),
-  isPrimary: z.unknown().optional(),
-  status: z.unknown().optional(),
+    content: documentSchema.optional(),
+    versionNote: z.unknown().optional(),
+    isPrimary: z.unknown().optional(),
+    status: z.unknown().optional(),
 })
 
 export const dynamic = 'force-dynamic'
 
 export const PUT = defineRoute<{ id: string }>(async (request, context) => {
-  await requireAdminSession(request)
-  const { id: idRaw } = await context.params
-  const id = parseDecimalId(idRaw)
-  const body = await readJson(request, updateNoteContentSchema, {
-    maxBytes: DOCUMENT_JSON_MAX_BYTES,
-  })
-  return apiOk(await updateAdminNoteContent(id, body))
+    await requireAdminSession(request)
+    const {id: idRaw} = await context.params
+    const id = parseDecimalId(idRaw)
+    const body = await readJson(request, updateNoteContentSchema, {
+        maxBytes: DOCUMENT_JSON_MAX_BYTES,
+    })
+    return apiOk(await updateAdminNoteContent(id, body))
 })
 
 export const DELETE = defineRoute<{ id: string }>(async (request, context) => {
-  await requireAdminSession(request)
-  const { id: idRaw } = await context.params
-  const id = parseDecimalId(idRaw)
-  await deleteAdminNoteContent(id)
-  return apiOk(null, 'deleted')
+    await requireAdminSession(request)
+    const {id: idRaw} = await context.params
+    const id = parseDecimalId(idRaw)
+    await deleteAdminNoteContent(id)
+    return apiOk(null, 'deleted')
 })

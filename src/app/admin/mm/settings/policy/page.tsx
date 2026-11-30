@@ -8,8 +8,8 @@
  * @index_tags admin,settings,routing,policy
  * @author holic512
  */
-import { SettingsSection } from '@/components/admin/settings-manager'
+import {SettingsSection} from '@/components/admin/settings-manager'
 
 export default function PolicySettingsPage() {
-  return <SettingsSection section="policy" />
+    return <SettingsSection section="policy"/>
 }

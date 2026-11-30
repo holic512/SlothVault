@@ -8,13 +8,17 @@
  * @index_tags api,project-version,evidence,permissions
  * @author holic512
  */
-import { defineRoute } from '@/server/http/handler'
-import { resolvePublicProjectIds } from '@/server/services/public-content-ids'
-import { apiOk } from '@/server/http/response'
-import { getRequestViewer } from '@/server/auth/viewer'
-import { getProjectVersionEvidenceSummary } from '@/server/services/release-evidence'
+import {defineRoute} from '@/server/http/handler'
+import {resolvePublicProjectIds} from '@/server/services/public-content-ids'
+import {apiOk} from '@/server/http/response'
+import {getRequestViewer} from '@/server/auth/viewer'
+import {getProjectVersionEvidenceSummary} from '@/server/services/release-evidence'
+
 export const dynamic = 'force-dynamic'
 export const GET = defineRoute<{ id: string; versionId: string }>(async (request, context) => {
-  const { projectId, versionId } = await resolvePublicProjectIds(await context.params)
-  return apiOk(await getProjectVersionEvidenceSummary(versionId!, { publicProjectId: projectId, viewer: await getRequestViewer(request) }))
-}, { cacheControl: 'private, no-store' })
+    const {projectId, versionId} = await resolvePublicProjectIds(await context.params)
+    return apiOk(await getProjectVersionEvidenceSummary(versionId!, {
+        publicProjectId: projectId,
+        viewer: await getRequestViewer(request)
+    }))
+}, {cacheControl: 'private, no-store'})

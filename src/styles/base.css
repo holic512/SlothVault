@@ -10,147 +10,147 @@
  */
 
 * {
-  box-sizing: border-box;
+    box-sizing: border-box;
 }
 
 *::before {
-  box-sizing: border-box;
+    box-sizing: border-box;
 }
 
 *::after {
-  box-sizing: border-box;
+    box-sizing: border-box;
 }
 
 html {
-  min-width: 320px;
-  scroll-behavior: smooth;
-  scrollbar-width: thin;
-  scrollbar-color: var(--sv-border-strong) transparent;
+    min-width: 320px;
+    scroll-behavior: smooth;
+    scrollbar-width: thin;
+    scrollbar-color: var(--sv-border-strong) transparent;
 }
 
 body {
-  min-height: 100vh;
-  margin: 0;
-  overflow-x: hidden;
-  background: var(--sv-page-background);
-  background-size: var(--sv-page-background-size);
-  background-repeat: var(--sv-page-background-repeat);
-  color: var(--sv-text);
-  font-family: var(--sv-font-body);
-  font-size: var(--sv-font-body-size);
-  line-height: var(--sv-line-body);
-  text-rendering: optimizelegibility;
-  -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+    margin: 0;
+    overflow-x: hidden;
+    background: var(--sv-page-background);
+    background-size: var(--sv-page-background-size);
+    background-repeat: var(--sv-page-background-repeat);
+    color: var(--sv-text);
+    font-family: var(--sv-font-body);
+    font-size: var(--sv-font-body-size);
+    line-height: var(--sv-line-body);
+    text-rendering: optimizelegibility;
+    -webkit-font-smoothing: antialiased;
 }
 
 body::before {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  content: "";
-  background: var(--sv-page-overlay);
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    content: "";
+    background: var(--sv-page-overlay);
 }
 
 a {
-  color: inherit;
+    color: inherit;
 }
 
 button {
-  font: inherit;
+    font: inherit;
 }
 
 input {
-  font: inherit;
+    font: inherit;
 }
 
 textarea {
-  font: inherit;
+    font: inherit;
 }
 
 select {
-  font: inherit;
+    font: inherit;
 }
 
 ::selection {
-  background: rgb(var(--sv-primary-rgb), 0.28);
+    background: rgb(var(--sv-primary-rgb), 0.28);
 }
 
 :focus-visible {
-  /* Component styles inject pale focus outlines after the global stylesheet. */
-  outline: 3px solid var(--sv-focus-ring) !important;
-  outline-offset: 3px;
+    /* Component styles inject pale focus outlines after the global stylesheet. */
+    outline: 3px solid var(--sv-focus-ring) !important;
+    outline-offset: 3px;
 }
 
 *::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+    width: 7px;
+    height: 7px;
 }
 
 *::-webkit-scrollbar-thumb {
-  border-radius: 999px;
-  background: var(--sv-border-strong);
+    border-radius: 999px;
+    background: var(--sv-border-strong);
 }
 
 h1 {
-  font-family: var(--sv-font-body);
-  font-size: var(--sv-font-page-title);
-  line-height: var(--sv-line-heading);
-  font-weight: 600;
+    font-family: var(--sv-font-body);
+    font-size: var(--sv-font-page-title);
+    line-height: var(--sv-line-heading);
+    font-weight: 600;
 }
 
 h2 {
-  font-family: var(--sv-font-body);
-  font-size: var(--sv-font-reading-h2);
-  line-height: var(--sv-line-heading);
-  font-weight: 600;
+    font-family: var(--sv-font-body);
+    font-size: var(--sv-font-reading-h2);
+    line-height: var(--sv-line-heading);
+    font-weight: 600;
 }
 
 h3 {
-  font-family: var(--sv-font-body);
-  font-size: var(--sv-font-reading-h3);
-  line-height: var(--sv-line-heading);
-  font-weight: 600;
+    font-family: var(--sv-font-body);
+    font-size: var(--sv-font-reading-h3);
+    line-height: var(--sv-line-heading);
+    font-weight: 600;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * {
-    scroll-behavior: auto !important;
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-  }
+    * {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+    }
 
-  *::before {
-    scroll-behavior: auto !important;
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-  }
+    *::before {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+    }
 
-  *::after {
-    scroll-behavior: auto !important;
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-  }
+    *::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+    }
 }
 
 /* Scope snapshot layering to explicit color-mode reveals, not other transitions. */
 html[data-theme-transition]::view-transition-group(root) {
-  animation: none;
+    animation: none;
 }
 
 html[data-theme-transition]::view-transition-old(root),
 html[data-theme-transition]::view-transition-new(root) {
-  animation: none;
-  mix-blend-mode: normal;
+    animation: none;
+    mix-blend-mode: normal;
 }
 
 html[data-theme-transition]::view-transition-old(root) {
-  z-index: 1;
+    z-index: 1;
 }
 
 html[data-theme-transition]::view-transition-new(root) {
-  z-index: 2;
+    z-index: 2;
 }

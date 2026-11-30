@@ -10,41 +10,41 @@
  */
 import 'server-only'
 
-import type { McpPrincipal } from '@/server/services/mcp-api-keys'
-import { registerMcpToolDefinitions, type McpToolDefinition } from '@/server/mcp/registry'
+import type {McpPrincipal} from '@/server/services/mcp-api-keys'
+import {type McpToolDefinition, registerMcpToolDefinitions} from '@/server/mcp/registry'
 
-import { documentToolDefinitions } from './document'
-import { markdownToolDefinitions } from './markdown'
-import { categoryToolDefinitions } from './categories'
-import { fileToolDefinitions } from './files'
-import { articleToolDefinitions } from './articles'
-import { adminReadToolDefinitions } from './admin-read'
-import { noteContentToolDefinitions } from './note-content'
-import { noteTagToolDefinitions } from './note-tags'
-import { noteToolDefinitions } from './notes'
-import { pageToolDefinitions } from './pages'
-import { projectVersionToolDefinitions } from './project-versions'
-import { projectToolDefinitions } from './projects'
-import { projectDocumentationToolDefinitions } from './project-documentation'
+import {documentToolDefinitions} from './document'
+import {markdownToolDefinitions} from './markdown'
+import {categoryToolDefinitions} from './categories'
+import {fileToolDefinitions} from './files'
+import {articleToolDefinitions} from './articles'
+import {adminReadToolDefinitions} from './admin-read'
+import {noteContentToolDefinitions} from './note-content'
+import {noteTagToolDefinitions} from './note-tags'
+import {noteToolDefinitions} from './notes'
+import {pageToolDefinitions} from './pages'
+import {projectVersionToolDefinitions} from './project-versions'
+import {projectToolDefinitions} from './projects'
+import {projectDocumentationToolDefinitions} from './project-documentation'
 
 /** Contains the complete administrator Tool declaration list. */
 export const adminMcpToolDefinitions: McpToolDefinition[] = [
-  ...documentToolDefinitions,
-  ...markdownToolDefinitions,
-  ...projectToolDefinitions,
-  ...projectVersionToolDefinitions,
-  ...projectDocumentationToolDefinitions,
-  ...categoryToolDefinitions,
-  ...noteToolDefinitions,
-  ...noteTagToolDefinitions,
-  ...noteContentToolDefinitions,
-  ...articleToolDefinitions,
-  ...pageToolDefinitions,
-  ...fileToolDefinitions,
-  ...adminReadToolDefinitions,
+    ...documentToolDefinitions,
+    ...markdownToolDefinitions,
+    ...projectToolDefinitions,
+    ...projectVersionToolDefinitions,
+    ...projectDocumentationToolDefinitions,
+    ...categoryToolDefinitions,
+    ...noteToolDefinitions,
+    ...noteTagToolDefinitions,
+    ...noteContentToolDefinitions,
+    ...articleToolDefinitions,
+    ...pageToolDefinitions,
+    ...fileToolDefinitions,
+    ...adminReadToolDefinitions,
 ]
 
 /** Registers every administrator Tool through the single declaration adapter. */
 export function registerAdminMcpTools(server: Parameters<typeof registerMcpToolDefinitions>[0], principal: McpPrincipal) {
-  registerMcpToolDefinitions(server, adminMcpToolDefinitions, principal)
+    registerMcpToolDefinitions(server, adminMcpToolDefinitions, principal)
 }

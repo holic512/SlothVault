@@ -8,13 +8,13 @@
  * @index_tags admin,evidence,route,solana,wallet
  * @author holic512
  */
-import { EvidenceManager } from '@/components/admin/evidence-manager'
-import { createPageMetadata } from '@/i18n/metadata'
+import {EvidenceManager} from '@/components/admin/evidence-manager'
+import {createPageMetadata} from '@/i18n/metadata'
 
 export async function generateMetadata() {
-  return createPageMetadata('adminEvidence')
+    return createPageMetadata('adminEvidence')
 }
 
 export default function EvidencePage() {
-  return <EvidenceManager />
+    return <EvidenceManager/>
 }

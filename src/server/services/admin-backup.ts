@@ -10,4 +10,4 @@
  */
 import 'server-only'
 
-export { resetSystem } from './admin-backup/reset'
+export {resetSystem} from './admin-backup/reset'

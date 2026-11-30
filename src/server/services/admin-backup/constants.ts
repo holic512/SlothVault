@@ -10,7 +10,7 @@
  */
 import 'server-only'
 
-import { BUSINESS_TYPE_CONFIG } from '@/server/services/admin-files'
+import {BUSINESS_TYPE_CONFIG} from '@/server/services/admin-files'
 
 export const ZIP_PATH_MAX_BYTES = 1024
 export const DATABASE_BACKUP_VERSION = '2.22.0' as const
@@ -29,44 +29,44 @@ export const BACKUP_UPLOAD_CHUNK_BYTES = 8 * 1024 * 1024
 export const BACKUP_UPLOAD_TTL_MS = 24 * 60 * 60 * 1000
 export const DATABASE_TRANSACTION_MAX_WAIT_MS = 10_000
 export const STANDARD_RESET_DIRECTORIES = [
-  ...new Set(Object.values(BUSINESS_TYPE_CONFIG).map((config) => config.dir)),
+    ...new Set(Object.values(BUSINESS_TYPE_CONFIG).map((config) => config.dir)),
 ]
 
 export const BACKUP_COLLECTION_KEYS = [
-  'users',
-  'userWallets',
-  'userDeletionRecords',
-  'pointTransactions',
-  'giftCardBatches',
-  'giftCards',
-  'membershipLevels',
-  'membershipGrants',
-  'articles',
-  'projects',
-  'projectVersions',
-  'categories',
-  'projectMenus',
-  'projectHomes',
-  'noteInfos',
-  'noteContents',
-  'fileManagements',
-  'fileReferences',
-  'systemConfigs',
-  'systemHomepages',
-  'releaseCredentials',
-  'releaseCredentialAttempts',
-  'pluginInstallations', 'pluginTables', 'pluginMigrations', 'pluginPointReceipts', 'pluginRows',
+    'users',
+    'userWallets',
+    'userDeletionRecords',
+    'pointTransactions',
+    'giftCardBatches',
+    'giftCards',
+    'membershipLevels',
+    'membershipGrants',
+    'articles',
+    'projects',
+    'projectVersions',
+    'categories',
+    'projectMenus',
+    'projectHomes',
+    'noteInfos',
+    'noteContents',
+    'fileManagements',
+    'fileReferences',
+    'systemConfigs',
+    'systemHomepages',
+    'releaseCredentials',
+    'releaseCredentialAttempts',
+    'pluginInstallations', 'pluginTables', 'pluginMigrations', 'pluginPointReceipts', 'pluginRows',
 ] as const
 
 export const ACTIVE_BACKUP_COLLECTION_KEYS = BACKUP_COLLECTION_KEYS.filter(key => key !== 'giftCards' && key !== 'giftCardBatches')
 export const LEGACY_BACKUP_COLLECTION_KEYS = BACKUP_COLLECTION_KEYS.filter(key => !key.startsWith('plugin'))
 
 export const DEPRECATED_CONFIG_KEYS = new Set([
-  'solana_network',
-  'SOLANA_RPC_URL',
-  'SOLANA_DEVNET_RPC_URL',
-  'FILEBASE_ACCESS_KEY',
-  'FILEBASE_SECRET_KEY',
-  'FILEBASE_BUCKET',
-  'FILEBASE_ENDPOINT',
+    'solana_network',
+    'SOLANA_RPC_URL',
+    'SOLANA_DEVNET_RPC_URL',
+    'FILEBASE_ACCESS_KEY',
+    'FILEBASE_SECRET_KEY',
+    'FILEBASE_BUCKET',
+    'FILEBASE_ENDPOINT',
 ])

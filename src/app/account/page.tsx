@@ -8,13 +8,13 @@
  * @index_tags account,overview,route
  * @author holic512
  */
-import { AccountOverview } from '@/components/account/account-view'
-import { createPageMetadata } from '@/i18n/metadata'
+import {AccountOverview} from '@/components/account/account-view'
+import {createPageMetadata} from '@/i18n/metadata'
 
 export async function generateMetadata() {
-  return createPageMetadata('account')
+    return createPageMetadata('account')
 }
 
 export default function AccountPage() {
-  return <AccountOverview />
+    return <AccountOverview/>
 }

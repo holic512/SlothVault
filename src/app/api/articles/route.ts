@@ -8,15 +8,15 @@
  * @index_tags articles,public,archive,api
  * @author holic512
  */
-import { z } from 'zod'
+import {z} from 'zod'
 
-import { defineRoute } from '@/server/http/handler'
-import { apiOk } from '@/server/http/response'
-import { getCachedPublicArticleList } from '@/server/services/public-article-cache'
+import {defineRoute} from '@/server/http/handler'
+import {apiOk} from '@/server/http/response'
+import {getCachedPublicArticleList} from '@/server/services/public-article-cache'
 
 export const dynamic = 'force-dynamic'
 
 export const GET = defineRoute(async (request) => {
-  const page = z.coerce.number().int().positive().max(1_000_000).parse(request.nextUrl.searchParams.get('page') ?? 1)
-  return apiOk(await getCachedPublicArticleList(page))
+    const page = z.coerce.number().int().positive().max(1_000_000).parse(request.nextUrl.searchParams.get('page') ?? 1)
+    return apiOk(await getCachedPublicArticleList(page))
 })

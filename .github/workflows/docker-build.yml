@@ -11,7 +11,7 @@ name: Build Docker Image and Publish Release
 
 on:
   pull_request:
-    branches: [master, main]
+    branches: [ master, main ]
     paths-ignore:
       - 'integrations/**'
       - 'plugins/README.md'
@@ -21,7 +21,7 @@ on:
       - '.github/workflows/release-deployment.yml'
       - '.github/workflows/release-plugins.yml'
   push:
-    branches: [master, main]
+    branches: [ master, main ]
     paths-ignore:
       - 'integrations/**'
       - 'plugins/README.md'
@@ -113,7 +113,7 @@ jobs:
       source_ref: ${{ needs.validate.outputs.sha }}
 
   build:
-    needs: [validate, verify-plugins]
+    needs: [ validate, verify-plugins ]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     strategy:
@@ -196,7 +196,7 @@ jobs:
 
   publish:
     name: Publish complete application and promote latest
-    needs: [validate, build]
+    needs: [ validate, build ]
     if: needs.validate.outputs.publish == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20

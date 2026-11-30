@@ -8,8 +8,8 @@
  * @index_tags i18n,locale,cookie,next-intl
  * @author holic512
  */
-import { cookies } from 'next/headers'
-import { getRequestConfig } from 'next-intl/server'
+import {cookies} from 'next/headers'
+import {getRequestConfig} from 'next-intl/server'
 
 export const locales = ['en', 'zh'] as const
 export type AppLocale = (typeof locales)[number]
@@ -17,17 +17,17 @@ export const DEFAULT_LOCALE: AppLocale = 'en'
 export const LOCALE_COOKIE = 'sv_locale'
 
 export function isAppLocale(value: string | undefined): value is AppLocale {
-  return Boolean(value && locales.includes(value as AppLocale))
+    return Boolean(value && locales.includes(value as AppLocale))
 }
 
 export default getRequestConfig(async () => {
-  const cookieStore = await cookies()
-  const cookieLocale = cookieStore.get(LOCALE_COOKIE)?.value
-  const locale = isAppLocale(cookieLocale) ? cookieLocale : DEFAULT_LOCALE
-  const messages = (await import(`../../messages/${locale}.json`)).default
+    const cookieStore = await cookies()
+    const cookieLocale = cookieStore.get(LOCALE_COOKIE)?.value
+    const locale = isAppLocale(cookieLocale) ? cookieLocale : DEFAULT_LOCALE
+    const messages = (await import(`../../messages/${locale}.json`)).default
 
-  return {
-    locale,
-    messages,
-  }
+    return {
+        locale,
+        messages,
+    }
 })

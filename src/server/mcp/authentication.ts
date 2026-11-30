@@ -10,21 +10,18 @@
  */
 import 'server-only'
 
-import type { NextRequest } from 'next/server'
+import type {NextRequest} from 'next/server'
 
-import {
-  authenticateMcpApiKey,
-  type McpPrincipal,
-} from '@/server/services/mcp-api-keys'
+import {authenticateMcpApiKey, type McpPrincipal,} from '@/server/services/mcp-api-keys'
 
 function bearerToken(value: string | null) {
-  if (!value) return null
-  const match = /^Bearer\s+([^\s]+)$/i.exec(value)
-  return match?.[1] || null
+    if (!value) return null
+    const match = /^Bearer\s+([^\s]+)$/i.exec(value)
+    return match?.[1] || null
 }
 
 export async function authenticateMcpRequest(request: NextRequest): Promise<McpPrincipal | null> {
-  const key = bearerToken(request.headers.get('authorization'))
-  if (!key) return null
-  return authenticateMcpApiKey(key)
+    const key = bearerToken(request.headers.get('authorization'))
+    if (!key) return null
+    return authenticateMcpApiKey(key)
 }

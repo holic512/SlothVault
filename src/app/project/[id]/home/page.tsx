@@ -1,4 +1,4 @@
-import { resolveProjectPageParams } from '@/server/services/public-content-ids'
+import {resolveProjectPageParams} from '@/server/services/public-content-ids'
 /**
  * @file page.tsx
  * @project SlothVault
@@ -9,18 +9,18 @@ import { resolveProjectPageParams } from '@/server/services/public-content-ids'
  * @index_tags project,public-reader,homepage,fallback,redirect
  * @author holic512
  */
-import { getPageViewer } from '@/server/auth/viewer'
-import { resolveProjectAccess } from '@/server/services/content-access'
-import { redirect } from 'next/navigation'
+import {getPageViewer} from '@/server/auth/viewer'
+import {resolveProjectAccess} from '@/server/services/content-access'
+import {redirect} from 'next/navigation'
 
-import { ProjectHomeView } from '@/components/project/project-home-view'
-import { getCachedProjectHome } from '@/server/services/public-project-cache'
+import {ProjectHomeView} from '@/components/project/project-home-view'
+import {getCachedProjectHome} from '@/server/services/public-project-cache'
 
-export default async function ProjectHomePage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
-  const resolved = await resolveProjectPageParams({ id })
-  const home = await getCachedProjectHome(resolved.projectId)
-  if (!home) redirect(`/project/${id}/docs`)
-  const access = await resolveProjectAccess(resolved.projectId, await getPageViewer())
-  return <ProjectHomeView home={home} access={access} />
+export default async function ProjectHomePage({params}: { params: Promise<{ id: string }> }) {
+    const {id} = await params
+    const resolved = await resolveProjectPageParams({id})
+    const home = await getCachedProjectHome(resolved.projectId)
+    if (!home) redirect(`/project/${id}/docs`)
+    const access = await resolveProjectAccess(resolved.projectId, await getPageViewer())
+    return <ProjectHomeView home={home} access={access}/>
 }

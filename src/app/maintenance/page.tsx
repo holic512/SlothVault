@@ -11,38 +11,38 @@
 import TypographyParagraph from 'antd/es/typography/Paragraph'
 import TypographyText from 'antd/es/typography/Text'
 import TypographyTitle from 'antd/es/typography/Title'
-import { Alert, Card } from 'antd'
+import {Alert, Card} from 'antd'
 
-import { AuthFrame } from '@/components/auth/auth-frame'
-import { createPageMetadata } from '@/i18n/metadata'
-import { readRuntimeInstallationPublicStatus } from '@/server/database/runtime-health'
-import { getTranslations } from 'next-intl/server'
+import {AuthFrame} from '@/components/auth/auth-frame'
+import {createPageMetadata} from '@/i18n/metadata'
+import {readRuntimeInstallationPublicStatus} from '@/server/database/runtime-health'
+import {getTranslations} from 'next-intl/server'
 
 export const dynamic = 'force-dynamic'
 
 export async function generateMetadata() {
-  return createPageMetadata('maintenance')
+    return createPageMetadata('maintenance')
 }
 
 export default async function MaintenancePage() {
-  const status = await readRuntimeInstallationPublicStatus()
-  const t = await getTranslations('Maintenance')
-  return (
-    <AuthFrame>
-      <Card className="auth-card" variant="borderless">
-        <div className="auth-heading">
-          <TypographyText className="auth-kicker">{t('kicker')}</TypographyText>
-          <TypographyTitle level={1}>{t('title')}</TypographyTitle>
-          <TypographyParagraph type="secondary">
-            {t('description')}
-          </TypographyParagraph>
-        </div>
-        <Alert
-          type="error"
-          showIcon
-          title={status.error || t('unavailable')}
-        />
-      </Card>
-    </AuthFrame>
-  )
+    const status = await readRuntimeInstallationPublicStatus()
+    const t = await getTranslations('Maintenance')
+    return (
+        <AuthFrame>
+            <Card className="auth-card" variant="borderless">
+                <div className="auth-heading">
+                    <TypographyText className="auth-kicker">{t('kicker')}</TypographyText>
+                    <TypographyTitle level={1}>{t('title')}</TypographyTitle>
+                    <TypographyParagraph type="secondary">
+                        {t('description')}
+                    </TypographyParagraph>
+                </div>
+                <Alert
+                    type="error"
+                    showIcon
+                    title={status.error || t('unavailable')}
+                />
+            </Card>
+        </AuthFrame>
+    )
 }

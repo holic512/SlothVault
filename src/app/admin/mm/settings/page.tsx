@@ -8,10 +8,10 @@
  * @index_tags admin,settings,routing,redirect
  * @author holic512
  */
-import { redirect } from 'next/navigation'
+import {redirect} from 'next/navigation'
 
-import { getSettingsSectionPath } from '@/lib/admin-settings-draft'
+import {getSettingsSectionPath} from '@/lib/admin-settings-draft'
 
 export default function SettingsPage() {
-  redirect(getSettingsSectionPath('branding'))
+    redirect(getSettingsSectionPath('branding'))
 }

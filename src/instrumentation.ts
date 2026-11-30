@@ -9,8 +9,8 @@
  * @author holic512
  */
 export async function register() {
-  if (process.env.NEXT_RUNTIME === 'nodejs') {
-    const { initializeNodeRuntime } = await import('./instrumentation-node')
-    await initializeNodeRuntime()
-  }
+    if (process.env.NEXT_RUNTIME === 'nodejs') {
+        const {initializeNodeRuntime} = await import('./instrumentation-node')
+        await initializeNodeRuntime()
+    }
 }

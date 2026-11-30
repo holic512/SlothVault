@@ -9,59 +9,58 @@
  * @author holic512
  */
 import 'server-only'
-import { withUserAttribution } from './user-attribution'
+import {withUserAttribution} from './user-attribution'
 
-import type { Prisma } from '@generated/prisma-postgresql/client'
+import type {Prisma} from '@generated/prisma-postgresql/client'
 
-import { getDatabaseClient } from '@/server/database/client'
-import { configuredDatabaseProvider } from '@/server/database/client'
+import {configuredDatabaseProvider, getDatabaseClient} from '@/server/database/client'
 
 export type UnitOfWorkOptions = {
-  isolationLevel?: Prisma.TransactionIsolationLevel
-  maxWait?: number
-  timeout?: number
-  mode?: 'read' | 'write'
+    isolationLevel?: Prisma.TransactionIsolationLevel
+    maxWait?: number
+    timeout?: number
+    mode?: 'read' | 'write'
 }
 
 const globalForUnitOfWork = globalThis as unknown as {
-  slothVaultSqliteWriteQueue?: Promise<void>
+    slothVaultSqliteWriteQueue?: Promise<void>
 }
 
 async function withSqliteWriteMutex<T>(operation: () => Promise<T>) {
-  const previous = globalForUnitOfWork.slothVaultSqliteWriteQueue ?? Promise.resolve()
-  let releaseQueue: (() => void) | undefined
-  const current = new Promise<void>((resolveQueue) => {
-    releaseQueue = resolveQueue
-  })
-  const tail = previous.then(() => current)
-  globalForUnitOfWork.slothVaultSqliteWriteQueue = tail
-  await previous
+    const previous = globalForUnitOfWork.slothVaultSqliteWriteQueue ?? Promise.resolve()
+    let releaseQueue: (() => void) | undefined
+    const current = new Promise<void>((resolveQueue) => {
+        releaseQueue = resolveQueue
+    })
+    const tail = previous.then(() => current)
+    globalForUnitOfWork.slothVaultSqliteWriteQueue = tail
+    await previous
 
-  try {
-    return await operation()
-  } finally {
-    releaseQueue?.()
-    if (globalForUnitOfWork.slothVaultSqliteWriteQueue === tail) {
-      globalForUnitOfWork.slothVaultSqliteWriteQueue = undefined
+    try {
+        return await operation()
+    } finally {
+        releaseQueue?.()
+        if (globalForUnitOfWork.slothVaultSqliteWriteQueue === tail) {
+            globalForUnitOfWork.slothVaultSqliteWriteQueue = undefined
+        }
     }
-  }
 }
 
 export class UnitOfWork {
-  execute<T>(
-    operation: (transaction: Prisma.TransactionClient) => Promise<T>,
-    options: UnitOfWorkOptions = {},
-  ) {
-    const run = () => getDatabaseClient().$transaction((tx) => operation(withUserAttribution(tx)), {
-      ...(options.isolationLevel ? { isolationLevel: options.isolationLevel } : {}),
-      ...(options.maxWait !== undefined ? { maxWait: options.maxWait } : {}),
-      ...(options.timeout !== undefined ? { timeout: options.timeout } : {}),
-    })
-    if (options.mode !== 'read' && configuredDatabaseProvider() === 'sqlite') {
-      return withSqliteWriteMutex(run)
+    execute<T>(
+        operation: (transaction: Prisma.TransactionClient) => Promise<T>,
+        options: UnitOfWorkOptions = {},
+    ) {
+        const run = () => getDatabaseClient().$transaction((tx) => operation(withUserAttribution(tx)), {
+            ...(options.isolationLevel ? {isolationLevel: options.isolationLevel} : {}),
+            ...(options.maxWait !== undefined ? {maxWait: options.maxWait} : {}),
+            ...(options.timeout !== undefined ? {timeout: options.timeout} : {}),
+        })
+        if (options.mode !== 'read' && configuredDatabaseProvider() === 'sqlite') {
+            return withSqliteWriteMutex(run)
+        }
+        return run()
     }
-    return run()
-  }
 }
 
 export const unitOfWork = new UnitOfWork()

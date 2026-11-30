@@ -8,14 +8,18 @@
  * @index_tags docker,smoke-test,arm64,native,release
  * @author holic512
  */
-import { execFileSync } from 'node:child_process'
-import { randomUUID } from 'node:crypto'
+import {execFileSync} from 'node:child_process'
+import {randomUUID} from 'node:crypto'
 
 const [image, platform, version, tag, sha] = process.argv.slice(2)
 if (!image || !['linux/amd64', 'linux/arm64'].includes(platform) || !version || !tag || !/^[a-f0-9]{40}$/.test(sha ?? '')) {
-  throw new Error('Usage: docker-smoke.mjs IMAGE PLATFORM VERSION TAG COMMIT_SHA')
+    throw new Error('Usage: docker-smoke.mjs IMAGE PLATFORM VERSION TAG COMMIT_SHA')
 }
-const docker = args => execFileSync('docker', args, { encoding: 'utf8', timeout: 60_000, stdio: ['pipe', 'pipe', 'pipe'] })
+const docker = args => execFileSync('docker', args, {
+    encoding: 'utf8',
+    timeout: 60_000,
+    stdio: ['pipe', 'pipe', 'pipe']
+})
 const nativeChecks = `
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -40,37 +44,42 @@ execFileSync(process.execPath, ['node_modules/prisma/build/index.js', '--version
 console.log('Native SQLite, Argon2, Sharp, Prisma and release identity: passed');
 `
 const nativeResult = execFileSync('docker', ['run', '--rm', '-i', '--platform', platform, '--entrypoint', 'node',
-  '-e', `EXPECTED_ARCH=${platform === 'linux/amd64' ? 'x64' : 'arm64'}`, '-e', `EXPECTED_VERSION=${version}`,
-  '-e', `EXPECTED_TAG=${tag}`, '-e', `EXPECTED_SHA=${sha}`, image, '--input-type=module', '-'],
-{ input: nativeChecks, encoding: 'utf8', timeout: 60_000 })
+        '-e', `EXPECTED_ARCH=${platform === 'linux/amd64' ? 'x64' : 'arm64'}`, '-e', `EXPECTED_VERSION=${version}`,
+        '-e', `EXPECTED_TAG=${tag}`, '-e', `EXPECTED_SHA=${sha}`, image, '--input-type=module', '-'],
+    {input: nativeChecks, encoding: 'utf8', timeout: 60_000})
 process.stdout.write(nativeResult)
 const name = `slothvault-smoke-${randomUUID()}`
 let started = false
 try {
-  docker(['run', '--detach', '--name', name, '--platform', platform, '--publish', '127.0.0.1::3000', image])
-  started = true
-  const address = docker(['port', name, '3000/tcp']).trim()
-  if (!/^127\.0\.0\.1:\d+$/.test(address)) throw new Error('Unexpected smoke container port')
-  const deadline = Date.now() + 120_000
-  let lastError
-  let ready = false
-  while (Date.now() < deadline) {
-    try {
-      const response = await fetch(`http://${address}/api/install/status`, { signal: AbortSignal.timeout(2000) })
-      if (!response.ok) throw new Error(`Installation status returned HTTP ${response.status}`)
-      const body = await response.json()
-      if (body.code !== 0 || body.data?.status !== 'UNCONFIGURED') throw new Error('Unexpected first-install state')
-      ready = true
-      break
-    } catch (error) { lastError = error }
-    await new Promise(resolve => setTimeout(resolve, 2000))
-  }
-  if (!ready) throw new Error(`Application did not become ready: ${lastError?.message}`)
-  console.log(`${platform} application installation status: passed`)
+    docker(['run', '--detach', '--name', name, '--platform', platform, '--publish', '127.0.0.1::3000', image])
+    started = true
+    const address = docker(['port', name, '3000/tcp']).trim()
+    if (!/^127\.0\.0\.1:\d+$/.test(address)) throw new Error('Unexpected smoke container port')
+    const deadline = Date.now() + 120_000
+    let lastError
+    let ready = false
+    while (Date.now() < deadline) {
+        try {
+            const response = await fetch(`http://${address}/api/install/status`, {signal: AbortSignal.timeout(2000)})
+            if (!response.ok) throw new Error(`Installation status returned HTTP ${response.status}`)
+            const body = await response.json()
+            if (body.code !== 0 || body.data?.status !== 'UNCONFIGURED') throw new Error('Unexpected first-install state')
+            ready = true
+            break
+        } catch (error) {
+            lastError = error
+        }
+        await new Promise(resolve => setTimeout(resolve, 2000))
+    }
+    if (!ready) throw new Error(`Application did not become ready: ${lastError?.message}`)
+    console.log(`${platform} application installation status: passed`)
 } catch (error) {
-  if (started) process.stderr.write(docker(['logs', '--tail', '60', name]))
-  throw error
+    if (started) process.stderr.write(docker(['logs', '--tail', '60', name]))
+    throw error
 } finally {
-  // A unique name ensures cleanup cannot affect another task's application.
-  try { docker(['rm', '--force', '--volumes', name]) } catch { /* Container creation may have failed. */ }
+    // A unique name ensures cleanup cannot affect another task's application.
+    try {
+        docker(['rm', '--force', '--volumes', name])
+    } catch { /* Container creation may have failed. */
+    }
 }

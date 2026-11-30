@@ -1,35 +1,111 @@
 .document-workspace {
-  min-width: 0;
-  color: var(--sv-text);
-  background: var(--sv-surface);
+    min-width: 0;
+    color: var(--sv-text);
+    background: var(--sv-surface);
 }
 
-.document-workspace[data-fill] { height: 100%; overflow: auto; }
+.document-workspace[data-fill] {
+    height: 100%;
+    overflow: auto;
+}
 
 .document-workspace-header, .document-workspace-header > div:last-child, .document-tool-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
 }
-.document-workspace-header, .document-tools { border-bottom: 1px solid var(--sv-border); padding: 12px 16px; }
-.document-workspace-header { justify-content: space-between; }
-.document-workspace-header > div:first-child > span { display: block; color: var(--sv-text-muted); }
-.document-paper { max-width: 960px; margin-inline: auto; padding: 18px clamp(16px, 3vw, 48px) 48px; overflow-wrap: anywhere; }
+
+.document-workspace-header, .document-tools {
+    border-bottom: 1px solid var(--sv-border);
+    padding: 12px 16px;
+}
+
+.document-workspace-header {
+    justify-content: space-between;
+}
+
+.document-workspace-header > div:first-child > span {
+    display: block;
+    color: var(--sv-text-muted);
+}
+
+.document-paper {
+    max-width: 960px;
+    margin-inline: auto;
+    padding: 18px clamp(16px, 3vw, 48px) 48px;
+    overflow-wrap: anywhere;
+}
 
 /* stylelint-disable selector-class-pattern -- Class names supplied by ProseMirror. */
-.document-paper .ProseMirror { min-height: 280px; outline: none; white-space: pre-wrap; }
-.document-paper .ProseMirror:focus-visible { outline: 1px solid var(--sv-border); outline-offset: 6px; }
-.document-paper .ProseMirror-selectednode { outline: 2px solid var(--sv-accent); outline-offset: 2px; }
+.document-paper .ProseMirror {
+    min-height: 280px;
+    outline: none;
+    white-space: pre-wrap;
+}
+
+.document-paper .ProseMirror:focus-visible {
+    outline: 1px solid var(--sv-border);
+    outline-offset: 6px;
+}
+
+.document-paper .ProseMirror-selectednode {
+    outline: 2px solid var(--sv-accent);
+    outline-offset: 2px;
+}
+
 /* stylelint-enable selector-class-pattern */
 
-.document-paper [data-document-container] { padding: 10px 16px; border: 1px solid var(--sv-border); }
-.document-paper [data-document-container]::before { content: attr(data-title); color: var(--sv-text-muted); }
-.document-object { cursor: pointer; }
-.document-inspector { margin: 12px 0 0; padding: 8px 12px; border: 1px solid var(--sv-border); }
-.document-inspector legend, .document-fields label { color: var(--sv-text-muted); }
-.document-fields { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; padding-top: 8px; }
-.document-fields label { display: grid; gap: 4px; min-width: 100px; }
-.document-fields table { width: 100%; max-width: 480px; text-align: start; }
-.document-fields caption { text-align: start; }
-.document-error { white-space: pre-wrap; max-height: 160px; overflow: auto; }
+.document-paper [data-document-container] {
+    padding: 10px 16px;
+    border: 1px solid var(--sv-border);
+}
+
+.document-paper [data-document-container]::before {
+    content: attr(data-title);
+    color: var(--sv-text-muted);
+}
+
+.document-object {
+    cursor: pointer;
+}
+
+.document-inspector {
+    margin: 12px 0 0;
+    padding: 8px 12px;
+    border: 1px solid var(--sv-border);
+}
+
+.document-inspector legend, .document-fields label {
+    color: var(--sv-text-muted);
+}
+
+.document-fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: end;
+    padding-top: 8px;
+}
+
+.document-fields label {
+    display: grid;
+    gap: 4px;
+    min-width: 100px;
+}
+
+.document-fields table {
+    width: 100%;
+    max-width: 480px;
+    text-align: start;
+}
+
+.document-fields caption {
+    text-align: start;
+}
+
+.document-error {
+    white-space: pre-wrap;
+    max-height: 160px;
+    overflow: auto;
+}

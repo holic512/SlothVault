@@ -8,22 +8,23 @@
  * @index_tags admin,auth-guard,layout,server-component
  * @author holic512
  */
-import { cookies } from 'next/headers'
-import { redirect } from 'next/navigation'
+import {cookies} from 'next/headers'
+import {redirect} from 'next/navigation'
 
-import { AdminShell } from '@/components/admin/admin-shell'
-import { AdminTypographyProvider } from '@/components/admin/admin-typography-provider'
-import { isAdminRole } from '@/server/auth/roles'
-import { readSessionToken, SESSION_COOKIE } from '@/server/auth/session'
-import { getSystemBranding } from '@/server/services/system-branding'
+import {AdminShell} from '@/components/admin/admin-shell'
+import {AdminTypographyProvider} from '@/components/admin/admin-typography-provider'
+import {isAdminRole} from '@/server/auth/roles'
+import {readSessionToken, SESSION_COOKIE} from '@/server/auth/session'
+import {getSystemBranding} from '@/server/services/system-branding'
 
 export const dynamic = 'force-dynamic'
 
-export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const cookieStore = await cookies()
-  const session = await readSessionToken(cookieStore.get(SESSION_COOKIE)?.value)
-  if (!session) redirect('/login?next=/admin/mm')
-  if (!isAdminRole(session.User.role)) redirect('/account')
+export default async function AdminLayout({children}: { children: React.ReactNode }) {
+    const cookieStore = await cookies()
+    const session = await readSessionToken(cookieStore.get(SESSION_COOKIE)?.value)
+    if (!session) redirect('/login?next=/admin/mm')
+    if (!isAdminRole(session.User.role)) redirect('/account')
 
-  return <AdminTypographyProvider><AdminShell branding={await getSystemBranding()}>{children}</AdminShell></AdminTypographyProvider>
+    return <AdminTypographyProvider><AdminShell
+        branding={await getSystemBranding()}>{children}</AdminShell></AdminTypographyProvider>
 }

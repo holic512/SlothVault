@@ -8,14 +8,14 @@
  * @index_tags api,admin,system-update,release,github
  * @author holic512
  */
-import { requireAdminSession } from '@/server/auth/session'
-import { defineRoute } from '@/server/http/handler'
-import { apiOk } from '@/server/http/response'
-import { getSystemUpdateInfo } from '@/server/services/system-update'
+import {requireAdminSession} from '@/server/auth/session'
+import {defineRoute} from '@/server/http/handler'
+import {apiOk} from '@/server/http/response'
+import {getSystemUpdateInfo} from '@/server/services/system-update'
 
 export const dynamic = 'force-dynamic'
 
 export const GET = defineRoute(async (request) => {
-  await requireAdminSession(request)
-  return apiOk(await getSystemUpdateInfo({ forceRefresh: request.nextUrl.searchParams.get('refresh') === '1' }))
+    await requireAdminSession(request)
+    return apiOk(await getSystemUpdateInfo({forceRefresh: request.nextUrl.searchParams.get('refresh') === '1'}))
 })

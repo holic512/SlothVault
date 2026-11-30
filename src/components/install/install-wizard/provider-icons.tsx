@@ -8,12 +8,12 @@
  * @index_tags install,database,providers,icons
  * @author holic512
  */
-import { CloudServerOutlined, DatabaseOutlined, HddOutlined } from '@ant-design/icons'
+import {CloudServerOutlined, DatabaseOutlined, HddOutlined} from '@ant-design/icons'
 
-import type { DatabaseProvider } from './types'
+import type {DatabaseProvider} from './types'
 
 export const providerIcons = {
-  sqlite: <HddOutlined />,
-  mysql: <CloudServerOutlined />,
-  postgresql: <DatabaseOutlined />,
+    sqlite: <HddOutlined/>,
+    mysql: <CloudServerOutlined/>,
+    postgresql: <DatabaseOutlined/>,
 } satisfies Record<DatabaseProvider, React.ReactNode>

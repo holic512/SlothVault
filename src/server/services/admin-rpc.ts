@@ -10,13 +10,13 @@
  */
 import 'server-only'
 
-import { testEvidenceEndpoint } from '@/server/services/release-evidence-chain'
-import { getConfigValue, resolveSolanaRpcUrl } from '@/server/services/system-config'
-import { RPC_NODES, type RpcConfigKey, type RpcNodeTestResult } from '@/types/admin-rpc'
+import {testEvidenceEndpoint} from '@/server/services/release-evidence-chain'
+import {getConfigValue, resolveSolanaRpcUrl} from '@/server/services/system-config'
+import {RPC_NODES, type RpcConfigKey, type RpcNodeTestResult} from '@/types/admin-rpc'
 
 export async function testAdminRpcNode(key: RpcConfigKey, signal?: AbortSignal): Promise<RpcNodeTestResult> {
-  const node = RPC_NODES.find((item) => item.key === key)!
-  const endpoint = resolveSolanaRpcUrl(node.network, node.fallback, await getConfigValue(key))
-  const { status, latencyMs, errorCode, httpStatus } = await testEvidenceEndpoint(endpoint, signal)
-  return { key, endpoint, testedAt: new Date().toISOString(), status, latencyMs, errorCode, httpStatus }
+    const node = RPC_NODES.find((item) => item.key === key)!
+    const endpoint = resolveSolanaRpcUrl(node.network, node.fallback, await getConfigValue(key))
+    const {status, latencyMs, errorCode, httpStatus} = await testEvidenceEndpoint(endpoint, signal)
+    return {key, endpoint, testedAt: new Date().toISOString(), status, latencyMs, errorCode, httpStatus}
 }

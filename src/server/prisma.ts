@@ -10,13 +10,13 @@
  */
 import 'server-only'
 
-import type { AppPrismaClient } from '@/server/database/client'
-import { getDatabaseClient } from '@/server/database/client'
+import type {AppPrismaClient} from '@/server/database/client'
+import {getDatabaseClient} from '@/server/database/client'
 
 export const prisma = new Proxy({} as AppPrismaClient, {
-  get(_target, property) {
-    const client = getDatabaseClient()
-    const value = Reflect.get(client, property, client) as unknown
-    return typeof value === 'function' ? value.bind(client) : value
-  },
+    get(_target, property) {
+        const client = getDatabaseClient()
+        const value = Reflect.get(client, property, client) as unknown
+        return typeof value === 'function' ? value.bind(client) : value
+    },
 })

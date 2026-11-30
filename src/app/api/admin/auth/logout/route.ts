@@ -8,4 +8,4 @@
  * @index_tags auth,logout,compatibility
  * @author holic512
  */
-export { POST } from '@/app/api/auth/logout/route'
+export {POST} from '@/app/api/auth/logout/route'

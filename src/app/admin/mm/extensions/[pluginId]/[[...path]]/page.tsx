@@ -8,9 +8,10 @@
  * @index_tags plugins,routing,pages
  * @author holic512
  */
-import { PluginPageView } from '@/components/plugins/plugin-ui'
+import {PluginPageView} from '@/components/plugins/plugin-ui'
+
 export const dynamic = 'force-dynamic'
-export default async function ExtensionPage({ params }: { params: Promise<{ pluginId: string; path?: string[] }> }) {
-  const { pluginId, path } = await params
-  return <PluginPageView pluginId={pluginId} surface="admin" path={path} />
+export default async function ExtensionPage({params}: { params: Promise<{ pluginId: string; path?: string[] }> }) {
+    const {pluginId, path} = await params
+    return <PluginPageView pluginId={pluginId} surface="admin" path={path}/>
 }

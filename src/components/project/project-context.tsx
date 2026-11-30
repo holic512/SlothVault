@@ -9,30 +9,30 @@
  * @author holic512
  */
 export type PublicProject = {
-  id: string
-  projectName: string
-  avatar: string | null
-  status: number
-  updatedAt: string
+    id: string
+    projectName: string
+    avatar: string | null
+    status: number
+    updatedAt: string
 }
 
 export type ProjectVersion = {
-  id: string
-  version: string
-  description: string | null
-  weight: number
-  releaseId: string
-  releaseHash: string
-  manifestVersion: number
-  publishedAt: string
+    id: string
+    version: string
+    description: string | null
+    weight: number
+    releaseId: string
+    releaseHash: string
+    manifestVersion: number
+    publishedAt: string
 }
 
 export type ProjectMenu = {
-  key: string
-  label: string
-  icon?: string | null
-  url: string | null
-  isExternal: boolean
-  weight: number
-  children: ProjectMenu[]
+    key: string
+    label: string
+    icon?: string | null
+    url: string | null
+    isExternal: boolean
+    weight: number
+    children: ProjectMenu[]
 }

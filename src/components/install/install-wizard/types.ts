@@ -8,38 +8,38 @@
  * @index_tags install,types,database,status,forms
  * @author holic512
  */
-import type { useTranslations } from 'next-intl'
+import type {useTranslations} from 'next-intl'
 
 export type DatabaseProvider = 'sqlite' | 'mysql' | 'postgresql'
 
 export type InstallationStatus =
-  | 'UNCONFIGURED'
-  | 'CONFIGURING'
-  | 'SCHEMA_READY'
-  | 'INSTALLED'
-  | 'MAINTENANCE'
+    | 'UNCONFIGURED'
+    | 'CONFIGURING'
+    | 'SCHEMA_READY'
+    | 'INSTALLED'
+    | 'MAINTENANCE'
 
 export type InstallStatusResponse = {
-  status: InstallationStatus
-  provider?: DatabaseProvider | null
-  message?: string | null
-  error?: string | null
+    status: InstallationStatus
+    provider?: DatabaseProvider | null
+    message?: string | null
+    error?: string | null
 }
 
 export type ConnectionValues = {
-  host?: string
-  port?: number
-  database?: string
-  username?: string
-  password?: string
-  tlsEnabled?: boolean
-  caPem?: string
+    host?: string
+    port?: number
+    database?: string
+    username?: string
+    password?: string
+    tlsEnabled?: boolean
+    caPem?: string
 }
 
 export type AdminValues = {
-  username: string
-  password: string
-  confirmPassword: string
+    username: string
+    password: string
+    confirmPassword: string
 }
 
 export type DatabaseConfig = Record<string, string | number | boolean>

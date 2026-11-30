@@ -9,19 +9,22 @@
  * @author holic512
  */
 import 'server-only'
-import { z } from 'zod'
-import { legacyProjectMenuSchema } from './database-schema'
-import { parsePublicIdLegacyRow } from './legacy-v2-20'
-import type { RecordStore } from './record-store'
+import {z} from 'zod'
+import {legacyProjectMenuSchema} from './database-schema'
+import {parsePublicIdLegacyRow} from './legacy-v2-20'
+import type {RecordStore} from './record-store'
 
 export function parseMenuLegacyRow(key: string, value: unknown): { id: string } {
-  return key === 'projectMenus' ? legacyProjectMenuSchema.parse(value) : parsePublicIdLegacyRow(key, value)
+    return key === 'projectMenus' ? legacyProjectMenuSchema.parse(value) : parsePublicIdLegacyRow(key, value)
 }
 
 export function addLegacyMenuIcons(data: Record<string, unknown>) {
-  return { ...data, projectMenus: z.array(legacyProjectMenuSchema).parse(data.projectMenus).map(row => ({ ...row, icon: null })) }
+    return {
+        ...data,
+        projectMenus: z.array(legacyProjectMenuSchema).parse(data.projectMenus).map(row => ({...row, icon: null}))
+    }
 }
 
 export function convertMenuIconStore(store: RecordStore) {
-  store.statement("UPDATE records SET json=json_set(json,'$.icon',NULL) WHERE collection='projectMenus'").run()
+    store.statement("UPDATE records SET json=json_set(json,'$.icon',NULL) WHERE collection='projectMenus'").run()
 }

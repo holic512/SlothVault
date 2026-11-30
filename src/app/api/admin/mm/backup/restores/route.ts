@@ -8,22 +8,29 @@
  * @index_tags api,admin,backup,restore,persistence
  * @author holic512
  */
-import { after } from 'next/server'
-import { z } from 'zod'
-import { requireAdminSession } from '@/server/auth/session'
-import { defineRoute } from '@/server/http/handler'
-import { readJson } from '@/server/http/request'
-import { apiOk } from '@/server/http/response'
-import { failQueuedBackup, queueCompleteRestore, runCompleteRestore } from '@/server/services/admin-backup/complete'
+import {after} from 'next/server'
+import {z} from 'zod'
+import {requireAdminSession} from '@/server/auth/session'
+import {defineRoute} from '@/server/http/handler'
+import {readJson} from '@/server/http/request'
+import {apiOk} from '@/server/http/response'
+import {failQueuedBackup, queueCompleteRestore, runCompleteRestore} from '@/server/services/admin-backup/complete'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
 export const POST = defineRoute(async (request) => {
-  const session = await requireAdminSession(request)
-  const body = await readJson(request, z.object({ previewId: z.string().uuid(), confirm: z.literal('RESTORE_BACKUP') }).strict(), { maxBytes: 4096 })
-  const job = await queueCompleteRestore(body.previewId, session.userId)
-  try { after(() => runCompleteRestore(job, body.previewId, session.id)) }
-  catch (error) { await failQueuedBackup(job, error); throw error }
-  return apiOk(job, 'Restore queued', 202)
-}, { lockMode: 'none', cacheControl: 'no-store' })
+    const session = await requireAdminSession(request)
+    const body = await readJson(request, z.object({
+        previewId: z.string().uuid(),
+        confirm: z.literal('RESTORE_BACKUP')
+    }).strict(), {maxBytes: 4096})
+    const job = await queueCompleteRestore(body.previewId, session.userId)
+    try {
+        after(() => runCompleteRestore(job, body.previewId, session.id))
+    } catch (error) {
+        await failQueuedBackup(job, error);
+        throw error
+    }
+    return apiOk(job, 'Restore queued', 202)
+}, {lockMode: 'none', cacheControl: 'no-store'})

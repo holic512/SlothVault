@@ -8,24 +8,24 @@
  * @index_tags api,admin,evidence,prepare,wallet
  * @author holic512
  */
-import { z } from 'zod'
+import {z} from 'zod'
 
-import { requireAdminSession } from '@/server/auth/session'
-import { defineRoute } from '@/server/http/handler'
-import { readJson } from '@/server/http/request'
-import { apiOk } from '@/server/http/response'
-import { prepareEvidence } from '@/server/services/release-evidence'
+import {requireAdminSession} from '@/server/auth/session'
+import {defineRoute} from '@/server/http/handler'
+import {readJson} from '@/server/http/request'
+import {apiOk} from '@/server/http/response'
+import {prepareEvidence} from '@/server/services/release-evidence'
 
 const schema = z.object({
-  subject: z.object({ type: z.literal('projectVersion'), projectVersionId: z.coerce.number().int().positive() }),
-  network: z.enum(['mainnet', 'devnet']),
-  signerAddress: z.string().min(32).max(64),
+    subject: z.object({type: z.literal('projectVersion'), projectVersionId: z.coerce.number().int().positive()}),
+    network: z.enum(['mainnet', 'devnet']),
+    signerAddress: z.string().min(32).max(64),
 })
 
 export const dynamic = 'force-dynamic'
 
 export const POST = defineRoute(async (request) => {
-  const session = await requireAdminSession(request)
-  const body = await readJson(request, schema)
-  return apiOk(await prepareEvidence({ ...body, issuerUserId: session.User.id }))
+    const session = await requireAdminSession(request)
+    const body = await readJson(request, schema)
+    return apiOk(await prepareEvidence({...body, issuerUserId: session.User.id}))
 })

@@ -11,25 +11,25 @@
 import 'server-only'
 
 export function releaseManifestResponse(
-  request: Request,
-  release: { bytes: Uint8Array; releaseId: string; releaseHash: string },
+    request: Request,
+    release: { bytes: Uint8Array; releaseId: string; releaseHash: string },
 ) {
-  const etag = `"${release.releaseHash}"`
-  const headers = new Headers({
-    'Cache-Control': 'private, no-store',
-    'Content-Disposition': `attachment; filename="slothvault-${release.releaseId}.manifest.json"`,
-    'Content-Type': 'application/json; charset=utf-8',
-    ETag: etag,
-    'X-Content-SHA256': release.releaseHash,
-  })
-  const requestEtags = request.headers.get('if-none-match')
-  if (
-    requestEtags?.split(',').some((candidate) => {
-      const normalized = candidate.trim()
-      return normalized === '*' || normalized === etag || normalized === `W/${etag}`
+    const etag = `"${release.releaseHash}"`
+    const headers = new Headers({
+        'Cache-Control': 'private, no-store',
+        'Content-Disposition': `attachment; filename="slothvault-${release.releaseId}.manifest.json"`,
+        'Content-Type': 'application/json; charset=utf-8',
+        ETag: etag,
+        'X-Content-SHA256': release.releaseHash,
     })
-  ) {
-    return new Response(null, { status: 304, headers })
-  }
-  return new Response(Buffer.from(release.bytes), { status: 200, headers })
+    const requestEtags = request.headers.get('if-none-match')
+    if (
+        requestEtags?.split(',').some((candidate) => {
+            const normalized = candidate.trim()
+            return normalized === '*' || normalized === etag || normalized === `W/${etag}`
+        })
+    ) {
+        return new Response(null, {status: 304, headers})
+    }
+    return new Response(Buffer.from(release.bytes), {status: 200, headers})
 }

@@ -10,43 +10,40 @@
  */
 import 'server-only'
 
-import {
-  DatabaseConfigurationError,
-  readDatabaseConfiguration,
-} from '@/server/database/config-store'
-import type { InstallationPublicStatus } from '@/server/database/types'
+import {DatabaseConfigurationError, readDatabaseConfiguration,} from '@/server/database/config-store'
+import type {InstallationPublicStatus} from '@/server/database/types'
 
 export function readInstallationPublicStatus(): InstallationPublicStatus {
-  try {
-    const configuration = readDatabaseConfiguration()
-    if (!configuration) return { status: 'UNCONFIGURED', provider: null }
+    try {
+        const configuration = readDatabaseConfiguration()
+        if (!configuration) return {status: 'UNCONFIGURED', provider: null}
 
-    const connection = configuration.connection
-    const summary =
-      connection.provider === 'sqlite'
-        ? { database: 'slothvault.db' }
-        : {
-            host: connection.config.host,
-            database: connection.config.database,
-          }
-    return {
-      status: configuration.status,
-      provider: configuration.provider,
-      ...summary,
+        const connection = configuration.connection
+        const summary =
+            connection.provider === 'sqlite'
+                ? {database: 'slothvault.db'}
+                : {
+                    host: connection.config.host,
+                    database: connection.config.database,
+                }
+        return {
+            status: configuration.status,
+            provider: configuration.provider,
+            ...summary,
+        }
+    } catch (error) {
+        const message =
+            error instanceof DatabaseConfigurationError
+                ? error.message
+                : 'Unable to resolve installation state'
+        return {
+            status: 'MAINTENANCE',
+            provider: null,
+            error: message,
+        }
     }
-  } catch (error) {
-    const message =
-      error instanceof DatabaseConfigurationError
-        ? error.message
-        : 'Unable to resolve installation state'
-    return {
-      status: 'MAINTENANCE',
-      provider: null,
-      error: message,
-    }
-  }
 }
 
 export function isInstallationApiPath(pathname: string) {
-  return pathname === '/api/install' || pathname.startsWith('/api/install/')
+    return pathname === '/api/install' || pathname.startsWith('/api/install/')
 }

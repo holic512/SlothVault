@@ -1,15 +1,15 @@
-import { HomepageEditor } from '@/components/admin/homepage-editor'
-import { createPageMetadata } from '@/i18n/metadata'
+import {HomepageEditor} from '@/components/admin/homepage-editor'
+import {createPageMetadata} from '@/i18n/metadata'
 
 export async function generateMetadata() {
-  return createPageMetadata('adminProjectHome')
+    return createPageMetadata('adminProjectHome')
 }
 
 export default async function ProjectHomepagePage({
-  params,
-}: {
-  params: Promise<{ id: string }>
+                                                      params,
+                                                  }: {
+    params: Promise<{ id: string }>
 }) {
-  const { id } = await params
-  return <HomepageEditor key={id} projectId={id} />
+    const {id} = await params
+    return <HomepageEditor key={id} projectId={id}/>
 }

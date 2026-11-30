@@ -22,7 +22,7 @@ from pathlib import Path
 if sys.version_info < (3, 10):
     raise SystemExit("SlothVault deployment requires Python 3.10 or newer.")
 
-VERSION = "1.1.5"
+VERSION = "1.1.6"
 DEFAULT_ROOT = Path("/data/slothvault")
 
 OPERATIONS = (

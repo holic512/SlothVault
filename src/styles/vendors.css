@@ -10,826 +10,825 @@
  */
 
 .mobile-nav-drawer .ant-drawer-header {
-  border-bottom-color: var(--sv-border);
+    border-bottom-color: var(--sv-border);
 }
 
 .admin-mobile-drawer .ant-drawer-header {
-  min-height: 46px;
-  padding: 0 12px;
-  border-bottom-color: var(--sv-border);
+    min-height: 46px;
+    padding: 0 12px;
+    border-bottom-color: var(--sv-border);
 }
 
 .admin-mobile-drawer .ant-drawer-title {
-  font-size: var(--sv-admin-font-dialog-title);
-  font-weight: var(--sv-admin-weight-strong);
+    font-size: var(--sv-admin-font-dialog-title);
+    font-weight: var(--sv-admin-weight-strong);
 }
 
 .admin-mobile-drawer .ant-drawer-body {
-  padding: 5px 4px !important;
+    padding: 5px 4px !important;
 }
 
 .mobile-nav-drawer .ant-drawer-content {
-  background: var(--sv-bg-solid);
+    background: var(--sv-bg-solid);
 }
 
 .admin-mobile-drawer .ant-drawer-content {
-  background: var(--sv-bg-solid);
+    background: var(--sv-bg-solid);
 }
 
 .sloth-wallet-button.wallet-adapter-button {
-  height: 38px;
-  padding: 0 14px;
-  border: 1px solid rgb(var(--sv-primary-rgb), 0.32);
-  font-family: var(--sv-font-body);
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 36px;
-  transition: var(--sv-motion-fast) var(--sv-ease-standard);
-  border-color: var(--sv-control-border);
-  border-radius: var(--sv-radius-sm);
-  background: var(--sv-bg-solid);
-  color: var(--sv-text);
+    height: 38px;
+    padding: 0 14px;
+    border: 1px solid rgb(var(--sv-primary-rgb), 0.32);
+    font-family: var(--sv-font-body);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 36px;
+    transition: var(--sv-motion-fast) var(--sv-ease-standard);
+    border-color: var(--sv-control-border);
+    border-radius: var(--sv-radius-sm);
+    background: var(--sv-bg-solid);
+    color: var(--sv-text);
 }
 
 .sloth-wallet-button.wallet-adapter-button:hover {
-  border-color: var(--sv-text);
-  background: var(--sv-bg-soft);
+    border-color: var(--sv-text);
+    background: var(--sv-bg-soft);
 }
 
 .wallet-adapter-modal-wrapper {
-  overflow: hidden;
-  border: 1px solid var(--sv-border-strong) !important;
-  border-radius: var(--sv-radius) !important;
-  background: var(--sv-bg-solid) !important;
-  box-shadow: var(--sv-shadow) !important;
-  font-family: var(--sv-font-body) !important;
+    overflow: hidden;
+    border: 1px solid var(--sv-border-strong) !important;
+    border-radius: var(--sv-radius) !important;
+    background: var(--sv-bg-solid) !important;
+    box-shadow: var(--sv-shadow) !important;
+    font-family: var(--sv-font-body) !important;
 }
 
 .wallet-adapter-modal {
-  z-index: calc(var(--sv-z-navigation) + 200) !important;
-  background: transparent !important;
+    z-index: calc(var(--sv-z-navigation) + 200) !important;
+    background: transparent !important;
 }
 
 .wallet-adapter-modal-overlay {
-  background: color-mix(in srgb, var(--sv-text) 56%, transparent) !important;
+    background: color-mix(in srgb, var(--sv-text) 56%, transparent) !important;
 }
 
 .wallet-adapter-modal-title {
-  margin: 0 !important;
-  padding: 32px 52px 20px !important;
-  color: var(--sv-text) !important;
-  font-family: var(--sv-font-display) !important;
-  font-size: clamp(19px, 2.1vw, 23px) !important;
-  font-weight: 600 !important;
-  line-height: 1.35 !important;
-  letter-spacing: -0.025em;
+    margin: 0 !important;
+    padding: 32px 52px 20px !important;
+    color: var(--sv-text) !important;
+    font-family: var(--sv-font-display) !important;
+    font-size: clamp(19px, 2.1vw, 23px) !important;
+    font-weight: 600 !important;
+    line-height: 1.35 !important;
+    letter-spacing: -0.025em;
 }
 
 .wallet-adapter-modal-button-close {
-  top: 12px !important;
-  right: 12px !important;
-  width: 34px;
-  height: 34px;
-  padding: 0 !important;
-  border: 1px solid var(--sv-border) !important;
-  background: var(--sv-bg-soft) !important;
-  transition: background var(--sv-motion-fast) var(--sv-ease-standard), border-color var(--sv-motion-fast) var(--sv-ease-standard);
+    top: 12px !important;
+    right: 12px !important;
+    width: 34px;
+    height: 34px;
+    padding: 0 !important;
+    border: 1px solid var(--sv-border) !important;
+    background: var(--sv-bg-soft) !important;
+    transition: background var(--sv-motion-fast) var(--sv-ease-standard), border-color var(--sv-motion-fast) var(--sv-ease-standard);
 }
 
 .wallet-adapter-modal-button-close svg {
-  fill: var(--sv-text-muted) !important;
+    fill: var(--sv-text-muted) !important;
 }
 
 .wallet-adapter-modal-button-close:not([disabled]):hover {
-  border-color: var(--sv-text) !important;
-  background: var(--sv-primary) !important;
+    border-color: var(--sv-text) !important;
+    background: var(--sv-primary) !important;
 }
 
 .wallet-adapter-modal-button-close:not([disabled]):hover svg {
-  fill: var(--sv-primary-contrast) !important;
+    fill: var(--sv-primary-contrast) !important;
 }
 
 .wallet-adapter-modal-button-close:focus-visible,
 .wallet-adapter-modal-list .wallet-adapter-button:focus-visible,
 .wallet-adapter-modal-list-more:focus-visible {
-  outline: 2px solid var(--sv-focus-ring) !important;
-  outline-offset: 2px;
+    outline: 2px solid var(--sv-focus-ring) !important;
+    outline-offset: 2px;
 }
 
 .wallet-adapter-modal-list {
-  display: grid;
-  gap: 6px;
-  margin: 0 !important;
-  padding: 0 8px 8px !important;
+    display: grid;
+    gap: 6px;
+    margin: 0 !important;
+    padding: 0 8px 8px !important;
 }
 
 .wallet-adapter-modal-list .wallet-adapter-button {
-  min-height: 50px;
-  padding: 0 14px !important;
-  border: 1px solid var(--sv-border) !important;
-  border-radius: calc(var(--sv-radius-sm) + 1px) !important;
-  background: color-mix(in srgb, var(--sv-bg-soft) 74%, var(--sv-bg-solid)) !important;
-  color: var(--sv-text) !important;
-  font-family: var(--sv-font-body) !important;
-  font-size: 14px !important;
-  font-weight: 650 !important;
-  line-height: 1.2 !important;
-  transition: background var(--sv-motion-fast) var(--sv-ease-standard), border-color var(--sv-motion-fast) var(--sv-ease-standard) !important;
+    min-height: 50px;
+    padding: 0 14px !important;
+    border: 1px solid var(--sv-border) !important;
+    border-radius: calc(var(--sv-radius-sm) + 1px) !important;
+    background: color-mix(in srgb, var(--sv-bg-soft) 74%, var(--sv-bg-solid)) !important;
+    color: var(--sv-text) !important;
+    font-family: var(--sv-font-body) !important;
+    font-size: 14px !important;
+    font-weight: 650 !important;
+    line-height: 1.2 !important;
+    transition: background var(--sv-motion-fast) var(--sv-ease-standard), border-color var(--sv-motion-fast) var(--sv-ease-standard) !important;
 }
 
 .wallet-adapter-modal-list .wallet-adapter-button:not([disabled]):hover {
-  border-color: var(--sv-primary) !important;
-  background: var(--sv-primary) !important;
-  color: var(--sv-primary-contrast) !important;
+    border-color: var(--sv-primary) !important;
+    background: var(--sv-primary) !important;
+    color: var(--sv-primary-contrast) !important;
 }
 
 .wallet-adapter-modal-list .wallet-adapter-button span {
-  color: var(--sv-text-muted) !important;
-  font-size: 11px !important;
-  font-weight: 600;
-  opacity: 1 !important;
+    color: var(--sv-text-muted) !important;
+    font-size: 11px !important;
+    font-weight: 600;
+    opacity: 1 !important;
 }
 
 .wallet-adapter-modal-list .wallet-adapter-button:not([disabled]):hover span {
-  color: var(--sv-primary-contrast) !important;
+    color: var(--sv-primary-contrast) !important;
 }
 
 .wallet-adapter-modal-list .wallet-adapter-button-end-icon,
 .wallet-adapter-modal-list .wallet-adapter-button-start-icon,
 .wallet-adapter-modal-list .wallet-adapter-button-end-icon img,
 .wallet-adapter-modal-list .wallet-adapter-button-start-icon img {
-  width: 24px !important;
-  height: 24px !important;
+    width: 24px !important;
+    height: 24px !important;
 }
 
 .wallet-adapter-modal-list-more {
-  padding: 8px 16px 16px !important;
-  color: var(--sv-text-muted) !important;
-  font-family: var(--sv-font-body) !important;
-  font-size: 12px !important;
-  font-weight: 600;
+    padding: 8px 16px 16px !important;
+    color: var(--sv-text-muted) !important;
+    font-family: var(--sv-font-body) !important;
+    font-size: 12px !important;
+    font-weight: 600;
 }
 
 .wallet-adapter-modal-list-more:hover {
-  color: var(--sv-text) !important;
+    color: var(--sv-text) !important;
 }
 
 .wallet-adapter-modal-list-more svg,
 .wallet-adapter-modal-collapse-button svg {
-  fill: currentcolor !important;
+    fill: currentcolor !important;
 }
 
 .wallet-adapter-modal-middle {
-  padding: 0 24px 28px !important;
+    padding: 0 24px 28px !important;
 }
 
 .solana-wallet-picker {
-  position: fixed;
-  z-index: calc(var(--sv-z-modal, 1000) + 200);
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  background: color-mix(in srgb, var(--sv-text) 56%, transparent);
+    position: fixed;
+    z-index: calc(var(--sv-z-modal, 1000) + 200);
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: color-mix(in srgb, var(--sv-text) 56%, transparent);
 }
 
 .solana-wallet-picker-surface {
-  position: relative;
-  width: min(100%, 392px);
-  max-height: calc(100dvh - 48px);
-  overflow: auto;
-  border: 1px solid var(--sv-border-strong);
-  border-radius: var(--sv-radius);
-  background: var(--sv-bg-solid);
-  box-shadow: var(--sv-shadow);
+    position: relative;
+    width: min(100%, 392px);
+    max-height: calc(100dvh - 48px);
+    overflow: auto;
+    border: 1px solid var(--sv-border-strong);
+    border-radius: var(--sv-radius);
+    background: var(--sv-bg-solid);
+    box-shadow: var(--sv-shadow);
 }
 
 .solana-wallet-picker-close {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  display: grid;
-  width: 34px;
-  height: 34px;
-  place-items: center;
-  padding: 0;
-  border: 1px solid var(--sv-border);
-  border-radius: 50%;
-  background: var(--sv-bg-soft);
-  color: var(--sv-text-muted);
-  cursor: pointer;
-  font-family: var(--sv-font-body);
-  font-size: 24px;
-  line-height: 1;
-  transition: background var(--sv-motion-fast) var(--sv-ease-standard), border-color var(--sv-motion-fast) var(--sv-ease-standard), color var(--sv-motion-fast) var(--sv-ease-standard);
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: grid;
+    width: 34px;
+    height: 34px;
+    place-items: center;
+    padding: 0;
+    border: 1px solid var(--sv-border);
+    border-radius: 50%;
+    background: var(--sv-bg-soft);
+    color: var(--sv-text-muted);
+    cursor: pointer;
+    font-family: var(--sv-font-body);
+    font-size: 24px;
+    line-height: 1;
+    transition: background var(--sv-motion-fast) var(--sv-ease-standard), border-color var(--sv-motion-fast) var(--sv-ease-standard), color var(--sv-motion-fast) var(--sv-ease-standard);
 }
 
 .solana-wallet-picker-close:not([disabled]):hover {
-  border-color: var(--sv-text);
-  background: var(--sv-primary);
-  color: var(--sv-primary-contrast);
+    border-color: var(--sv-text);
+    background: var(--sv-primary);
+    color: var(--sv-primary-contrast);
 }
 
 .solana-wallet-picker-close:focus-visible,
 .solana-wallet-picker-list button:focus-visible {
-  outline: 2px solid var(--sv-focus-ring);
-  outline-offset: 2px;
+    outline: 2px solid var(--sv-focus-ring);
+    outline-offset: 2px;
 }
 
 .solana-wallet-picker-heading {
-  padding: 30px 58px 18px 24px;
+    padding: 30px 58px 18px 24px;
 }
 
 .solana-wallet-picker-heading > span {
-  display: block;
-  margin-bottom: 8px;
-  color: var(--sv-text-muted);
-  font-family: var(--sv-font-body);
-  font-size: var(--sv-admin-font-caption);
-  font-weight: var(--sv-admin-weight-regular);
-  letter-spacing: normal;
-  line-height: 1;
-  text-transform: none;
+    display: block;
+    margin-bottom: 8px;
+    color: var(--sv-text-muted);
+    font-family: var(--sv-font-body);
+    font-size: var(--sv-admin-font-caption);
+    font-weight: var(--sv-admin-weight-regular);
+    letter-spacing: normal;
+    line-height: 1;
+    text-transform: none;
 }
 
 .solana-wallet-picker-heading h2 {
-  margin: 0;
-  color: var(--sv-text);
-  font-family: var(--sv-font-body);
-  font-size: var(--sv-admin-font-dialog-title);
-  font-weight: var(--sv-admin-weight-strong);
-  letter-spacing: normal;
-  line-height: var(--sv-admin-line-label);
+    margin: 0;
+    color: var(--sv-text);
+    font-family: var(--sv-font-body);
+    font-size: var(--sv-admin-font-dialog-title);
+    font-weight: var(--sv-admin-weight-strong);
+    letter-spacing: normal;
+    line-height: var(--sv-admin-line-label);
 }
 
 .solana-wallet-picker-heading p,
 .solana-wallet-picker-empty {
-  margin: 8px 0 0;
-  color: var(--sv-text-muted);
-  font-family: var(--sv-font-body);
-  font-size: var(--sv-admin-font-secondary);
-  line-height: 1.5;
+    margin: 8px 0 0;
+    color: var(--sv-text-muted);
+    font-family: var(--sv-font-body);
+    font-size: var(--sv-admin-font-secondary);
+    line-height: 1.5;
 }
 
 .solana-wallet-picker-list {
-  display: grid;
-  gap: 6px;
-  margin: 0;
-  padding: 0 8px 8px;
-  list-style: none;
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding: 0 8px 8px;
+    list-style: none;
 }
 
 .solana-wallet-picker-list button {
-  display: flex;
-  width: 100%;
-  min-height: 52px;
-  align-items: center;
-  gap: 11px;
-  padding: 0 14px;
-  border: 1px solid var(--sv-border);
-  border-radius: calc(var(--sv-radius-sm) + 1px);
-  background: color-mix(in srgb, var(--sv-bg-soft) 74%, var(--sv-bg-solid));
-  color: var(--sv-text);
-  cursor: pointer;
-  font-family: var(--sv-font-body);
-  font-size: var(--sv-admin-font-body);
-  font-weight: var(--sv-admin-weight-regular);
-  text-align: left;
-  transition: background var(--sv-motion-fast) var(--sv-ease-standard), border-color var(--sv-motion-fast) var(--sv-ease-standard);
+    display: flex;
+    width: 100%;
+    min-height: 52px;
+    align-items: center;
+    gap: 11px;
+    padding: 0 14px;
+    border: 1px solid var(--sv-border);
+    border-radius: calc(var(--sv-radius-sm) + 1px);
+    background: color-mix(in srgb, var(--sv-bg-soft) 74%, var(--sv-bg-solid));
+    color: var(--sv-text);
+    cursor: pointer;
+    font-family: var(--sv-font-body);
+    font-size: var(--sv-admin-font-body);
+    font-weight: var(--sv-admin-weight-regular);
+    text-align: left;
+    transition: background var(--sv-motion-fast) var(--sv-ease-standard), border-color var(--sv-motion-fast) var(--sv-ease-standard);
 }
 
 .solana-wallet-picker-list button:hover {
-  border-color: var(--sv-primary);
-  background: var(--sv-primary);
-  color: var(--sv-primary-contrast);
+    border-color: var(--sv-primary);
+    background: var(--sv-primary);
+    color: var(--sv-primary-contrast);
 }
 
 .solana-wallet-picker-list img {
-  width: 24px;
-  height: 24px;
-  flex: 0 0 auto;
+    width: 24px;
+    height: 24px;
+    flex: 0 0 auto;
 }
 
 .solana-wallet-picker-list small {
-  margin-left: auto;
-  color: var(--sv-text-muted);
-  font-family: var(--sv-font-body);
-  font-size: var(--sv-admin-font-secondary);
-  font-weight: var(--sv-admin-weight-regular);
+    margin-left: auto;
+    color: var(--sv-text-muted);
+    font-family: var(--sv-font-body);
+    font-size: var(--sv-admin-font-secondary);
+    font-weight: var(--sv-admin-weight-regular);
 }
 
 .solana-wallet-picker-list button:hover small {
-  color: var(--sv-primary-contrast);
+    color: var(--sv-primary-contrast);
 }
 
 .solana-wallet-picker-empty {
-  margin: 0;
-  padding: 18px 24px 28px;
+    margin: 0;
+    padding: 18px 24px 28px;
 }
 
 .solana-wallet-picker-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  border-top: 1px solid var(--sv-border);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-top: 1px solid var(--sv-border);
 }
 
 .solana-wallet-picker-actions button {
-  min-height: 42px;
-  padding: 0 12px;
-  border: 0;
-  background: transparent;
-  color: var(--sv-text-muted);
-  cursor: pointer;
-  font-family: var(--sv-font-body);
-  font-size: var(--sv-admin-font-body);
-  font-weight: var(--sv-admin-weight-regular);
-  transition: background var(--sv-motion-fast) var(--sv-ease-standard), color var(--sv-motion-fast) var(--sv-ease-standard);
+    min-height: 42px;
+    padding: 0 12px;
+    border: 0;
+    background: transparent;
+    color: var(--sv-text-muted);
+    cursor: pointer;
+    font-family: var(--sv-font-body);
+    font-size: var(--sv-admin-font-body);
+    font-weight: var(--sv-admin-weight-regular);
+    transition: background var(--sv-motion-fast) var(--sv-ease-standard), color var(--sv-motion-fast) var(--sv-ease-standard);
 }
 
 .solana-wallet-picker-actions button + button {
-  border-left: 1px solid var(--sv-border);
+    border-left: 1px solid var(--sv-border);
 }
 
 .solana-wallet-picker-actions button:hover {
-  background: var(--sv-bg-soft);
-  color: var(--sv-text);
+    background: var(--sv-bg-soft);
+    color: var(--sv-text);
 }
 
 .solana-wallet-picker-actions button:focus-visible {
-  outline: 2px solid var(--sv-focus-ring);
-  outline-offset: -2px;
+    outline: 2px solid var(--sv-focus-ring);
+    outline-offset: -2px;
 }
 
 .admin-mobile-menu {
-  border-inline-end: 0 !important;
-  background: transparent !important;
+    border-inline-end: 0 !important;
+    background: transparent !important;
 }
 
 .admin-mobile-menu .ant-menu-item {
-  height: 32px !important;
-  margin-block: 1px !important;
-  padding-inline: 9px !important;
-  border-radius: var(--sv-admin-radius);
-  font-size: var(--sv-admin-font-navigation);
-  font-weight: var(--sv-admin-weight-regular);
-  line-height: 32px !important;
+    height: 32px !important;
+    margin-block: 1px !important;
+    padding-inline: 9px !important;
+    border-radius: var(--sv-admin-radius);
+    font-size: var(--sv-admin-font-navigation);
+    font-weight: var(--sv-admin-weight-regular);
+    line-height: 32px !important;
 }
 
 .admin-menu .ant-menu-item.ant-menu-item-selected,
 .admin-mobile-menu .ant-menu-item.ant-menu-item-selected {
-  background: var(--sv-primary) !important;
-  color: var(--sv-primary-contrast) !important;
+    background: var(--sv-primary) !important;
+    color: var(--sv-primary-contrast) !important;
 }
 
 .admin-menu .ant-menu-item.ant-menu-item-selected .ant-menu-item-icon,
 .admin-mobile-menu .ant-menu-item.ant-menu-item-selected .ant-menu-item-icon {
-  color: inherit;
+    color: inherit;
 }
 
 .admin-mobile-menu .ant-menu-item-icon + span {
-  margin-inline-start: 8px;
+    margin-inline-start: 8px;
 }
 
 .admin-mobile-menu .ant-menu-item-group + .ant-menu-item-group {
-  margin-top: 8px;
+    margin-top: 8px;
 }
 
 .admin-mobile-menu .ant-menu-item-group-title {
-  padding: 6px 9px 2px !important;
-  color: var(--sv-text-muted) !important;
-  font-size: var(--sv-admin-font-caption);
-  font-weight: var(--sv-admin-weight-regular);
-  line-height: var(--sv-admin-line-label);
+    padding: 6px 9px 2px !important;
+    color: var(--sv-text-muted) !important;
+    font-size: var(--sv-admin-font-caption);
+    font-weight: var(--sv-admin-weight-regular);
+    line-height: var(--sv-admin-line-label);
 }
 
 .markdown-editor-shell {
-  position: relative;
-  min-height: 0;
-  flex: 1;
-  background: var(--sv-bg-solid);
+    position: relative;
+    min-height: 0;
+    flex: 1;
+    background: var(--sv-bg-solid);
 }
 
 .document-editor-intro {
-  display: flex;
-  min-height: 42px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 5px 10px;
-  border-bottom: 1px solid var(--sv-border);
-  background:
-    linear-gradient(100deg, rgb(var(--sv-primary-rgb), 0.07), transparent 42%),
+    display: flex;
+    min-height: 42px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 5px 10px;
+    border-bottom: 1px solid var(--sv-border);
+    background: linear-gradient(100deg, rgb(var(--sv-primary-rgb), 0.07), transparent 42%),
     var(--sv-bg-solid);
 }
 
 [data-style='saas'] .document-editor-intro {
-  background: var(--sv-bg-solid);
+    background: var(--sv-bg-solid);
 }
 
 .document-editor-intro-actions {
-  display: flex;
-  min-width: 0;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 6px;
+    display: flex;
+    min-width: 0;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 6px;
 }
 
 .document-editor-mode {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 7px;
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 7px;
 }
 
 .document-editor-mode-icon {
-  display: grid;
-  width: 26px;
-  height: 26px;
-  flex: 0 0 auto;
-  place-items: center;
-  border: 1px solid var(--sv-border-strong);
-  border-radius: var(--sv-admin-radius);
-  background: var(--sv-bg-soft);
-  color: var(--sv-primary-strong);
+    display: grid;
+    width: 26px;
+    height: 26px;
+    flex: 0 0 auto;
+    place-items: center;
+    border: 1px solid var(--sv-border-strong);
+    border-radius: var(--sv-admin-radius);
+    background: var(--sv-bg-soft);
+    color: var(--sv-primary-strong);
 }
 
 .document-editor-mode > span:last-child {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
 }
 
 .document-editor-mode strong {
-  color: var(--sv-text);
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1.35;
+    color: var(--sv-text);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.35;
 }
 
 .document-editor-mode small {
-  overflow: hidden;
-  color: var(--sv-text-muted);
-  font-size: 10px;
-  line-height: 1.35;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+    overflow: hidden;
+    color: var(--sv-text-muted);
+    font-size: 10px;
+    line-height: 1.35;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .document-editor-guide-toggle {
-  display: inline-flex;
-  min-height: 26px;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 6px;
-  padding: 0 8px;
-  border: 1px solid var(--sv-border);
-  border-radius: var(--sv-admin-radius);
-  background: var(--sv-bg-solid);
-  color: var(--sv-text-muted);
-  cursor: pointer;
-  font: 600 11px/1 var(--sv-font-body);
-  transition: var(--sv-motion-fast) var(--sv-ease-standard);
+    display: inline-flex;
+    min-height: 26px;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 6px;
+    padding: 0 8px;
+    border: 1px solid var(--sv-border);
+    border-radius: var(--sv-admin-radius);
+    background: var(--sv-bg-solid);
+    color: var(--sv-text-muted);
+    cursor: pointer;
+    font: 600 11px/1 var(--sv-font-body);
+    transition: var(--sv-motion-fast) var(--sv-ease-standard);
 }
 
 .document-editor-guide-toggle:hover {
-  border-color: var(--sv-border-strong);
-  background: var(--sv-bg-soft);
-  color: var(--sv-text);
+    border-color: var(--sv-border-strong);
+    background: var(--sv-bg-soft);
+    color: var(--sv-text);
 }
 
 .document-editor-guide-toggle:focus-visible {
-  outline: 2px solid var(--sv-primary);
-  outline-offset: 2px;
+    outline: 2px solid var(--sv-primary);
+    outline-offset: 2px;
 }
 
 .document-editor-guide {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1px;
-  border-bottom: 1px solid var(--sv-border);
-  background: var(--sv-border);
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1px;
+    border-bottom: 1px solid var(--sv-border);
+    background: var(--sv-border);
 }
 
 .document-editor-guide > div {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 3px;
-  padding: 8px 10px;
-  background: color-mix(in srgb, var(--sv-bg-soft) 58%, var(--sv-bg-solid));
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 3px;
+    padding: 8px 10px;
+    background: color-mix(in srgb, var(--sv-bg-soft) 58%, var(--sv-bg-solid));
 }
 
 .document-editor-guide strong {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--sv-text);
-  font-size: 11px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--sv-text);
+    font-size: 11px;
 }
 
 .document-editor-guide span {
-  color: var(--sv-text-muted);
-  font-size: 10px;
-  line-height: 1.45;
+    color: var(--sv-text-muted);
+    font-size: 10px;
+    line-height: 1.45;
 }
 
 .markdown-editor-shell--fill .w-md-editor {
-  height: 100% !important;
-  min-height: 680px;
-  border: 0;
-  border-radius: 0;
-  background: var(--sv-bg-solid);
-  box-shadow: none;
+    height: 100% !important;
+    min-height: 680px;
+    border: 0;
+    border-radius: 0;
+    background: var(--sv-bg-solid);
+    box-shadow: none;
 }
 
 .markdown-editor-shell--container-fill {
-  display: flex;
-  flex-direction: column;
+    display: flex;
+    flex-direction: column;
 }
 
 .markdown-editor-shell--container-fill .w-md-editor {
-  height: auto !important;
-  min-height: 0;
-  flex: 1;
-  border: 0;
-  border-radius: 0;
-  background: var(--sv-bg-solid);
-  box-shadow: none;
+    height: auto !important;
+    min-height: 0;
+    flex: 1;
+    border: 0;
+    border-radius: 0;
+    background: var(--sv-bg-solid);
+    box-shadow: none;
 }
 
 .markdown-editor-shell--container-fill .w-md-editor-content {
-  height: auto;
-  min-height: 0;
-  flex: 1;
+    height: auto;
+    min-height: 0;
+    flex: 1;
 }
 
 .markdown-editor-shell .w-md-editor-toolbar {
-  padding: 6px 9px;
-  border-bottom: 1px solid var(--sv-border);
-  background: color-mix(in srgb, var(--sv-bg-soft) 70%, var(--sv-bg-solid));
+    padding: 6px 9px;
+    border-bottom: 1px solid var(--sv-border);
+    background: color-mix(in srgb, var(--sv-bg-soft) 70%, var(--sv-bg-solid));
 }
 
 .markdown-editor-shell .w-md-editor-toolbar li > button {
-  border-radius: 4px;
+    border-radius: 4px;
 }
 
 .markdown-editor-shell .w-md-editor-toolbar li > button:focus-visible {
-  outline: 2px solid var(--sv-primary);
-  outline-offset: 1px;
+    outline: 2px solid var(--sv-primary);
+    outline-offset: 1px;
 }
 
 .markdown-editor-shell .w-md-editor-content {
-  background: var(--sv-bg-solid);
+    background: var(--sv-bg-solid);
 }
 
 .markdown-editor-shell .w-md-editor-text {
-  background: var(--sv-bg-solid);
+    background: var(--sv-bg-solid);
 }
 
 .markdown-editor-shell .w-md-editor-preview {
-  padding: 0;
-  background: var(--sv-bg-solid);
+    padding: 0;
+    background: var(--sv-bg-solid);
 }
 
 .markdown-editor-shell .markdown-editor-preview-content[data-presentation] {
-  max-width: calc(var(--sv-container-reading) + 2 * var(--sv-reading-inset));
-  padding: var(--sv-reading-inset);
+    max-width: calc(var(--sv-container-reading) + 2 * var(--sv-reading-inset));
+    padding: var(--sv-reading-inset);
 }
 
 .markdown-editor-shell .w-md-editor-text-pre > code {
-  font-family: var(--sv-font-body) !important;
-  font-size: var(--sv-font-body-size) !important;
-  line-height: 1.72 !important;
+    font-family: var(--sv-font-body) !important;
+    font-size: var(--sv-font-body-size) !important;
+    line-height: 1.72 !important;
 }
 
 .markdown-editor-shell .w-md-editor-text-input {
-  font-family: var(--sv-font-body) !important;
-  font-size: var(--sv-font-body-size) !important;
-  line-height: 1.72 !important;
+    font-family: var(--sv-font-body) !important;
+    font-size: var(--sv-font-body-size) !important;
+    line-height: 1.72 !important;
 }
 
 .markdown-editor-shell[data-uploading="true"] .w-md-editor-text-input {
-  cursor: progress;
+    cursor: progress;
 }
 
 .document-editor-status {
-  display: flex;
-  min-height: 29px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 5px 10px;
-  border-top: 1px solid var(--sv-border);
-  background: color-mix(in srgb, var(--sv-bg-soft) 48%, var(--sv-bg-solid));
-  color: var(--sv-text-muted);
-  font-size: 10px;
-  line-height: 1.35;
+    display: flex;
+    min-height: 29px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 5px 10px;
+    border-top: 1px solid var(--sv-border);
+    background: color-mix(in srgb, var(--sv-bg-soft) 48%, var(--sv-bg-solid));
+    color: var(--sv-text-muted);
+    font-size: 10px;
+    line-height: 1.35;
 }
 
 .document-editor-status > span:first-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.document-editor-status > span:last-child {
-  flex: 0 0 auto;
-  font-family: var(--sv-font-mono);
-  font-variant-numeric: tabular-nums;
-}
-
-.document-editor-status[data-tone="warning"] {
-  color: var(--sv-warning);
-}
-
-.document-editor-status[data-tone="error"] {
-  color: var(--sv-danger);
-}
-
-.ant-typography h1 {
-  font-family: var(--sv-font-body);
-  font-size: var(--sv-font-page-title);
-  font-weight: 600;
-}
-
-.ant-typography h2 {
-  font-family: var(--sv-font-body);
-  font-size: var(--sv-font-reading-h2);
-  font-weight: 600;
-}
-
-.ant-typography h3 {
-  font-family: var(--sv-font-body);
-  font-size: var(--sv-font-reading-h3);
-  font-weight: 600;
-}
-
-h1.ant-typography {
-  font-family: var(--sv-font-body);
-  font-weight: 600;
-}
-
-h2.ant-typography {
-  font-family: var(--sv-font-body);
-  font-weight: 600;
-}
-
-h3.ant-typography {
-  font-family: var(--sv-font-body);
-  font-weight: 600;
-}
-
-@media (max-width: 900px) {
-  .sloth-wallet-button.wallet-adapter-button {
-    max-width: 130px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
+}
+
+.document-editor-status > span:last-child {
+    flex: 0 0 auto;
+    font-family: var(--sv-font-mono);
+    font-variant-numeric: tabular-nums;
+}
+
+.document-editor-status[data-tone="warning"] {
+    color: var(--sv-warning);
+}
+
+.document-editor-status[data-tone="error"] {
+    color: var(--sv-danger);
+}
+
+.ant-typography h1 {
+    font-family: var(--sv-font-body);
+    font-size: var(--sv-font-page-title);
+    font-weight: 600;
+}
+
+.ant-typography h2 {
+    font-family: var(--sv-font-body);
+    font-size: var(--sv-font-reading-h2);
+    font-weight: 600;
+}
+
+.ant-typography h3 {
+    font-family: var(--sv-font-body);
+    font-size: var(--sv-font-reading-h3);
+    font-weight: 600;
+}
+
+h1.ant-typography {
+    font-family: var(--sv-font-body);
+    font-weight: 600;
+}
+
+h2.ant-typography {
+    font-family: var(--sv-font-body);
+    font-weight: 600;
+}
+
+h3.ant-typography {
+    font-family: var(--sv-font-body);
+    font-weight: 600;
+}
+
+@media (max-width: 900px) {
+    .sloth-wallet-button.wallet-adapter-button {
+        max-width: 130px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
 }
 
 @media (max-width: 640px) {
-  .document-editor-intro {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 7px;
-  }
+    .document-editor-intro {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 7px;
+    }
 
-  .document-editor-guide-toggle {
-    justify-content: center;
-  }
+    .document-editor-guide-toggle {
+        justify-content: center;
+    }
 
-  .document-editor-intro-actions {
-    width: 100%;
-    justify-content: space-between;
-    flex-wrap: wrap;
-  }
+    .document-editor-intro-actions {
+        width: 100%;
+        justify-content: space-between;
+        flex-wrap: wrap;
+    }
 
-  .document-editor-intro-actions > .ant-space {
-    flex-wrap: wrap;
-  }
+    .document-editor-intro-actions > .ant-space {
+        flex-wrap: wrap;
+    }
 
-  .document-editor-intro-actions .ant-typography {
-    white-space: nowrap;
-  }
+    .document-editor-intro-actions .ant-typography {
+        white-space: nowrap;
+    }
 
-  .document-editor-guide {
-    grid-template-columns: 1fr;
-  }
+    .document-editor-guide {
+        grid-template-columns: 1fr;
+    }
 
-  .document-editor-status {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 3px;
-  }
+    .document-editor-status {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 3px;
+    }
 
-  .sloth-wallet-button.wallet-adapter-button {
-    width: 38px;
-    min-width: 38px;
-    padding: 0;
-    color: transparent;
-  }
+    .sloth-wallet-button.wallet-adapter-button {
+        width: 38px;
+        min-width: 38px;
+        padding: 0;
+        color: transparent;
+    }
 
-  .sloth-wallet-button.wallet-adapter-button::after {
-    color: var(--sv-primary-strong);
-    content: "◎";
-  }
+    .sloth-wallet-button.wallet-adapter-button::after {
+        color: var(--sv-primary-strong);
+        content: "◎";
+    }
 }
 
 .solana-wallet-picker-heading code {
-  overflow-wrap: anywhere;
+    overflow-wrap: anywhere;
 }
 
 .markdown-insert-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  margin-block: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-block: 16px;
 }
 
 .markdown-insert-controls label,
 .markdown-insert-grid > label {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
 }
 
 .markdown-insert-controls select {
-  min-height: 40px;
-  padding-inline: 10px;
-  border: 1px solid var(--sv-border);
-  border-radius: 6px;
-  background: var(--sv-bg-solid);
-  color: var(--sv-text);
+    min-height: 40px;
+    padding-inline: 10px;
+    border: 1px solid var(--sv-border);
+    border-radius: 6px;
+    background: var(--sv-bg-solid);
+    color: var(--sv-text);
 }
 
 .markdown-insert-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 24px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 24px;
 }
 
 .markdown-insert-grid textarea {
-  width: 100%;
-  min-height: 380px;
-  padding: 12px;
-  resize: vertical;
-  border: 1px solid var(--sv-border);
-  border-radius: 6px;
-  background: var(--sv-code-bg);
-  color: var(--sv-code-text);
-  font-family: var(--sv-font-mono);
-  font-size: 13px;
-  line-height: 1.6;
-  tab-size: 2;
+    width: 100%;
+    min-height: 380px;
+    padding: 12px;
+    resize: vertical;
+    border: 1px solid var(--sv-border);
+    border-radius: 6px;
+    background: var(--sv-code-bg);
+    color: var(--sv-code-text);
+    font-family: var(--sv-font-mono);
+    font-size: 13px;
+    line-height: 1.6;
+    tab-size: 2;
 }
 
 .markdown-insert-grid textarea:focus-visible,
 .markdown-insert-controls select:focus-visible {
-  outline: 2px solid var(--sv-primary);
-  outline-offset: 2px;
+    outline: 2px solid var(--sv-primary);
+    outline-offset: 2px;
 }
 
 .markdown-insert-grid > section {
-  min-width: 0;
-  max-height: 520px;
-  padding: 12px;
-  overflow: auto;
-  border: 1px solid var(--sv-border);
+    min-width: 0;
+    max-height: 520px;
+    padding: 12px;
+    overflow: auto;
+    border: 1px solid var(--sv-border);
 }
 
 .markdown-insert-help {
-  margin-block: 16px 0;
-  color: var(--sv-text-muted);
+    margin-block: 16px 0;
+    color: var(--sv-text-muted);
 }
 
 @media (max-width: 640px) {
-  .markdown-insert-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
+    .markdown-insert-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
 
-  .markdown-insert-grid textarea {
-    min-height: 240px;
-  }
+    .markdown-insert-grid textarea {
+        min-height: 240px;
+    }
 }
 
 .sloth-preview-size {
-  min-height: 44px;
-  padding: 8px 12px;
-  border: 1px solid var(--sv-border-strong);
-  border-radius: 6px;
-  background: var(--sv-bg-solid);
-  color: var(--sv-text);
-  cursor: pointer;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--sv-border-strong);
+    border-radius: 6px;
+    background: var(--sv-bg-solid);
+    color: var(--sv-text);
+    cursor: pointer;
 }
 
 .sloth-preview-error {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  padding: 16px;
-  border-radius: 6px;
-  background: var(--sv-bg-solid);
-  color: var(--sv-text);
-  transform: translate(-50%, -50%);
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    padding: 16px;
+    border-radius: 6px;
+    background: var(--sv-bg-solid);
+    color: var(--sv-text);
+    transform: translate(-50%, -50%);
 }

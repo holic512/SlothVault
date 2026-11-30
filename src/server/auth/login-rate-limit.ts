@@ -9,8 +9,8 @@
  * @author holic512
  */
 import 'server-only'
-import { enforceRateLimit } from '@/server/short-lived-state'
+import {enforceRateLimit} from '@/server/short-lived-state'
 
 export function enforcePasswordLoginRateLimit(ip: string) {
-  return enforceRateLimit({ scope: 'login', identity: ip, limit: 12, windowSeconds: 15 * 60 })
+    return enforceRateLimit({scope: 'login', identity: ip, limit: 12, windowSeconds: 15 * 60})
 }

@@ -11,9 +11,9 @@
 export type EvidenceAudience = 'public' | 'admin'
 
 export function evidenceNetworks(audience: EvidenceAudience): Array<'mainnet' | 'devnet'> {
-  return audience === 'admin' ? ['mainnet', 'devnet'] : ['mainnet']
+    return audience === 'admin' ? ['mainnet', 'devnet'] : ['mainnet']
 }
 
 export function evidenceVisible(network: string, audience: EvidenceAudience) {
-  return evidenceNetworks(audience).some(value => value === network)
+    return evidenceNetworks(audience).some(value => value === network)
 }

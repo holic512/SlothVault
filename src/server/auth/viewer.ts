@@ -9,19 +9,19 @@
  * @author holic512
  */
 import 'server-only'
-import { cookies } from 'next/headers'
-import type { NextRequest } from 'next/server'
-import type { AccessViewer } from '@/lib/content-access'
-import { readSession, readSessionToken, SESSION_COOKIE } from './session'
+import {cookies} from 'next/headers'
+import type {NextRequest} from 'next/server'
+import type {AccessViewer} from '@/lib/content-access'
+import {readSession, readSessionToken, SESSION_COOKIE} from './session'
 
 function viewer(session: Awaited<ReturnType<typeof readSessionToken>>): AccessViewer {
-  return session ? { userId: session.userId, role: session.User.role } : null
+    return session ? {userId: session.userId, role: session.User.role} : null
 }
 
 export async function getRequestViewer(request: NextRequest) {
-  return viewer(await readSession(request))
+    return viewer(await readSession(request))
 }
 
 export async function getPageViewer() {
-  return viewer(await readSessionToken((await cookies()).get(SESSION_COOKIE)?.value))
+    return viewer(await readSessionToken((await cookies()).get(SESSION_COOKIE)?.value))
 }

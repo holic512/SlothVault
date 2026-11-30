@@ -12,25 +12,25 @@
 export const ACCOUNT_DASHBOARD_PAGE_SIZE = 30
 
 export type AccountPointRecord = {
-  id: string
-  amount: number
-  balanceAfter: number
-  createdAt: string
+    id: string
+    amount: number
+    balanceAfter: number
+    createdAt: string
 }
 
 export function summarizeAccountPoints(records: readonly AccountPointRecord[]) {
-  const chronological = [...records].sort((left, right) =>
-    Date.parse(left.createdAt) - Date.parse(right.createdAt)
-    || left.id.localeCompare(right.id, 'en', { numeric: true }),
-  )
-  const income = records.reduce((total, record) => total + Math.max(record.amount, 0), 0)
-  const spending = records.reduce((total, record) => total + Math.max(-record.amount, 0), 0)
+    const chronological = [...records].sort((left, right) =>
+        Date.parse(left.createdAt) - Date.parse(right.createdAt)
+        || left.id.localeCompare(right.id, 'en', {numeric: true}),
+    )
+    const income = records.reduce((total, record) => total + Math.max(record.amount, 0), 0)
+    const spending = records.reduce((total, record) => total + Math.max(-record.amount, 0), 0)
 
-  return {
-    income,
-    spending,
-    balances: chronological.map((record): [number, number] => [Date.parse(record.createdAt), record.balanceAfter]),
-  }
+    return {
+        income,
+        spending,
+        balances: chronological.map((record): [number, number] => [Date.parse(record.createdAt), record.balanceAfter]),
+    }
 }
 
 export type AccountPointsSummary = ReturnType<typeof summarizeAccountPoints>

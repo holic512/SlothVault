@@ -8,5 +8,8 @@
  * @index_tags plugins,gift-cards,compatibility
  * @author holic512
  */
-import { PluginPageView } from '@/components/plugins/plugin-ui'
-export function GiftCardsManager() { return <PluginPageView pluginId="slothvault.gift-cards" surface="admin" /> }
+import {PluginPageView} from '@/components/plugins/plugin-ui'
+
+export function GiftCardsManager() {
+    return <PluginPageView pluginId="slothvault.gift-cards" surface="admin"/>
+}

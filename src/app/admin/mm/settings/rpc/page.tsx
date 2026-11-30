@@ -8,8 +8,8 @@
  * @index_tags admin,settings,routing,rpc
  * @author holic512
  */
-import { SettingsSection } from '@/components/admin/settings-manager'
+import {SettingsSection} from '@/components/admin/settings-manager'
 
 export default function RpcSettingsPage() {
-  return <SettingsSection section="rpc" />
+    return <SettingsSection section="rpc"/>
 }

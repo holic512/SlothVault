@@ -8,53 +8,53 @@
  * @index_tags api,admin,project-version,project-filter,list
  * @author holic512
  */
-import { requireAdminSession } from '@/server/auth/session'
-import { defineRoute } from '@/server/http/handler'
-import { apiOk } from '@/server/http/response'
+import {requireAdminSession} from '@/server/auth/session'
+import {defineRoute} from '@/server/http/handler'
+import {apiOk} from '@/server/http/response'
 import {
-  legacyBoolean,
-  listAdminProjectVersionsByProject,
-  pagination,
-  parseDecimalId,
-  safeOrderField,
-  sortDirection,
+    legacyBoolean,
+    listAdminProjectVersionsByProject,
+    pagination,
+    parseDecimalId,
+    safeOrderField,
+    sortDirection,
 } from '@/server/services/admin-catalog'
 
 const projectVersionOrderFields = [
-  'publishedAt',
-  'id',
-  'version',
-  'weight',
-  'status',
-  'createdAt',
-  'updatedAt',
+    'publishedAt',
+    'id',
+    'version',
+    'weight',
+    'status',
+    'createdAt',
+    'updatedAt',
 ] as const
 
 export const dynamic = 'force-dynamic'
 
 export const GET = defineRoute<{ projectId: string }>(async (request, context) => {
-  await requireAdminSession(request)
-  const { projectId: projectIdRaw } = await context.params
-  const projectId = parseDecimalId(projectIdRaw, 'projectId')
-  const searchParams = request.nextUrl.searchParams
-  const { page, pageSize, skip } = pagination(searchParams)
-  const includeProjectInfo = legacyBoolean(searchParams.get('includeProjectInfo'))
-  const orderByField = safeOrderField(
-    searchParams.get('orderBy'),
-    projectVersionOrderFields,
-    'publishedAt',
-  )
-  const order = sortDirection(searchParams.get('order'))
+    await requireAdminSession(request)
+    const {projectId: projectIdRaw} = await context.params
+    const projectId = parseDecimalId(projectIdRaw, 'projectId')
+    const searchParams = request.nextUrl.searchParams
+    const {page, pageSize, skip} = pagination(searchParams)
+    const includeProjectInfo = legacyBoolean(searchParams.get('includeProjectInfo'))
+    const orderByField = safeOrderField(
+        searchParams.get('orderBy'),
+        projectVersionOrderFields,
+        'publishedAt',
+    )
+    const order = sortDirection(searchParams.get('order'))
 
-  return apiOk(
-    await listAdminProjectVersionsByProject({
-      projectId,
-      page,
-      pageSize,
-      skip,
-      includeProjectInfo,
-      orderByField,
-      order,
-    }),
-  )
+    return apiOk(
+        await listAdminProjectVersionsByProject({
+            projectId,
+            page,
+            pageSize,
+            skip,
+            includeProjectInfo,
+            orderByField,
+            order,
+        }),
+    )
 })

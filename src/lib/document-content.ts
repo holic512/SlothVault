@@ -9,7 +9,7 @@
  * @author holic512
  */
 
-import { SAFE_FILE_EXTENSIONS } from './file-business-types'
+import {SAFE_FILE_EXTENSIONS} from './file-business-types'
 
 export const DOCUMENT_CONTENT_MAX_CHARACTERS = 500_000
 export const DOCUMENT_JSON_MAX_BYTES = 4 * 1024 * 1024
@@ -18,72 +18,72 @@ export const DOCUMENT_IMAGE_MAX_BYTES = 10 * 1024 * 1024
 export const DOCUMENT_IMAGE_BATCH_MAX_BYTES = 20 * 1024 * 1024
 
 const DOCUMENT_IMAGE_MIME_TYPES = new Set([
-  'image/gif',
-  'image/jpeg',
-  'image/png',
-  'image/webp',
+    'image/gif',
+    'image/jpeg',
+    'image/png',
+    'image/webp',
 ])
 const DOCUMENT_IMAGE_EXTENSIONS = new Set(['gif', 'jpeg', 'jpg', 'png', 'webp'])
 
 export type DocumentContentStats = {
-  characters: number
-  lines: number
+    characters: number
+    lines: number
 }
 
 export type DocumentImageConstraintIssue =
-  | { code: 'too-many-files'; maximum: number }
-  | { code: 'empty-file'; fileName: string }
-  | { code: 'unsupported-type'; fileName: string }
-  | { code: 'file-too-large'; fileName: string; maximumBytes: number }
-  | { code: 'batch-too-large'; maximumBytes: number }
+    | { code: 'too-many-files'; maximum: number }
+    | { code: 'empty-file'; fileName: string }
+    | { code: 'unsupported-type'; fileName: string }
+    | { code: 'file-too-large'; fileName: string; maximumBytes: number }
+    | { code: 'batch-too-large'; maximumBytes: number }
 
 type DocumentImageCandidate = Pick<File, 'name' | 'size' | 'type'>
 
 export function getDocumentContentStats(value: string): DocumentContentStats {
-  return {
-    characters: value.length,
-    lines: value.length === 0 ? 1 : value.split(/\r\n|\r|\n/).length,
-  }
+    return {
+        characters: value.length,
+        lines: value.length === 0 ? 1 : value.split(/\r\n|\r|\n/).length,
+    }
 }
 
 export function isDocumentContentWithinLimit(value: unknown): value is string {
-  return typeof value === 'string' && value.length <= DOCUMENT_CONTENT_MAX_CHARACTERS
+    return typeof value === 'string' && value.length <= DOCUMENT_CONTENT_MAX_CHARACTERS
 }
 
 export function validateDocumentImages(
-  files: readonly DocumentImageCandidate[],
+    files: readonly DocumentImageCandidate[],
 ): DocumentImageConstraintIssue | null {
-  return validateDocumentUploads(files, false)
+    return validateDocumentUploads(files, false)
 }
 
 export function validateDocumentUploads(files: readonly DocumentImageCandidate[], attachment: boolean): DocumentImageConstraintIssue | null {
-  if (files.length > DOCUMENT_IMAGE_MAX_FILES) {
-    return { code: 'too-many-files', maximum: DOCUMENT_IMAGE_MAX_FILES }
-  }
-
-  let totalBytes = 0
-  for (const file of files) {
-    if (file.size === 0) return { code: 'empty-file', fileName: file.name }
-
-    const extension = file.name.split('.').pop()?.toLocaleLowerCase() || ''
-    const supportedType = attachment ? SAFE_FILE_EXTENSIONS.has(extension) : file.type
-      ? DOCUMENT_IMAGE_MIME_TYPES.has(file.type.toLocaleLowerCase())
-      : DOCUMENT_IMAGE_EXTENSIONS.has(extension)
-    if (!supportedType) return { code: 'unsupported-type', fileName: file.name }
-
-    if (file.size > DOCUMENT_IMAGE_MAX_BYTES) {
-      return {
-        code: 'file-too-large',
-        fileName: file.name,
-        maximumBytes: DOCUMENT_IMAGE_MAX_BYTES,
-      }
+    if (files.length > DOCUMENT_IMAGE_MAX_FILES) {
+        return {code: 'too-many-files', maximum: DOCUMENT_IMAGE_MAX_FILES}
     }
 
-    totalBytes += file.size
-    if (totalBytes > DOCUMENT_IMAGE_BATCH_MAX_BYTES) {
-      return { code: 'batch-too-large', maximumBytes: DOCUMENT_IMAGE_BATCH_MAX_BYTES }
-    }
-  }
+    let totalBytes = 0
+    for (const file of files) {
+        if (file.size === 0) return {code: 'empty-file', fileName: file.name}
 
-  return null
+        const extension = file.name.split('.').pop()?.toLocaleLowerCase() || ''
+        const supportedType = attachment ? SAFE_FILE_EXTENSIONS.has(extension) : file.type
+            ? DOCUMENT_IMAGE_MIME_TYPES.has(file.type.toLocaleLowerCase())
+            : DOCUMENT_IMAGE_EXTENSIONS.has(extension)
+        if (!supportedType) return {code: 'unsupported-type', fileName: file.name}
+
+        if (file.size > DOCUMENT_IMAGE_MAX_BYTES) {
+            return {
+                code: 'file-too-large',
+                fileName: file.name,
+                maximumBytes: DOCUMENT_IMAGE_MAX_BYTES,
+            }
+        }
+
+        totalBytes += file.size
+        if (totalBytes > DOCUMENT_IMAGE_BATCH_MAX_BYTES) {
+            return {code: 'batch-too-large', maximumBytes: DOCUMENT_IMAGE_BATCH_MAX_BYTES}
+        }
+    }
+
+    return null
 }

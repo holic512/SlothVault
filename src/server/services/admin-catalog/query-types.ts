@@ -11,64 +11,64 @@
 import 'server-only'
 
 type ProjectOrderField =
-  | 'id'
-  | 'projectName'
-  | 'weight'
-  | 'status'
-  | 'createdAt'
-  | 'updatedAt'
+    | 'id'
+    | 'projectName'
+    | 'weight'
+    | 'status'
+    | 'createdAt'
+    | 'updatedAt'
 
 type ProjectVersionOrderField =
-  | 'publishedAt'
-  | 'id'
-  | 'version'
-  | 'weight'
-  | 'status'
-  | 'createdAt'
-  | 'updatedAt'
+    | 'publishedAt'
+    | 'id'
+    | 'version'
+    | 'weight'
+    | 'status'
+    | 'createdAt'
+    | 'updatedAt'
 
 type CategoryOrderField =
-  | 'id'
-  | 'categoryName'
-  | 'weight'
-  | 'status'
-  | 'createdAt'
-  | 'updatedAt'
+    | 'id'
+    | 'categoryName'
+    | 'weight'
+    | 'status'
+    | 'createdAt'
+    | 'updatedAt'
 
 type PageQuery<TOrderField extends string> = {
-  page: number
-  pageSize: number
-  skip: number
-  orderByField: TOrderField
-  order: 'asc' | 'desc'
+    page: number
+    pageSize: number
+    skip: number
+    orderByField: TOrderField
+    order: 'asc' | 'desc'
 }
 
 export type ProjectListQuery = PageQuery<ProjectOrderField> & {
-  keyword: string
-  status?: number
+    keyword: string
+    status?: number
 }
 
 export type ProjectVersionListQuery = PageQuery<ProjectVersionOrderField> & {
-  keyword: string
-  includeProject: boolean
-  status?: number
-  projectId?: number
+    keyword: string
+    includeProject: boolean
+    status?: number
+    projectId?: number
 }
 
 export type ProjectVersionByProjectQuery = PageQuery<ProjectVersionOrderField> & {
-  projectId: number
-  includeProjectInfo: boolean
+    projectId: number
+    includeProjectInfo: boolean
 }
 
 export type CategoryListQuery = PageQuery<CategoryOrderField> & {
-  keyword: string
-  includeProjectVersion: boolean
-  status?: number
-  projectVersionId?: number
-  projectId?: number
+    keyword: string
+    includeProjectVersion: boolean
+    status?: number
+    projectVersionId?: number
+    projectId?: number
 }
 
 export type CategoryByProjectVersionQuery = PageQuery<CategoryOrderField> & {
-  projectVersionId: number
-  includeProjectVersionInfo: boolean
+    projectVersionId: number
+    includeProjectVersionInfo: boolean
 }

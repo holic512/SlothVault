@@ -21,7 +21,7 @@ on:
       - '.github/workflows/release-skill.yml'
       - '.github/workflows/release-vault-module.yml'
   push:
-    branches: [master, main]
+    branches: [ master, main ]
     paths:
       - 'integrations/skill/**'
       - 'integrations/protocol/**'

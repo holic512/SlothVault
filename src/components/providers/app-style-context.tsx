@@ -11,37 +11,37 @@
  * @author holic512
  */
 
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import {createContext, type ReactNode, useContext, useEffect, useMemo, useState} from 'react'
 
-import type { AppStyle } from '@/theme/app-style'
+import type {AppStyle} from '@/theme/app-style'
 
 type AppStyleContextValue = {
-  style: AppStyle
-  setStyle: (style: AppStyle) => void
+    style: AppStyle
+    setStyle: (style: AppStyle) => void
 }
 
 const AppStyleContext = createContext<AppStyleContextValue | null>(null)
 
 export function AppStyleContextProvider({
-  children,
-  initialStyle,
-}: {
-  children: ReactNode
-  initialStyle: AppStyle
+                                            children,
+                                            initialStyle,
+                                        }: {
+    children: ReactNode
+    initialStyle: AppStyle
 }) {
-  const [style, setStyle] = useState<AppStyle>(initialStyle)
+    const [style, setStyle] = useState<AppStyle>(initialStyle)
 
-  useEffect(() => {
-    document.documentElement.dataset.style = style
-  }, [style])
+    useEffect(() => {
+        document.documentElement.dataset.style = style
+    }, [style])
 
-  const value = useMemo(() => ({ style, setStyle }), [style])
+    const value = useMemo(() => ({style, setStyle}), [style])
 
-  return <AppStyleContext value={value}>{children}</AppStyleContext>
+    return <AppStyleContext value={value}>{children}</AppStyleContext>
 }
 
 export function useAppStyle() {
-  const context = useContext(AppStyleContext)
-  if (!context) throw new Error('useAppStyle must be used within AppStyleContextProvider')
-  return context
+    const context = useContext(AppStyleContext)
+    if (!context) throw new Error('useAppStyle must be used within AppStyleContextProvider')
+    return context
 }

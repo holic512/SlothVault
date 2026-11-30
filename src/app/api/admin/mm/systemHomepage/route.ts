@@ -8,37 +8,32 @@
  * @index_tags api,admin,system-homepage,get,create
  * @author holic512
  */
-import { documentSchema } from '@/modules/document/core'
-import { z } from 'zod'
+import {documentSchema} from '@/modules/document/core'
+import {z} from 'zod'
 
-import {
-  DOCUMENT_JSON_MAX_BYTES,
-} from '@/lib/document-content'
-import { requireAdminSession } from '@/server/auth/session'
-import { defineRoute } from '@/server/http/handler'
-import { readJson } from '@/server/http/request'
-import { apiOk } from '@/server/http/response'
-import {
-  createSystemHomepage,
-  getSystemHomepage,
-} from '@/server/services/admin-content'
+import {DOCUMENT_JSON_MAX_BYTES,} from '@/lib/document-content'
+import {requireAdminSession} from '@/server/auth/session'
+import {defineRoute} from '@/server/http/handler'
+import {readJson} from '@/server/http/request'
+import {apiOk} from '@/server/http/response'
+import {createSystemHomepage, getSystemHomepage,} from '@/server/services/admin-content'
 
 const createHomepageSchema = z.object({
-  content: documentSchema,
-  status: z.unknown().optional(),
+    content: documentSchema,
+    status: z.unknown().optional(),
 })
 
 export const dynamic = 'force-dynamic'
 
 export const GET = defineRoute(async (request) => {
-  await requireAdminSession(request)
-  return apiOk(await getSystemHomepage())
+    await requireAdminSession(request)
+    return apiOk(await getSystemHomepage())
 })
 
 export const POST = defineRoute(async (request) => {
-  await requireAdminSession(request)
-  const body = await readJson(request, createHomepageSchema, {
-    maxBytes: DOCUMENT_JSON_MAX_BYTES,
-  })
-  return apiOk(await createSystemHomepage(body), 'created', 201)
+    await requireAdminSession(request)
+    const body = await readJson(request, createHomepageSchema, {
+        maxBytes: DOCUMENT_JSON_MAX_BYTES,
+    })
+    return apiOk(await createSystemHomepage(body), 'created', 201)
 })

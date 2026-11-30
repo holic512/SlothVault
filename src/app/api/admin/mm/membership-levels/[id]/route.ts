@@ -8,26 +8,26 @@
  * @index_tags api,admin,membership,level,update
  * @author holic512
  */
-import { z } from 'zod'
+import {z} from 'zod'
 
-import { requireAdminSession } from '@/server/auth/session'
-import { defineRoute } from '@/server/http/handler'
-import { readJson } from '@/server/http/request'
-import { apiOk } from '@/server/http/response'
-import { parseDecimalId } from '@/server/services/admin-catalog'
-import { updateMembershipLevel } from '@/server/services/membership'
+import {requireAdminSession} from '@/server/auth/session'
+import {defineRoute} from '@/server/http/handler'
+import {readJson} from '@/server/http/request'
+import {apiOk} from '@/server/http/response'
+import {parseDecimalId} from '@/server/services/admin-catalog'
+import {updateMembershipLevel} from '@/server/services/membership'
 
 const updateLevelSchema = z.object({
-  name: z.string().trim().min(1).max(80).optional(),
-  rank: z.number().int().min(1).max(32_767).optional(),
-  pricePoints: z.number().int().min(1).max(1_000_000).optional(),
-  validityDays: z.number().int().min(1).max(36_500).nullable().optional(),
-  status: z.union([z.literal(0), z.literal(1)]).optional(),
+    name: z.string().trim().min(1).max(80).optional(),
+    rank: z.number().int().min(1).max(32_767).optional(),
+    pricePoints: z.number().int().min(1).max(1_000_000).optional(),
+    validityDays: z.number().int().min(1).max(36_500).nullable().optional(),
+    status: z.union([z.literal(0), z.literal(1)]).optional(),
 }).refine((value) => Object.keys(value).length > 0)
 
 export const PUT = defineRoute<{ id: string }>(async (request, context) => {
-  await requireAdminSession(request)
-  const { id } = await context.params
-  const body = await readJson(request, updateLevelSchema)
-  return apiOk(await updateMembershipLevel({ id: parseDecimalId(id), ...body }))
+    await requireAdminSession(request)
+    const {id} = await context.params
+    const body = await readJson(request, updateLevelSchema)
+    return apiOk(await updateMembershipLevel({id: parseDecimalId(id), ...body}))
 })

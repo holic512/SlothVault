@@ -8,7 +8,7 @@
  * @index_tags evidence,solana,compute-budget,diagnostics
  * @author holic512
  */
-import { ComputeBudgetInstruction, ComputeBudgetProgram, type TransactionInstruction } from '@solana/web3.js'
+import {ComputeBudgetInstruction, ComputeBudgetProgram, type TransactionInstruction} from '@solana/web3.js'
 
 // UTF-8 Memo processing scales with its byte length. Use the transaction ceiling
 // for this single-Memo shape, with zero unit price (no additional priority fee).
@@ -16,29 +16,31 @@ import { ComputeBudgetInstruction, ComputeBudgetProgram, type TransactionInstruc
 export const EVIDENCE_COMPUTE_UNIT_LIMIT = 1_400_000
 
 export function evidenceComputeBudgetInstructions(units = EVIDENCE_COMPUTE_UNIT_LIMIT) {
-  return [
-    ComputeBudgetProgram.setComputeUnitLimit({ units }),
-    ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 0 }),
-  ]
+    return [
+        ComputeBudgetProgram.setComputeUnitLimit({units}),
+        ComputeBudgetProgram.setComputeUnitPrice({microLamports: 0}),
+    ]
 }
 
 export function evidenceInstructionSummary(instructions: readonly TransactionInstruction[]) {
-  return instructions.slice(0, 8).map((instruction) => {
-    const program = instruction.programId.toBase58()
-    if (program === 'MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr') return 'Memo'
-    if (program === '11111111111111111111111111111111') return 'SystemProgram'
-    if (instruction.programId.equals(ComputeBudgetProgram.programId)) {
-      try {
-        const type = ComputeBudgetInstruction.decodeInstructionType(instruction)
-        if (type === 'SetComputeUnitLimit') {
-          return `ComputeBudget.SetComputeUnitLimit(${ComputeBudgetInstruction.decodeSetComputeUnitLimit(instruction).units})`
+    return instructions.slice(0, 8).map((instruction) => {
+        const program = instruction.programId.toBase58()
+        if (program === 'MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr') return 'Memo'
+        if (program === '11111111111111111111111111111111') return 'SystemProgram'
+        if (instruction.programId.equals(ComputeBudgetProgram.programId)) {
+            try {
+                const type = ComputeBudgetInstruction.decodeInstructionType(instruction)
+                if (type === 'SetComputeUnitLimit') {
+                    return `ComputeBudget.SetComputeUnitLimit(${ComputeBudgetInstruction.decodeSetComputeUnitLimit(instruction).units})`
+                }
+                if (type === 'SetComputeUnitPrice') {
+                    return `ComputeBudget.SetComputeUnitPrice(${ComputeBudgetInstruction.decodeSetComputeUnitPrice(instruction).microLamports})`
+                }
+                return `ComputeBudget.${type}`
+            } catch {
+                return 'ComputeBudget.Invalid'
+            }
         }
-        if (type === 'SetComputeUnitPrice') {
-          return `ComputeBudget.SetComputeUnitPrice(${ComputeBudgetInstruction.decodeSetComputeUnitPrice(instruction).microLamports})`
-        }
-        return `ComputeBudget.${type}`
-      } catch { return 'ComputeBudget.Invalid' }
-    }
-    return 'OtherProgram'
-  })
+        return 'OtherProgram'
+    })
 }

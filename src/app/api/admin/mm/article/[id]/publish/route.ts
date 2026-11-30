@@ -8,14 +8,14 @@
  * @index_tags api,admin,article,publish
  * @author holic512
  */
-import { requireAdminSession } from '@/server/auth/session'
-import { defineRoute } from '@/server/http/handler'
-import { apiOk } from '@/server/http/response'
-import { parseDecimalId } from '@/server/services/admin-catalog'
-import { publishAdminArticle } from '@/server/services/admin-articles'
+import {requireAdminSession} from '@/server/auth/session'
+import {defineRoute} from '@/server/http/handler'
+import {apiOk} from '@/server/http/response'
+import {parseDecimalId} from '@/server/services/admin-catalog'
+import {publishAdminArticle} from '@/server/services/admin-articles'
 
 export const POST = defineRoute<{ id: string }>(async (request, context) => {
-  await requireAdminSession(request)
-  const { id } = await context.params
-  return apiOk(await publishAdminArticle(parseDecimalId(id)), 'published')
+    await requireAdminSession(request)
+    const {id} = await context.params
+    return apiOk(await publishAdminArticle(parseDecimalId(id)), 'published')
 })

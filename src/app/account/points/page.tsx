@@ -8,13 +8,13 @@
  * @index_tags account,points,ledger,route
  * @author holic512
  */
-import { AccountPointsView } from '@/components/account/account-points-view'
-import { createPageMetadata } from '@/i18n/metadata'
+import {AccountPointsView} from '@/components/account/account-points-view'
+import {createPageMetadata} from '@/i18n/metadata'
 
 export async function generateMetadata() {
-  return createPageMetadata('accountPoints')
+    return createPageMetadata('accountPoints')
 }
 
 export default function AccountPointsPage() {
-  return <AccountPointsView />
+    return <AccountPointsView/>
 }
