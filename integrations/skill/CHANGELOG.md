@@ -1,5 +1,9 @@
 # Skill changes
 
+## 1.2.9
+
+- Updated packaged Skill files: `module.json`, `slothvault-mcp/SKILL.md`, `slothvault-mcp/references/article-workflow.md`, `slothvault-mcp/references/document-objects.md`, `slothvault-mcp/references/native-workflows.md`, `slothvault-mcp/references/project-documentation.md`, `slothvault-mcp/references/project-materials.md`, `slothvault-mcp/references/technical-writing.md`.
+
 ## 1.2.8
 
 - Reformat the Skill entry and its reference guides.

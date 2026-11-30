@@ -1,6 +1,6 @@
 # SlothVault Skill Package
 
-此包包含 Skill、按需参考资料、可选静态检查脚本和 module.json，当前版本 **1.2.8**，桥主版本 **1**。Skill 仅面向 Codex、Claude
+此包包含 Skill、按需参考资料、可选静态检查脚本和 module.json，当前版本 **1.2.9**，桥主版本 **1**。Skill 仅面向 Codex、Claude
 Code，使用当前宿主已连接并发现的 SlothVault 原生 MCP 工具；网站管理员 MCP Key 页提供接入配置。连接无需 SlothTool 或专用
 Python 包。
 
@@ -24,7 +24,7 @@ slothtool slothvault skill update
 
 发布前运行 `python3 -m unittest discover -s integrations/scripts/tests`、协议校验和
 `node scripts/release-version.mjs --check-skill`。CI 拒绝内容变化却未递增版本、版本回退或入口元数据不一致；正式 Release 使用
-`skill-v1.2.8` 并绑定最终提交，不覆盖已有 Tag，也不回写 Git 历史。
+`skill-v1.2.9` 并绑定最终提交，不覆盖已有 Tag，也不回写 Git 历史。
 
 Release 正文来自上一份已发布 Skill 版本以来的完整相关提交消息，保留提交正文与编号项；打包与校验信息位于 Actions
 Summary。Skill Release 不成为仓库 Latest。失败后在默认分支的发布入口填写原 commit SHA 或 Skill

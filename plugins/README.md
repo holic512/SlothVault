@@ -30,9 +30,10 @@ ZIP 的 `checksums.sha256`。不会将各目录的同名校验文件直接合并
 
 | 内容           | 当前版本  | 发布方式                                                                       |
 |--------------|-------|----------------------------------------------------------------------------|
-| 卡密插件         | 1.1.1 | 应用 `vM.m.p` Release 中的 `slothvault-plugin-slothvault.gift-cards-1.1.1.zip` |
-| 开发示例         | 1.0.1 | 应用 `vM.m.p` Release 中的 `slothvault-plugin-slothvault.example-1.0.1.zip`    |
-| SOL 购买积分     | 1.0.0 | 应用 Release 中的 `slothvault-plugin-slothvault.sol-payments-1.0.0.zip`        |
+| 卡密插件 | 1.2.2 | 应用 Release 中的 `slothvault-plugin-slothvault.gift-cards-1.2.2.zip` |
+| 开发示例 | 1.1.1 | 应用 Release 中的 `slothvault-plugin-slothvault.example-1.1.1.zip` |
+| SOL 购买积分 | 1.2.3 | 应用 Release 中的 `slothvault-plugin-slothvault.sol-payments-1.2.3.zip` |
+| 委托与合同插件 | 1.0.2 | 应用 Release 中的 `slothvault-plugin-slothvault.commissions-1.0.2.zip` |
 | SDK / 打包 CLI | 1.1.0 | 使用 `plugin-sdk-v1.1.0` 独立发布                                                |
 
 新提交通过根 `package.json` 中的 `slothvaultRelease.pluginAssets: true` 声明附件契约。每个新应用 Release 必须同时包含镜像清单、全部插件
