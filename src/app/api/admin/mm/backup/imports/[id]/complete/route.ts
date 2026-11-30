@@ -8,13 +8,14 @@
  * @index_tags api,backup,upload,complete,atomic
  * @author holic512
  */
-import { requireAdminSession } from '@/server/auth/session'
-import { defineRoute } from '@/server/http/handler'
-import { apiOk } from '@/server/http/response'
-import { completeBackupUpload } from '@/server/services/admin-backup/uploads'
+import {requireAdminSession} from '@/server/auth/session'
+import {defineRoute} from '@/server/http/handler'
+import {apiOk} from '@/server/http/response'
+import {completeBackupUpload} from '@/server/services/admin-backup/uploads'
+
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
-export const POST = defineRoute<{id:string}>(async(request,context)=>{
-  const session=await requireAdminSession(request)
-  return apiOk(await completeBackupUpload((await context.params).id,session.userId))
-},{lockMode:'none',cacheControl:'no-store'})
+export const POST = defineRoute<{ id: string }>(async (request, context) => {
+    const session = await requireAdminSession(request)
+    return apiOk(await completeBackupUpload((await context.params).id, session.userId))
+}, {lockMode: 'none', cacheControl: 'no-store'})

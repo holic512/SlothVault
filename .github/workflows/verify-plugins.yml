@@ -54,13 +54,13 @@ jobs:
         image: postgres:17-alpine
         env:
           POSTGRES_PASSWORD: plugin_test_ci_only
-        ports: ['5432:5432']
+        ports: [ '5432:5432' ]
         options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 15
       mysql:
         image: mysql:8.4
         env:
           MYSQL_ROOT_PASSWORD: plugin_test_ci_only
-        ports: ['3306:3306']
+        ports: [ '3306:3306' ]
         options: --health-cmd "mysqladmin ping --silent" --health-interval 5s --health-retries 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

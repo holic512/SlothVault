@@ -8,12 +8,12 @@
  * @index_tags versions,ordering,publication
  * @author holic512
  */
-import type { Prisma } from '@generated/prisma-postgresql/client'
+import type {Prisma} from '@generated/prisma-postgresql/client'
 
 export const publishedVersionOrder: Prisma.ProjectVersionOrderByWithRelationInput[] = [
-  { publishedAt: 'desc' }, { id: 'desc' },
+    {publishedAt: 'desc'}, {id: 'desc'},
 ]
 
 export function projectVersionOrder(field: string = 'publishedAt', order: 'asc' | 'desc' = 'desc'): Prisma.ProjectVersionOrderByWithRelationInput[] {
-  return [{ [field]: order }, { id: 'desc' }]
+    return [{[field]: order}, {id: 'desc'}]
 }

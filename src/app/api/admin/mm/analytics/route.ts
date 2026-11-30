@@ -8,12 +8,13 @@
  * @index_tags api,admin,telemetry
  * @author holic512
  */
-import { requireAdminSession } from '@/server/auth/session'
-import { defineRoute } from '@/server/http/handler'
-import { apiOk } from '@/server/http/response'
-import { readTelemetryDashboard } from '@/server/telemetry/dashboard'
+import {requireAdminSession} from '@/server/auth/session'
+import {defineRoute} from '@/server/http/handler'
+import {apiOk} from '@/server/http/response'
+import {readTelemetryDashboard} from '@/server/telemetry/dashboard'
+
 export const dynamic = 'force-dynamic'
 export const GET = defineRoute(async (request) => {
-  await requireAdminSession(request)
-  return apiOk(await readTelemetryDashboard(request, 'analytics'))
-}, { cacheControl: 'private, no-store', lockMode: 'none' })
+    await requireAdminSession(request)
+    return apiOk(await readTelemetryDashboard(request, 'analytics'))
+}, {cacheControl: 'private, no-store', lockMode: 'none'})

@@ -8,50 +8,50 @@
  * @index_tags i18n,metadata,page-title,seo,nextjs
  * @author holic512
  */
-import type { Metadata } from 'next'
-import type { TranslationValues } from 'next-intl'
-import { getTranslations } from 'next-intl/server'
+import type {Metadata} from 'next'
+import type {TranslationValues} from 'next-intl'
+import {getTranslations} from 'next-intl/server'
 
 export type PageTitleKey =
-  | 'account'
-  | 'accountMembership'
-  | 'accountPoints'
-  | 'accountProfile'
-  | 'accountSecurity'
-  | 'adminBackup'
-  | 'adminDashboard'
-  | 'adminEvidence'
-  | 'adminFiles'
-  | 'adminGiftCards'
-  | 'adminHomepage'
-  | 'adminMembershipLevels'
-  | 'adminMcpKeys'
-  | 'adminArticleEdit'
-  | 'adminArticles'
-  | 'adminNoteContent'
-  | 'adminNotes'
-  | 'adminProjectHome'
-  | 'adminProjects'
-  | 'adminTrash'
-  | 'adminSettings'
-  | 'adminUsers'
-  | 'evidenceReceipt'
-  | 'article'
-  | 'articles'
-  | 'home'
-  | 'install'
-  | 'login'
-  | 'maintenance'
-  | 'projectDocs'
-  | 'projectHome'
-  | 'projectNote'
-  | 'projects'
-  | 'register'
+    | 'account'
+    | 'accountMembership'
+    | 'accountPoints'
+    | 'accountProfile'
+    | 'accountSecurity'
+    | 'adminBackup'
+    | 'adminDashboard'
+    | 'adminEvidence'
+    | 'adminFiles'
+    | 'adminGiftCards'
+    | 'adminHomepage'
+    | 'adminMembershipLevels'
+    | 'adminMcpKeys'
+    | 'adminArticleEdit'
+    | 'adminArticles'
+    | 'adminNoteContent'
+    | 'adminNotes'
+    | 'adminProjectHome'
+    | 'adminProjects'
+    | 'adminTrash'
+    | 'adminSettings'
+    | 'adminUsers'
+    | 'evidenceReceipt'
+    | 'article'
+    | 'articles'
+    | 'home'
+    | 'install'
+    | 'login'
+    | 'maintenance'
+    | 'projectDocs'
+    | 'projectHome'
+    | 'projectNote'
+    | 'projects'
+    | 'register'
 
 export async function createPageMetadata(
-  titleKey: PageTitleKey,
-  values?: TranslationValues,
+    titleKey: PageTitleKey,
+    values?: TranslationValues,
 ): Promise<Metadata> {
-  const t = await getTranslations('PageTitles')
-  return { title: t(titleKey, values) }
+    const t = await getTranslations('PageTitles')
+    return {title: t(titleKey, values)}
 }

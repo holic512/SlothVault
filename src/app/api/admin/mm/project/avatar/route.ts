@@ -8,15 +8,15 @@
  * @index_tags api,admin,project,avatar,upload,image-validation
  * @author holic512
  */
-import { requireAdminSession } from '@/server/auth/session'
-import { defineRoute } from '@/server/http/handler'
-import { apiOk } from '@/server/http/response'
-import { uploadAdminProjectAvatar } from '@/server/services/admin-files'
+import {requireAdminSession} from '@/server/auth/session'
+import {defineRoute} from '@/server/http/handler'
+import {apiOk} from '@/server/http/response'
+import {uploadAdminProjectAvatar} from '@/server/services/admin-files'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
 export const POST = defineRoute(async (request) => {
-  await requireAdminSession(request)
-  return apiOk(await uploadAdminProjectAvatar(request))
+    await requireAdminSession(request)
+    return apiOk(await uploadAdminProjectAvatar(request))
 })

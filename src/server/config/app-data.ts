@@ -10,27 +10,27 @@
  */
 import 'server-only'
 
-import { chmodSync, mkdirSync } from 'node:fs'
-import { resolve } from 'node:path'
+import {chmodSync, mkdirSync} from 'node:fs'
+import {resolve} from 'node:path'
 
 export function appDataPath() {
-  const configuredPath = process.env.APP_DATA_PATH?.trim()
-  return configuredPath
-    ? resolve(/* turbopackIgnore: true */ configuredPath)
-    : resolve(/* turbopackIgnore: true */ process.cwd(), 'data')
+    const configuredPath = process.env.APP_DATA_PATH?.trim()
+    return configuredPath
+        ? resolve(/* turbopackIgnore: true */ configuredPath)
+        : resolve(/* turbopackIgnore: true */ process.cwd(), 'data')
 }
 
 export function appConfigPath() {
-  return resolve(appDataPath(), 'config')
+    return resolve(appDataPath(), 'config')
 }
 
 export function appDatabasePath() {
-  return resolve(appDataPath(), 'database')
+    return resolve(appDataPath(), 'database')
 }
 
 export function ensureAppDataDirectories() {
-  for (const path of [appDataPath(), appConfigPath(), appDatabasePath()]) {
-    mkdirSync(path, { recursive: true, mode: 0o700 })
-    chmodSync(path, 0o700)
-  }
+    for (const path of [appDataPath(), appConfigPath(), appDatabasePath()]) {
+        mkdirSync(path, {recursive: true, mode: 0o700})
+        chmodSync(path, 0o700)
+    }
 }

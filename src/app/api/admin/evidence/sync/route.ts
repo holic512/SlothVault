@@ -8,24 +8,24 @@
  * @index_tags api,admin,evidence,sync,solana,recovery
  * @author holic512
  */
-import { z } from 'zod'
+import {z} from 'zod'
 
-import { requireAdminSession } from '@/server/auth/session'
-import { defineRoute } from '@/server/http/handler'
-import { readJson } from '@/server/http/request'
-import { apiOk } from '@/server/http/response'
-import { syncReleaseEvidenceBySignature } from '@/server/services/release-evidence'
+import {requireAdminSession} from '@/server/auth/session'
+import {defineRoute} from '@/server/http/handler'
+import {readJson} from '@/server/http/request'
+import {apiOk} from '@/server/http/response'
+import {syncReleaseEvidenceBySignature} from '@/server/services/release-evidence'
 
 const schema = z.object({
-  network: z.enum(['mainnet', 'devnet']),
-  signerAddress: z.string().trim().min(32).max(44),
-  transactionSignature: z.string().trim().min(64).max(88),
+    network: z.enum(['mainnet', 'devnet']),
+    signerAddress: z.string().trim().min(32).max(44),
+    transactionSignature: z.string().trim().min(64).max(88),
 })
 
 export const dynamic = 'force-dynamic'
 
 export const POST = defineRoute(async (request) => {
-  const session = await requireAdminSession(request)
-  const body = await readJson(request, schema)
-  return apiOk(await syncReleaseEvidenceBySignature({ ...body, issuerUserId: session.User.id }))
+    const session = await requireAdminSession(request)
+    const body = await readJson(request, schema)
+    return apiOk(await syncReleaseEvidenceBySignature({...body, issuerUserId: session.User.id}))
 })

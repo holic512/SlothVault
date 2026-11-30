@@ -8,13 +8,13 @@
  * @index_tags api,installer,migrations,schema
  * @author holic512
  */
-import { initializeEmptyDatabase } from '@/server/database/installer'
-import { databaseConnectionInputSchema } from '@/server/database/types'
-import { defineRoute } from '@/server/http/handler'
-import { readJson } from '@/server/http/request'
-import { apiOk } from '@/server/http/response'
+import {initializeEmptyDatabase} from '@/server/database/installer'
+import {databaseConnectionInputSchema} from '@/server/database/types'
+import {defineRoute} from '@/server/http/handler'
+import {readJson} from '@/server/http/request'
+import {apiOk} from '@/server/http/response'
 
 export const POST = defineRoute(async (request) => {
-  const body = await readJson(request, databaseConnectionInputSchema)
-  return apiOk(await initializeEmptyDatabase(body), 'Database schema initialized')
+    const body = await readJson(request, databaseConnectionInputSchema)
+    return apiOk(await initializeEmptyDatabase(body), 'Database schema initialized')
 })

@@ -10,228 +10,227 @@
  */
 
 .root {
-  min-height: 100vh;
-  background:
-    linear-gradient(90deg, transparent 0 49.92%, var(--sv-border) 49.92% 50.08%, transparent 50.08%),
+    min-height: 100vh;
+    background: linear-gradient(90deg, transparent 0 49.92%, var(--sv-border) 49.92% 50.08%, transparent 50.08%),
     var(--sv-bg);
 }
 
 .root :global(.auth-topbar) {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 72px;
-  padding: 0 clamp(18px, 5vw, 72px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 72px;
+    padding: 0 clamp(18px, 5vw, 72px);
 }
 
 .root :global(.auth-main) {
-  display: grid;
-  min-height: calc(100vh - 72px);
-  place-items: center;
-  padding: 24px 20px 48px;
+    display: grid;
+    min-height: calc(100vh - 72px);
+    place-items: center;
+    padding: 24px 20px 48px;
 }
 
 .root :global(.auth-card) {
-  width: min(430px, 100%);
-  border: 1px solid var(--sv-border) !important;
-  backdrop-filter: blur(18px);
-  border-radius: 8px !important;
-  background: var(--sv-bg-solid) !important;
-  box-shadow: 0 8px 24px rgb(20, 20, 20, 5%);
+    width: min(430px, 100%);
+    border: 1px solid var(--sv-border) !important;
+    backdrop-filter: blur(18px);
+    border-radius: 8px !important;
+    background: var(--sv-bg-solid) !important;
+    box-shadow: 0 8px 24px rgb(20, 20, 20, 5%);
 }
 
 .root :global(.auth-card) :global(.ant-card-body) {
-  padding: clamp(22px, 4vw, 30px);
+    padding: clamp(22px, 4vw, 30px);
 }
 
 .root :global(.auth-heading) {
-  margin-bottom: 18px;
-  text-align: center;
+    margin-bottom: 18px;
+    text-align: center;
 }
 
 .root :global(.auth-heading) :global(.ant-typography) {
-  margin-bottom: 5px;
+    margin-bottom: 5px;
 }
 
 .root :global(.auth-heading) h1:global(.ant-typography) {
-  margin-top: 5px;
-  font-size: var(--sv-font-page-title);
-  letter-spacing: -0.045em;
+    margin-top: 5px;
+    font-size: var(--sv-font-page-title);
+    letter-spacing: -0.045em;
 }
 
 .root :global(.auth-kicker) {
-  display: inline-flex;
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  color: var(--sv-text-muted) !important;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  letter-spacing: 0.18em;
+    display: inline-flex;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--sv-text-muted) !important;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    letter-spacing: 0.18em;
 }
 
 .root :global(.auth-alert) {
-  margin-bottom: 12px;
+    margin-bottom: 12px;
 }
 
 .root :global(.auth-card) :global(.ant-form-item) {
-  margin-bottom: 12px;
+    margin-bottom: 12px;
 }
 
 .root :global(.auth-card) :global(input.ant-input) {
-  height: 38px;
-  border-radius: 6px;
+    height: 38px;
+    border-radius: 6px;
 }
 
 .root :global(.auth-card) :global(.ant-input-affix-wrapper) {
-  min-height: 38px;
-  padding-block: 3px;
-  border-radius: 6px;
+    min-height: 38px;
+    padding-block: 3px;
+    border-radius: 6px;
 }
 
 .root :global(.auth-card) :global(.ant-input-affix-wrapper) :global(input.ant-input) {
-  height: auto;
-  padding-block: 0;
-  border-radius: 0;
+    height: auto;
+    padding-block: 0;
+    border-radius: 0;
 }
 
 .root :global(.auth-options) {
-  width: 100%;
-  margin: 0 0 16px;
+    width: 100%;
+    margin: 0 0 16px;
 }
 
 .root :global(.auth-submit-row) {
-  margin-bottom: 0 !important;
+    margin-bottom: 0 !important;
 }
 
 .root :global(.auth-submit-row) :global(.ant-btn) {
-  height: 40px;
-  border-radius: 6px;
-  box-shadow: 0 6px 16px rgb(var(--sv-primary-rgb), 0.18);
+    height: 40px;
+    border-radius: 6px;
+    box-shadow: 0 6px 16px rgb(var(--sv-primary-rgb), 0.18);
 }
 
 .root :global(.auth-card--user) {
-  width: min(460px, 100%);
+    width: min(460px, 100%);
 }
 
 .root :global(.auth-heading--editorial) {
-  text-align: left;
+    text-align: left;
 }
 
 .root :global(.auth-heading--editorial) h1:global(.ant-typography) {
-  font-size: var(--sv-font-page-title);
+    font-size: var(--sv-font-page-title);
 }
 
 .root :global(.auth-footnote) {
-  margin: 16px 0 0 !important;
-  text-align: center;
+    margin: 16px 0 0 !important;
+    text-align: center;
 }
 
 .root :global(.auth-card) :global(.ant-divider) {
-  margin: 16px 0;
+    margin: 16px 0;
 }
 
 .root :global(.auth-card--login) :global(.ant-card-body) {
-  padding: var(--sv-space-6);
+    padding: var(--sv-space-6);
 }
 
 .root :global(.auth-card--login) :global(.auth-heading) {
-  margin-bottom: 28px;
+    margin-bottom: 28px;
 }
 
 .root :global(.auth-card--login) h1:global(.ant-typography) {
-  margin: 0;
-  letter-spacing: -0.025em;
+    margin: 0;
+    letter-spacing: -0.025em;
 }
 
 .root :global(.auth-login-form) :global(.ant-form-item) {
-  margin-bottom: 20px;
+    margin-bottom: 20px;
 }
 
 .root :global(.auth-login-form) :global(.ant-form-item-label) {
-  padding-bottom: var(--sv-space-2);
+    padding-bottom: var(--sv-space-2);
 }
 
 .root :global(.auth-login-form) :global(input.ant-input),
 .root :global(.auth-login-form) :global(.ant-input-affix-wrapper) {
-  min-height: 44px;
-  font-size: 1rem;
+    min-height: 44px;
+    font-size: 1rem;
 }
 
 .root :global(.auth-login-form) :global(.ant-input-affix-wrapper) :global(input.ant-input) {
-  min-height: 0;
+    min-height: 0;
 }
 
 .root :global(.auth-login-preferences) {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  column-gap: var(--sv-space-4);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    column-gap: var(--sv-space-4);
 }
 
 .root :global(.auth-login-preferences) :global(.ant-form-item) {
-  margin-bottom: 0;
+    margin-bottom: 0;
 }
 
 .root :global(.auth-login-preferences) :global(.ant-checkbox-wrapper) {
-  min-height: 44px;
-  align-items: center;
+    min-height: 44px;
+    align-items: center;
 }
 
 .root :global(.auth-login-session) {
-  margin: var(--sv-space-1) 0 var(--sv-space-5);
-  color: var(--sv-text-muted);
-  font-size: var(--sv-font-secondary);
-  line-height: var(--sv-line-body);
+    margin: var(--sv-space-1) 0 var(--sv-space-5);
+    color: var(--sv-text-muted);
+    font-size: var(--sv-font-secondary);
+    line-height: var(--sv-line-body);
 }
 
 .root :global(.auth-login-session) summary {
-  width: fit-content;
-  padding-block: var(--sv-space-1);
-  cursor: pointer;
-  text-underline-offset: 3px;
+    width: fit-content;
+    padding-block: var(--sv-space-1);
+    cursor: pointer;
+    text-underline-offset: 3px;
 }
 
 .root :global(.auth-login-session) summary:hover {
-  color: var(--sv-text);
-  text-decoration: underline;
+    color: var(--sv-text);
+    text-decoration: underline;
 }
 
 .root :global(.auth-login-session) :global(.ant-typography) {
-  margin: var(--sv-space-2) 0 0;
-  font-size: inherit;
-  text-align: left;
+    margin: var(--sv-space-2) 0 0;
+    font-size: inherit;
+    text-align: left;
 }
 
 .root :global(.auth-card--login) :global(.auth-login-submit),
 .root :global(.auth-login-alternative) > :global(.ant-btn) {
-  min-height: 44px;
-  border-radius: 6px;
+    min-height: 44px;
+    border-radius: 6px;
 }
 
 .root :global(.auth-card--login) :global(.ant-divider) {
-  margin-block: var(--sv-space-5);
-  color: var(--sv-text-muted);
-  font-size: var(--sv-font-secondary);
+    margin-block: var(--sv-space-5);
+    color: var(--sv-text-muted);
+    font-size: var(--sv-font-secondary);
 }
 
 .root :global(.auth-login-alternative) > :global(.ant-btn) {
-  box-shadow: none;
+    box-shadow: none;
 }
 
 .root :global(.auth-login-register) {
-  margin-top: var(--sv-space-5) !important;
+    margin-top: var(--sv-space-5) !important;
 }
 
 .root :global(.auth-login-register) a {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
 }
 
 @media (max-width: 480px) {
-  .root :global(.auth-card--login) :global(.ant-card-body) {
-    padding: 28px var(--sv-space-5);
-  }
+    .root :global(.auth-card--login) :global(.ant-card-body) {
+        padding: 28px var(--sv-space-5);
+    }
 }

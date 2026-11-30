@@ -9,7 +9,16 @@
  * @author holic512
  */
 import 'server-only'
-import type { PluginManifest } from '@slothvault/plugin-sdk/protocol'
-export type RegisteredPlugin = { manifest: PluginManifest; digest: string; enabled: boolean; installed: boolean; generation: number; configCiphertext: string; accessBindings?: Record<string, number> }
+import type {PluginManifest} from '@slothvault/plugin-sdk/protocol'
+
+export type RegisteredPlugin = {
+    manifest: PluginManifest;
+    digest: string;
+    enabled: boolean;
+    installed: boolean;
+    generation: number;
+    configCiphertext: string;
+    accessBindings?: Record<string, number>
+}
 const globalState = globalThis as unknown as { slothVaultPluginRegistry?: Map<string, RegisteredPlugin> }
 export const pluginRegistry = globalState.slothVaultPluginRegistry ??= new Map()

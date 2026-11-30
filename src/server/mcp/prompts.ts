@@ -10,34 +10,34 @@
  */
 import 'server-only'
 
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
-import { z } from 'zod'
+import type {McpServer} from '@modelcontextprotocol/sdk/server/mcp.js'
+import {z} from 'zod'
 
-import { decimalIdSchema } from './tools/common'
+import {decimalIdSchema} from './tools/common'
 
 function workflowMessage(text: string) {
-  return {
-    messages: [{
-      role: 'user' as const,
-      content: { type: 'text' as const, text },
-    }],
-  }
+    return {
+        messages: [{
+            role: 'user' as const,
+            content: {type: 'text' as const, text},
+        }],
+    }
 }
 
 export function registerAdminMcpPrompts(server: McpServer) {
-  server.registerPrompt(
-    'workflow.create_project_draft',
-    {
-      title: '创建项目草稿',
-      description: '创建项目、版本草稿，并可按提纲建立分类、笔记和正文。',
-      argsSchema: {
-        projectName: z.string().trim().min(1).max(128),
-        version: z.string().trim().min(1).max(64),
-        description: z.string().optional(),
-        outline: z.string().optional(),
-      },
-    },
-    ({ projectName, version, description, outline }) => workflowMessage(`
+    server.registerPrompt(
+        'workflow.create_project_draft',
+        {
+            title: '创建项目草稿',
+            description: '创建项目、版本草稿，并可按提纲建立分类、笔记和正文。',
+            argsSchema: {
+                projectName: z.string().trim().min(1).max(128),
+                version: z.string().trim().min(1).max(64),
+                description: z.string().optional(),
+                outline: z.string().optional(),
+            },
+        },
+        ({projectName, version, description, outline}) => workflowMessage(`
 请直接执行 SlothVault 项目草稿创建工作流；用户对整项任务的授权覆盖其中必要步骤，不逐项重复询问；仍遵守客户端权限。
 
 目标：
@@ -58,19 +58,19 @@ export function registerAdminMcpPrompts(server: McpServer) {
 
 项目源码文档补充规则：使用实际发现的 outline/get_many/apply_draft，缺失时报告服务需要更新；不伪称自动同步。当前检出版本是源码基线，项目重名、脏工作区或基线冲突先澄清。新版本先完整复制旧版本，再增量更新；草稿来源需 allowDraftSource 和 expectedSourceRevision。稳定文档键与标题独立，每批最多20项、正文512KiB，并检查 expectedRevision。所有计划文档与集中更新日志完成后 finalize 确认基线。教程写真实操作，不写实例ID、执行流水或空泛总结。默认停草稿，不发布或改权限。
 `.trim()),
-  )
+    )
 
-  server.registerPrompt(
-    'workflow.organize_notes',
-    {
-      title: '整理笔记草稿',
-      description: '读取一个版本草稿的文档树，并按要求创建或更新分类、笔记和正文。',
-      argsSchema: {
-        projectVersionId: decimalIdSchema,
-        requirements: z.string().optional(),
-      },
-    },
-    ({ projectVersionId, requirements }) => workflowMessage(`
+    server.registerPrompt(
+        'workflow.organize_notes',
+        {
+            title: '整理笔记草稿',
+            description: '读取一个版本草稿的文档树，并按要求创建或更新分类、笔记和正文。',
+            argsSchema: {
+                projectVersionId: decimalIdSchema,
+                requirements: z.string().optional(),
+            },
+        },
+        ({projectVersionId, requirements}) => workflowMessage(`
 请直接整理 SlothVault 项目版本草稿 ${projectVersionId}；用户对整项任务的授权覆盖其中必要步骤，不逐项重复询问；仍遵守客户端权限。
 
 整理要求：${requirements === undefined ? '保持清晰的现有结构，修正明显缺失的正文和主版本关系。' : requirements}
@@ -87,18 +87,18 @@ export function registerAdminMcpPrompts(server: McpServer) {
 
 项目源码文档补充规则：使用实际发现的 outline/get_many/apply_draft，缺失时报告服务需要更新；不伪称自动同步。当前检出版本是源码基线，项目重名、脏工作区或基线冲突先澄清。新版本先完整复制旧版本，再增量更新；草稿来源需 allowDraftSource 和 expectedSourceRevision。稳定文档键与标题独立，每批最多20项、正文512KiB，并检查 expectedRevision。所有计划文档与集中更新日志完成后 finalize 确认基线。教程写真实操作，不写实例ID、执行流水或空泛总结。默认停草稿，不发布或改权限。
 `.trim()),
-  )
+    )
 
-  server.registerPrompt(
-    'workflow.pre_publish_check',
-    {
-      title: '发布前检查',
-      description: '只读检查项目版本草稿能否通过正式发布校验，并解释阻塞问题。',
-      argsSchema: {
-        projectVersionId: decimalIdSchema,
-      },
-    },
-    ({ projectVersionId }) => workflowMessage(`
+    server.registerPrompt(
+        'workflow.pre_publish_check',
+        {
+            title: '发布前检查',
+            description: '只读检查项目版本草稿能否通过正式发布校验，并解释阻塞问题。',
+            argsSchema: {
+                projectVersionId: decimalIdSchema,
+            },
+        },
+        ({projectVersionId}) => workflowMessage(`
 请对 SlothVault 项目版本草稿 ${projectVersionId} 执行只读发布前检查。
 
 执行规则：
@@ -108,15 +108,15 @@ export function registerAdminMcpPrompts(server: McpServer) {
 4. 给出按实体 ID 定位的修复建议，但不要调用任何写 Tool 自动修复。
 5. 不发布、不撤回、不删除、不恢复，也不改变项目或版本可见性。
 `.trim()),
-  )
-  server.registerPrompt(
-    'workflow.publish_version',
-    {
-      title: '检查并发布项目版本',
-      description: '在用户已要求发布的任务中，完成发布前检查、正式发布和结果回查。',
-      argsSchema: { projectVersionId: decimalIdSchema },
-    },
-    ({ projectVersionId }) => workflowMessage(`
+    )
+    server.registerPrompt(
+        'workflow.publish_version',
+        {
+            title: '检查并发布项目版本',
+            description: '在用户已要求发布的任务中，完成发布前检查、正式发布和结果回查。',
+            argsSchema: {projectVersionId: decimalIdSchema},
+        },
+        ({projectVersionId}) => workflowMessage(`
 仅在用户已要求发布此版本时执行以下流程；此 Prompt 本身不扩大用户授权。
 1. 用 content.project.version.get 读取版本 ${projectVersionId}；若已发布，直接回查完整性。
 2. 草稿先调用 content.project.version.check_draft。存在问题时解释具体原因，在已有编辑授权内修正后再检查。
@@ -124,6 +124,6 @@ export function registerAdminMcpPrompts(server: McpServer) {
 4. 调用 content.project.version.integrity，并回查 content.project.version.get 和 content.project.list，核对发布状态、哈希和最新版本。
 5. 结果不明的网络失败先回查；不能确认是否成功时不重放非幂等写入。只报告实际结果和需要处理的问题。
 `.trim()),
-  )
+    )
 
 }

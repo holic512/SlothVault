@@ -8,8 +8,8 @@
  * @index_tags admin,settings,routing,updates
  * @author holic512
  */
-import { SettingsSection } from '@/components/admin/settings-manager'
+import {SettingsSection} from '@/components/admin/settings-manager'
 
 export default function UpdateSettingsPage() {
-  return <SettingsSection section="updates" />
+    return <SettingsSection section="updates"/>
 }

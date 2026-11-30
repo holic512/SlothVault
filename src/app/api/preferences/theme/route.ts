@@ -9,34 +9,30 @@
  * @author holic512
  */
 
-import { NextResponse } from 'next/server'
-import { z } from 'zod'
+import {NextResponse} from 'next/server'
+import {z} from 'zod'
 
-import {
-  APP_THEME_COOKIE,
-  APP_THEME_COOKIE_MAX_AGE,
-  isAppTheme,
-} from '@/theme/app-theme'
-import { defineRoute } from '@/server/http/handler'
-import { readJson } from '@/server/http/request'
+import {APP_THEME_COOKIE, APP_THEME_COOKIE_MAX_AGE, isAppTheme,} from '@/theme/app-theme'
+import {defineRoute} from '@/server/http/handler'
+import {readJson} from '@/server/http/request'
 
-const themeSchema = z.object({ theme: z.string() })
+const themeSchema = z.object({theme: z.string()})
 
 export const POST = defineRoute(async (request) => {
-  const { theme } = await readJson(request, themeSchema)
-  if (!isAppTheme(theme)) {
-    return NextResponse.json(
-      { code: 400, message: 'Unsupported theme', data: null },
-      { status: 400 },
-    )
-  }
+    const {theme} = await readJson(request, themeSchema)
+    if (!isAppTheme(theme)) {
+        return NextResponse.json(
+            {code: 400, message: 'Unsupported theme', data: null},
+            {status: 400},
+        )
+    }
 
-  const response = NextResponse.json({ code: 0, message: 'ok', data: { theme } })
-  response.cookies.set(APP_THEME_COOKIE, theme, {
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    path: '/',
-    maxAge: APP_THEME_COOKIE_MAX_AGE,
-  })
-  return response
+    const response = NextResponse.json({code: 0, message: 'ok', data: {theme}})
+    response.cookies.set(APP_THEME_COOKIE, theme, {
+        sameSite: 'lax',
+        secure: process.env.NODE_ENV === 'production',
+        path: '/',
+        maxAge: APP_THEME_COOKIE_MAX_AGE,
+    })
+    return response
 })

@@ -8,20 +8,25 @@
  * @index_tags api,admin,backup,restore,persistence
  * @author holic512
  */
-import { after } from 'next/server'
-import { requireAdminSession } from '@/server/auth/session'
-import { defineRoute } from '@/server/http/handler'
-import { readJson } from '@/server/http/request'
-import { apiOk } from '@/server/http/response'
-import { failQueuedBackup, queueCompletePreview, runCompletePreview } from '@/server/services/admin-backup/complete'
-import { sourceSchema } from '@/server/services/admin-backup/store'
+import {after} from 'next/server'
+import {requireAdminSession} from '@/server/auth/session'
+import {defineRoute} from '@/server/http/handler'
+import {readJson} from '@/server/http/request'
+import {apiOk} from '@/server/http/response'
+import {failQueuedBackup, queueCompletePreview, runCompletePreview} from '@/server/services/admin-backup/complete'
+import {sourceSchema} from '@/server/services/admin-backup/store'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
 export const POST = defineRoute(async (request) => {
-  const session = await requireAdminSession(request)
-  const job = await queueCompletePreview(await readJson(request, sourceSchema, { maxBytes: 4096 }), session.userId)
-  try { after(() => runCompletePreview(job)) } catch(error) { await failQueuedBackup(job,error); throw error }
-  return apiOk(job,'Restore preview queued',202)
-}, { lockMode: 'none', cacheControl: 'no-store' })
+    const session = await requireAdminSession(request)
+    const job = await queueCompletePreview(await readJson(request, sourceSchema, {maxBytes: 4096}), session.userId)
+    try {
+        after(() => runCompletePreview(job))
+    } catch (error) {
+        await failQueuedBackup(job, error);
+        throw error
+    }
+    return apiOk(job, 'Restore preview queued', 202)
+}, {lockMode: 'none', cacheControl: 'no-store'})

@@ -10,374 +10,374 @@
  */
 
 .root {
-  min-height: 100vh;
+    min-height: 100vh;
 }
 
 :global(html[data-style='saas']:not(.dark)) .root:has(> :global(.docs-reader)) {
-  background: var(--sv-bg-solid);
+    background: var(--sv-bg-solid);
 }
 
 :global(html[data-style='saas']:not(.dark)) .root:has(> :global(.docs-reader)) :global(.project-nav:not(.is-liquid-glass)) {
-  background: var(--sv-bg-solid);
-  box-shadow: none;
+    background: var(--sv-bg-solid);
+    box-shadow: none;
 }
 
 .root :global(.project-brand-lockup) {
-  display: inline-flex;
-  min-width: 0;
-  align-items: center;
-  justify-self: start;
-  gap: 9px;
-  color: var(--sv-text);
-  text-decoration: none;
+    display: inline-flex;
+    min-width: 0;
+    align-items: center;
+    justify-self: start;
+    gap: 9px;
+    color: var(--sv-text);
+    text-decoration: none;
 }
 
 .root :global(.project-brand-lockup) > img {
-  display: grid;
-  width: 34px;
-  height: 34px;
-  flex: 0 0 auto;
-  place-items: center;
-  border: 1px solid var(--sv-border);
-  border-radius: 11px;
-  background: var(--sv-bg-soft);
-  color: var(--sv-primary-strong);
-  object-fit: cover;
+    display: grid;
+    width: 34px;
+    height: 34px;
+    flex: 0 0 auto;
+    place-items: center;
+    border: 1px solid var(--sv-border);
+    border-radius: 11px;
+    background: var(--sv-bg-soft);
+    color: var(--sv-primary-strong);
+    object-fit: cover;
 }
 
 .root :global(.project-brand-lockup) > span {
-  display: grid;
-  width: 34px;
-  height: 34px;
-  flex: 0 0 auto;
-  place-items: center;
-  border: 1px solid var(--sv-border);
-  border-radius: 11px;
-  background: var(--sv-bg-soft);
-  color: var(--sv-primary-strong);
-  object-fit: cover;
+    display: grid;
+    width: 34px;
+    height: 34px;
+    flex: 0 0 auto;
+    place-items: center;
+    border: 1px solid var(--sv-border);
+    border-radius: 11px;
+    background: var(--sv-bg-soft);
+    color: var(--sv-primary-strong);
+    object-fit: cover;
 }
 
 .root :global(.project-brand-lockup) strong {
-  overflow: hidden;
-  font-size: 14px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+    overflow: hidden;
+    font-size: 14px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .root :global(.project-brand-lockup) svg {
-  flex: 0 0 auto;
-  color: var(--sv-primary-strong);
+    flex: 0 0 auto;
+    color: var(--sv-primary-strong);
 }
 
 .root :global(.project-version-select) {
-  width: 118px;
+    width: 118px;
 }
 
 .root :global(.project-shell-loading) {
-  width: min(800px, calc(100% - 40px));
-  margin: 0 auto;
-  padding-top: 130px;
+    width: min(800px, calc(100% - 40px));
+    margin: 0 auto;
+    padding-top: 130px;
 }
 
 .root :global(.project-route-loading) {
-  width: min(800px, calc(100% - 40px));
-  margin: 0 auto;
-  padding-top: 130px;
+    width: min(800px, calc(100% - 40px));
+    margin: 0 auto;
+    padding-top: 130px;
 }
 
 .root :global(.project-gate-wrap) {
-  display: grid;
-  min-height: 100vh;
-  place-items: center;
-  padding: 120px 20px 60px;
+    display: grid;
+    min-height: 100vh;
+    place-items: center;
+    padding: 120px 20px 60px;
 }
 
 .root :global(.project-gate-card) {
-  width: min(520px, 100%);
-  border: 1px solid var(--sv-border) !important;
-  border-radius: 24px !important;
-  background: color-mix(in srgb, var(--sv-bg-solid) 92%, transparent) !important;
-  box-shadow: var(--sv-shadow);
-  text-align: center;
+    width: min(520px, 100%);
+    border: 1px solid var(--sv-border) !important;
+    border-radius: 24px !important;
+    background: color-mix(in srgb, var(--sv-bg-solid) 92%, transparent) !important;
+    box-shadow: var(--sv-shadow);
+    text-align: center;
 }
 
 .root :global(.project-gate-card) :global(.ant-card-body) {
-  padding: clamp(28px, 6vw, 48px);
+    padding: clamp(28px, 6vw, 48px);
 }
 
 .root :global(.project-gate-icon) {
-  display: grid;
-  width: 58px;
-  height: 58px;
-  margin: 0 auto 20px;
-  place-items: center;
-  border: 1px solid rgb(var(--sv-primary-rgb), 0.25);
-  border-radius: 18px;
-  background: rgb(var(--sv-primary-rgb), 0.1);
-  color: var(--sv-primary-strong);
+    display: grid;
+    width: 58px;
+    height: 58px;
+    margin: 0 auto 20px;
+    place-items: center;
+    border: 1px solid rgb(var(--sv-primary-rgb), 0.25);
+    border-radius: 18px;
+    background: rgb(var(--sv-primary-rgb), 0.1);
+    color: var(--sv-primary-strong);
 }
 
 .root :global(.project-gate-card) h2:global(.ant-typography) {
-  margin-bottom: 10px;
-  letter-spacing: -0.045em;
+    margin-bottom: 10px;
+    letter-spacing: -0.045em;
 }
 
 .root :global(.project-gate-card) :global(.ant-alert) {
-  margin: 22px 0;
-  text-align: left;
+    margin: 22px 0;
+    text-align: left;
 }
 
 .root :global(.project-gate-actions) {
-  width: 100%;
+    width: 100%;
 }
 
 .root :global(.project-reading-main) {
-  min-height: 100vh;
-  padding: 110px 0 70px;
+    min-height: 100vh;
+    padding: 110px 0 70px;
 }
 
 .root :global(.project-home-main) {
-  min-height: 100vh;
-  padding: clamp(120px, 11vw, 144px) 0 clamp(56px, 6vw, 80px);
+    min-height: 100vh;
+    padding: clamp(120px, 11vw, 144px) 0 clamp(56px, 6vw, 80px);
 }
 
 .root :global(.project-home-container) {
-  width: min(var(--sv-container-reading), calc(100% - 2 * var(--sv-page-gutter)));
-  margin: 0 auto;
+    width: min(var(--sv-container-reading), calc(100% - 2 * var(--sv-page-gutter)));
+    margin: 0 auto;
 }
 
 .root :global(.docs-reader) {
-  display: grid;
-  grid-template-columns: 240px minmax(0, 1fr);
-  width: min(var(--sv-container-wide), calc(100% - 2 * var(--sv-page-gutter)));
-  min-height: 100vh;
-  margin: 0 auto;
-  gap: 0;
-  padding-top: 96px;
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    width: min(var(--sv-container-wide), calc(100% - 2 * var(--sv-page-gutter)));
+    min-height: 100vh;
+    margin: 0 auto;
+    gap: 0;
+    padding-top: 96px;
 }
 
 .root :global(.docs-sidebar) {
-  position: sticky;
-  top: 96px;
-  align-self: start;
-  height: calc(100vh - 112px);
-  padding: 16px 16px 30px 0;
-  overflow-y: auto;
-  border-right: 1px solid var(--sv-border);
+    position: sticky;
+    top: 96px;
+    align-self: start;
+    height: calc(100vh - 112px);
+    padding: 16px 16px 30px 0;
+    overflow-y: auto;
+    border-right: 1px solid var(--sv-border);
 }
 
 :global(html[data-style='saas']:not(.dark)) .root :global(.docs-sidebar) {
-  border-right: 2px solid var(--sv-border-strong);
+    border-right: 2px solid var(--sv-border-strong);
 }
 
 .root :global(.docs-category) {
-  margin-bottom: 20px;
+    margin-bottom: 20px;
 }
 
 .root :global(.docs-category) > :global(.ant-typography) {
-  display: block;
-  margin: 0 8px 6px;
-  color: var(--sv-text);
-  font-size: 12px;
-  font-weight: 750;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+    display: block;
+    margin: 0 8px 6px;
+    color: var(--sv-text);
+    font-size: 12px;
+    font-weight: 750;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
 }
 
 .root :global(.docs-category) nav {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
 }
 
 .root :global(.docs-category) nav a {
-  padding: 7px 9px;
-  border-radius: 9px;
-  color: var(--sv-text-muted);
-  font-size: 13px;
-  line-height: 1.4;
-  text-decoration: none;
+    padding: 7px 9px;
+    border-radius: 9px;
+    color: var(--sv-text-muted);
+    font-size: 13px;
+    line-height: 1.4;
+    text-decoration: none;
 }
 
 .root :global(.docs-category) nav a:hover {
-  background: rgb(var(--sv-primary-rgb), 0.1);
-  color: var(--sv-primary-strong);
+    background: rgb(var(--sv-primary-rgb), 0.1);
+    color: var(--sv-primary-strong);
 }
 
 .root :global(.docs-category) nav a:global(.is-active) {
-  background: rgb(var(--sv-primary-rgb), 0.1);
-  color: var(--sv-primary-strong);
+    background: rgb(var(--sv-primary-rgb), 0.1);
+    color: var(--sv-primary-strong);
 }
 
 .root :global(.docs-article) {
-  width: min(calc(var(--sv-container-reading) + 4rem), 100%);
-  min-width: 0;
-  margin: 0 auto;
-  padding: 1.5rem 2rem 5rem;
+    width: min(calc(var(--sv-container-reading) + 4rem), 100%);
+    min-width: 0;
+    margin: 0 auto;
+    padding: 1.5rem 2rem 5rem;
 }
 
 .root :global(.docs-article-header) {
-  margin-bottom: var(--sv-reading-section-gap);
-  padding-bottom: var(--sv-reading-paragraph-gap);
-  border-bottom: 1px solid var(--sv-border);
+    margin-bottom: var(--sv-reading-section-gap);
+    padding-bottom: var(--sv-reading-paragraph-gap);
+    border-bottom: 1px solid var(--sv-border);
 }
 
 .root :global(.docs-article-header) h1:global(.ant-typography) {
-  margin: 7px 0 4px;
-  font-family: var(--sv-font-body);
-  font-size: var(--sv-font-reader-title);
-  line-height: var(--sv-line-heading);
-  letter-spacing: -0.025em;
-  overflow-wrap: anywhere;
+    margin: 7px 0 4px;
+    font-family: var(--sv-font-body);
+    font-size: var(--sv-font-reader-title);
+    line-height: var(--sv-line-heading);
+    letter-spacing: -0.025em;
+    overflow-wrap: anywhere;
 }
 
 .root :global(.docs-article-meta) {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
-  color: var(--sv-text-muted);
-  font-size: var(--sv-font-secondary);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    color: var(--sv-text-muted);
+    font-size: var(--sv-font-secondary);
 }
 
 .root :global(.docs-author-link) {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--sv-text);
-  font-weight: 650;
-  text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--sv-text);
+    font-weight: 650;
+    text-decoration: none;
 }
 
 .root :global(.docs-author-link):hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
+    text-decoration: underline;
+    text-underline-offset: 4px;
 }
 
 @media (max-width: 900px) {
-  .root :global(.docs-reader) {
-    grid-template-columns: 205px minmax(0, 1fr);
-  }
+    .root :global(.docs-reader) {
+        grid-template-columns: 205px minmax(0, 1fr);
+    }
 }
 
 @media (max-width: 640px) {
-  .root :global(.project-brand-lockup) strong {
-    max-width: 110px;
-  }
+    .root :global(.project-brand-lockup) strong {
+        max-width: 110px;
+    }
 
-  .root :global(.project-brand-lockup) > img {
-    width: 31px;
-    height: 31px;
-  }
+    .root :global(.project-brand-lockup) > img {
+        width: 31px;
+        height: 31px;
+    }
 
-  .root :global(.project-brand-lockup) > span {
-    width: 31px;
-    height: 31px;
-  }
+    .root :global(.project-brand-lockup) > span {
+        width: 31px;
+        height: 31px;
+    }
 
-  .root :global(.project-version-select) {
-    display: none;
-  }
+    .root :global(.project-version-select) {
+        display: none;
+    }
 
-  .root :global(.project-nav-library) {
-    display: none;
-  }
+    .root :global(.project-nav-library) {
+        display: none;
+    }
 
-  .root :global(.project-reading-main) {
-    padding-top: 84px;
-  }
+    .root :global(.project-reading-main) {
+        padding-top: 84px;
+    }
 
-  .root :global(.project-home-main) {
-    padding-top: 116px;
-  }
+    .root :global(.project-home-main) {
+        padding-top: 116px;
+    }
 
-  .root :global(.docs-reader) {
-    display: block;
-    padding-top: 76px;
-  }
+    .root :global(.docs-reader) {
+        display: block;
+        padding-top: 76px;
+    }
 
-  .root :global(.docs-sidebar) {
-    position: static;
-    display: flex;
-    height: auto;
-    gap: 8px;
-    padding: 10px;
-    overflow-x: auto;
-    border-right: 0;
-    border-bottom: 1px solid var(--sv-border);
-  }
+    .root :global(.docs-sidebar) {
+        position: static;
+        display: flex;
+        height: auto;
+        gap: 8px;
+        padding: 10px;
+        overflow-x: auto;
+        border-right: 0;
+        border-bottom: 1px solid var(--sv-border);
+    }
 
-  :global(html[data-style='saas']:not(.dark)) .root :global(.docs-sidebar) {
-    border-right: 0;
-    border-bottom: 2px solid var(--sv-border-strong);
-  }
+    :global(html[data-style='saas']:not(.dark)) .root :global(.docs-sidebar) {
+        border-right: 0;
+        border-bottom: 2px solid var(--sv-border-strong);
+    }
 
-  .root :global(.docs-category) {
-    min-width: 180px;
-    margin: 0;
-  }
+    .root :global(.docs-category) {
+        min-width: 180px;
+        margin: 0;
+    }
 
-  .root :global(.docs-article) {
-    width: 100%;
-    padding: 1.5rem 0 3.75rem;
-  }
+    .root :global(.docs-article) {
+        width: 100%;
+        padding: 1.5rem 0 3.75rem;
+    }
 }
 
 .root :global(.project-access-notice) {
-  margin-block: 16px;
+    margin-block: 16px;
 }
 
 .root :global(.docs-note-tags) {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-block: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-block: 12px;
 }
 
 .root :global(.docs-note-tags) :global(.ant-tag) {
-  margin: 0;
-  white-space: normal;
-  overflow-wrap: anywhere;
+    margin: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 
 .root :global(.project-preview-notice) {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 96px;
-  padding: 16px 24px;
-  border-bottom: 1px solid var(--sv-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 96px;
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--sv-border);
 }
 
 .root :global(.project-preview-notice > div) {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 8px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px 16px;
 }
 
 .root :global(.project-preview-notice small) {
-  color: var(--sv-text-muted);
+    color: var(--sv-text-muted);
 }
 
 .root :global(.project-preview-notice + main) {
-  padding-top: 24px;
+    padding-top: 24px;
 }
 
 .root :global(.project-preview-notice span) {
-  overflow-wrap: anywhere;
+    overflow-wrap: anywhere;
 }
 
 .root :global(.project-mobile-version-actions) {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
 }
 
 .root :global(.project-mobile-version-actions) :global(.project-mobile-version-select) {
-  flex: 1;
-  min-width: 0;
+    flex: 1;
+    min-width: 0;
 }

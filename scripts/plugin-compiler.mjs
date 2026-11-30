@@ -8,11 +8,15 @@
  * @index_tags plugins,compiler,worker
  * @author holic512
  */
-import { parentPort, workerData } from 'node:worker_threads'
-import { compilePlugin } from './plugin-bundler.mjs'
+import {parentPort, workerData} from 'node:worker_threads'
+import {compilePlugin} from './plugin-bundler.mjs'
+
 try {
-  await compilePlugin(workerData.directory, workerData.output, workerData.manifest, workerData.sdk)
-  parentPort.postMessage({ ok: true })
+    await compilePlugin(workerData.directory, workerData.output, workerData.manifest, workerData.sdk)
+    parentPort.postMessage({ok: true})
 } catch (error) {
-  parentPort.postMessage({ ok: false, error: String(error.message).replaceAll(workerData.directory, '<plugin>').replaceAll(workerData.sdk, '<sdk>').slice(0, 1500) })
+    parentPort.postMessage({
+        ok: false,
+        error: String(error.message).replaceAll(workerData.directory, '<plugin>').replaceAll(workerData.sdk, '<sdk>').slice(0, 1500)
+    })
 }

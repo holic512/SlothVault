@@ -8,14 +8,14 @@
  * @index_tags api,admin,settings,refresh,database
  * @author holic512
  */
-import { requireAdminSession } from '@/server/auth/session'
-import { defineRoute } from '@/server/http/handler'
-import { apiOk } from '@/server/http/response'
-import { refreshAdminSettings } from '@/server/services/admin-settings'
+import {requireAdminSession} from '@/server/auth/session'
+import {defineRoute} from '@/server/http/handler'
+import {apiOk} from '@/server/http/response'
+import {refreshAdminSettings} from '@/server/services/admin-settings'
 
 export const dynamic = 'force-dynamic'
 
 export const POST = defineRoute(async (request) => {
-  await requireAdminSession(request)
-  return apiOk(await refreshAdminSettings())
+    await requireAdminSession(request)
+    return apiOk(await refreshAdminSettings())
 })

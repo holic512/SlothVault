@@ -1,4 +1,4 @@
-import { Suspense } from 'react'
+import {Suspense} from 'react'
 /**
  * @file page.tsx
  * @project SlothVault
@@ -9,5 +9,8 @@ import { Suspense } from 'react'
  * @index_tags plugins,admin,pages,compatibility
  * @author holic512
  */
-import { PluginsManager } from '@/components/admin/plugins-manager'
-export default function PluginsPage() { return <Suspense><PluginsManager /></Suspense> }
+import {PluginsManager} from '@/components/admin/plugins-manager'
+
+export default function PluginsPage() {
+    return <Suspense><PluginsManager/></Suspense>
+}

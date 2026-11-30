@@ -8,29 +8,29 @@
  * @index_tags api,public,project-version,manifest,etag
  * @author holic512
  */
-import { defineRoute } from '@/server/http/handler'
-import { releaseManifestResponse } from '@/server/http/manifest-response'
-import { resolvePublicProjectIds } from '@/server/services/public-content-ids'
-import { getProjectVersionManifest } from '@/server/services/project-version-release'
-import { getRequestViewer } from '@/server/auth/viewer'
+import {defineRoute} from '@/server/http/handler'
+import {releaseManifestResponse} from '@/server/http/manifest-response'
+import {resolvePublicProjectIds} from '@/server/services/public-content-ids'
+import {getProjectVersionManifest} from '@/server/services/project-version-release'
+import {getRequestViewer} from '@/server/auth/viewer'
 
 export const dynamic = 'force-dynamic'
 
 export const GET = defineRoute<{ id: string; versionId: string }>(
-  async (request, context) => {
-    const { projectId, versionId } = await resolvePublicProjectIds(await context.params)
-    return releaseManifestResponse(
-      request,
-      await getProjectVersionManifest(versionId!, {
-        publicProjectId: projectId,
-        viewer: await getRequestViewer(request),
-      }),
-    )
-  },
-  { cacheControl: 'private, no-store' },
+    async (request, context) => {
+        const {projectId, versionId} = await resolvePublicProjectIds(await context.params)
+        return releaseManifestResponse(
+            request,
+            await getProjectVersionManifest(versionId!, {
+                publicProjectId: projectId,
+                viewer: await getRequestViewer(request),
+            }),
+        )
+    },
+    {cacheControl: 'private, no-store'},
 )
 
 export async function HEAD(request: Parameters<typeof GET>[0], context: Parameters<typeof GET>[1]) {
-  const response = await GET(request, context)
-  return new Response(null, { status: response.status, headers: response.headers })
+    const response = await GET(request, context)
+    return new Response(null, {status: response.status, headers: response.headers})
 }

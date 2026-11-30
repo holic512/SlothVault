@@ -11,6 +11,7 @@
 export const RELEASE_MANIFEST_VERSION = 4
 export type ReleaseManifestVersion = 3 | typeof RELEASE_MANIFEST_VERSION
 export const SUPPORTED_MANIFEST_VERSIONS: ReleaseManifestVersion[] = [3, RELEASE_MANIFEST_VERSION]
+
 export function isReleaseManifestVersion(value: unknown): value is ReleaseManifestVersion {
-  return value === 3 || value === RELEASE_MANIFEST_VERSION
+    return value === 3 || value === RELEASE_MANIFEST_VERSION
 }

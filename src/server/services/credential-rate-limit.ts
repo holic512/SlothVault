@@ -8,8 +8,14 @@
  * @index_tags credentials,rate-limit,security
  * @author holic512
  */
-import { enforceRateLimit } from '@/server/short-lived-state'
-import type { ReauthenticationProof } from '@/types/account-security'
+import {enforceRateLimit} from '@/server/short-lived-state'
+import type {ReauthenticationProof} from '@/types/account-security'
+
 export async function limitCredentialAttempt(userId: number, ip: string, proof: ReauthenticationProof) {
-  for (const identity of [`ip:${ip}`, `user:${userId}`]) await enforceRateLimit({ scope: proof.method === 'password' ? 'credential-password' : 'credential-wallet', identity, limit: proof.method === 'password' ? 12 : 16, windowSeconds: 900 })
+    for (const identity of [`ip:${ip}`, `user:${userId}`]) await enforceRateLimit({
+        scope: proof.method === 'password' ? 'credential-password' : 'credential-wallet',
+        identity,
+        limit: proof.method === 'password' ? 12 : 16,
+        windowSeconds: 900
+    })
 }

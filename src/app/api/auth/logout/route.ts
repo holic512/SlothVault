@@ -8,13 +8,13 @@
  * @index_tags api,user,logout,session
  * @author holic512
  */
-import { clearSessionCookie, revokeSessionToken, SESSION_COOKIE } from '@/server/auth/session'
-import { defineRoute } from '@/server/http/handler'
-import { apiOk } from '@/server/http/response'
+import {clearSessionCookie, revokeSessionToken, SESSION_COOKIE} from '@/server/auth/session'
+import {defineRoute} from '@/server/http/handler'
+import {apiOk} from '@/server/http/response'
 
 export const POST = defineRoute(async (request) => {
-  await revokeSessionToken(request.cookies.get(SESSION_COOKIE)?.value)
-  const response = apiOk(null)
-  clearSessionCookie(response)
-  return response
+    await revokeSessionToken(request.cookies.get(SESSION_COOKIE)?.value)
+    const response = apiOk(null)
+    clearSessionCookie(response)
+    return response
 })

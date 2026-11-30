@@ -8,13 +8,13 @@
  * @index_tags plugins,admin,pages,compatibility
  * @author holic512
  */
-import { PluginPageView } from '@/components/plugins/plugin-ui'
-import { createPageMetadata } from '@/i18n/metadata'
+import {PluginPageView} from '@/components/plugins/plugin-ui'
+import {createPageMetadata} from '@/i18n/metadata'
 
 export async function generateMetadata() {
-  return createPageMetadata('adminGiftCards')
+    return createPageMetadata('adminGiftCards')
 }
 
 export default function GiftCardsPage() {
-  return <PluginPageView pluginId="slothvault.gift-cards" surface="admin" />
+    return <PluginPageView pluginId="slothvault.gift-cards" surface="admin"/>
 }

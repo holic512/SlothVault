@@ -8,27 +8,27 @@
  * @index_tags api,account,profile,user
  * @author holic512
  */
-import { z } from 'zod'
+import {z} from 'zod'
 
-import { requireUserSession } from '@/server/auth/session'
-import { defineRoute } from '@/server/http/handler'
-import { readJson } from '@/server/http/request'
-import { apiOk } from '@/server/http/response'
-import { updateUserProfile, userDto } from '@/server/services/user-auth'
+import {requireUserSession} from '@/server/auth/session'
+import {defineRoute} from '@/server/http/handler'
+import {readJson} from '@/server/http/request'
+import {apiOk} from '@/server/http/response'
+import {updateUserProfile, userDto} from '@/server/services/user-auth'
 
 const profileSchema = z.object({
-  email: z.string().trim().email().max(255).nullable().optional(),
-  displayName: z.string().trim().max(80).nullable().optional(),
-  bio: z.string().trim().max(2_000).nullable().optional(),
+    email: z.string().trim().email().max(255).nullable().optional(),
+    displayName: z.string().trim().max(80).nullable().optional(),
+    bio: z.string().trim().max(2_000).nullable().optional(),
 }).strict()
 
 export const GET = defineRoute(async (request) => {
-  const session = await requireUserSession(request)
-  return apiOk(userDto(session.User))
+    const session = await requireUserSession(request)
+    return apiOk(userDto(session.User))
 })
 
 export const PATCH = defineRoute(async (request) => {
-  const session = await requireUserSession(request)
-  const body = await readJson(request, profileSchema)
-  return apiOk(await updateUserProfile(session.userId, body))
+    const session = await requireUserSession(request)
+    const body = await readJson(request, profileSchema)
+    return apiOk(await updateUserProfile(session.userId, body))
 })

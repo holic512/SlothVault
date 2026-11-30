@@ -10,94 +10,94 @@
  */
 
 .filter {
-  position: fixed;
-  width: 0;
-  height: 0;
-  overflow: hidden;
-  pointer-events: none;
+    position: fixed;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+    pointer-events: none;
 }
 
 .root {
-  /* Keep the refractive tint separate from the denser, blur-only fallback. */
-  --sv-liquid-glass-tint: rgb(255 255 255 / 14%);
-  --sv-liquid-glass-rim: rgb(255 255 255 / 92%);
+    /* Keep the refractive tint separate from the denser, blur-only fallback. */
+    --sv-liquid-glass-tint: rgb(255 255 255 / 14%);
+    --sv-liquid-glass-rim: rgb(255 255 255 / 92%);
 
-  position: relative;
-  width: var(--sv-liquid-glass-width);
-  height: var(--sv-liquid-glass-height);
-  min-width: var(--sv-liquid-glass-min-width);
-  min-height: var(--sv-liquid-glass-min-height);
-  margin: var(--sv-liquid-glass-margin);
-  border-radius: var(--sv-liquid-glass-outer-radius);
-  background: color-mix(in srgb, var(--sv-bg-solid) 78%, transparent);
-  box-shadow: 0 3px 9px rgb(0 0 0 / 8%);
-  color: var(--sv-text);
-  backdrop-filter: blur(14px) saturate(1.12);
+    position: relative;
+    width: var(--sv-liquid-glass-width);
+    height: var(--sv-liquid-glass-height);
+    min-width: var(--sv-liquid-glass-min-width);
+    min-height: var(--sv-liquid-glass-min-height);
+    margin: var(--sv-liquid-glass-margin);
+    border-radius: var(--sv-liquid-glass-outer-radius);
+    background: color-mix(in srgb, var(--sv-bg-solid) 78%, transparent);
+    box-shadow: 0 3px 9px rgb(0 0 0 / 8%);
+    color: var(--sv-text);
+    backdrop-filter: blur(14px) saturate(1.12);
 }
 
 .root[data-refraction="enabled"] {
-  background: var(--sv-liquid-glass-tint);
-  backdrop-filter: var(--sv-liquid-glass-filter);
+    background: var(--sv-liquid-glass-tint);
+    backdrop-filter: var(--sv-liquid-glass-filter);
 }
 
 /* A single masked highlight follows exactly the lens outline: no inset rings. */
 .root::after {
-  position: absolute;
-  z-index: 2;
-  padding: 1px;
-  border-radius: inherit;
-  background: linear-gradient(180deg, var(--sv-liquid-glass-rim), rgb(255 255 255 / 38%) 28%, rgb(255 255 255 / 12%) 62%, rgb(255 255 255 / 32%));
-  mask: linear-gradient(rgb(255 255 255) 0 0) content-box, linear-gradient(rgb(255 255 255) 0 0);
-  mask-composite: exclude;
-  pointer-events: none;
-  content: "";
-  inset: 0;
+    position: absolute;
+    z-index: 2;
+    padding: 1px;
+    border-radius: inherit;
+    background: linear-gradient(180deg, var(--sv-liquid-glass-rim), rgb(255 255 255 / 38%) 28%, rgb(255 255 255 / 12%) 62%, rgb(255 255 255 / 32%));
+    mask: linear-gradient(rgb(255 255 255) 0 0) content-box, linear-gradient(rgb(255 255 255) 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+    content: "";
+    inset: 0;
 }
 
 .content {
-  position: relative;
-  z-index: 1;
-  min-height: inherit;
-  padding: var(--sv-liquid-glass-padding);
-  border-radius: var(--sv-liquid-glass-inner-radius);
+    position: relative;
+    z-index: 1;
+    min-height: inherit;
+    padding: var(--sv-liquid-glass-padding);
+    border-radius: var(--sv-liquid-glass-inner-radius);
 }
 
 :global(.dark) .root {
-  --sv-liquid-glass-tint: rgb(18 20 24 / 38%);
-  --sv-liquid-glass-rim: rgb(255 255 255 / 62%);
+    --sv-liquid-glass-tint: rgb(18 20 24 / 38%);
+    --sv-liquid-glass-rim: rgb(255 255 255 / 62%);
 
-  box-shadow: 0 3px 9px rgb(0 0 0 / 22%);
+    box-shadow: 0 3px 9px rgb(0 0 0 / 22%);
 }
 
 .root[data-glass-enabled="false"] {
-  background: var(--sv-bg-solid);
-  box-shadow: none;
-  backdrop-filter: none;
+    background: var(--sv-bg-solid);
+    box-shadow: none;
+    backdrop-filter: none;
 }
 
 .root[data-glass-enabled="false"]::after {
-  display: none;
+    display: none;
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  .root,
-  .root[data-refraction="enabled"] {
-    background: var(--sv-bg-solid);
-    backdrop-filter: none;
-  }
+    .root,
+    .root[data-refraction="enabled"] {
+        background: var(--sv-bg-solid);
+        backdrop-filter: none;
+    }
 }
 
 @media (forced-colors: active) {
-  .root,
-  .root[data-refraction="enabled"] {
-    outline: 1px solid CanvasText;
-    background: Canvas;
-    box-shadow: none;
-    color: CanvasText;
-    backdrop-filter: none;
-  }
+    .root,
+    .root[data-refraction="enabled"] {
+        outline: 1px solid CanvasText;
+        background: Canvas;
+        box-shadow: none;
+        color: CanvasText;
+        backdrop-filter: none;
+    }
 
-  .root::after {
-    display: none;
-  }
+    .root::after {
+        display: none;
+    }
 }

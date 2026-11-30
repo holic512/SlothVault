@@ -8,24 +8,24 @@
  * @index_tags api,admin,project,batch,delete
  * @author holic512
  */
-import { z } from 'zod'
+import {z} from 'zod'
 
-import { requireAdminSession } from '@/server/auth/session'
-import { defineRoute } from '@/server/http/handler'
-import { readJson } from '@/server/http/request'
-import { apiOk } from '@/server/http/response'
-import { applyAdminProjectBatch } from '@/server/services/admin-catalog'
+import {requireAdminSession} from '@/server/auth/session'
+import {defineRoute} from '@/server/http/handler'
+import {readJson} from '@/server/http/request'
+import {apiOk} from '@/server/http/response'
+import {applyAdminProjectBatch} from '@/server/services/admin-catalog'
 
 const batchProjectSchema = z.object({
-  action: z.unknown().optional(),
-  ids: z.unknown().optional(),
-  status: z.unknown().optional(),
+    action: z.unknown().optional(),
+    ids: z.unknown().optional(),
+    status: z.unknown().optional(),
 })
 
 export const dynamic = 'force-dynamic'
 
 export const POST = defineRoute(async (request) => {
-  await requireAdminSession(request)
-  const body = await readJson(request, batchProjectSchema)
-  return apiOk(await applyAdminProjectBatch(body))
+    await requireAdminSession(request)
+    const body = await readJson(request, batchProjectSchema)
+    return apiOk(await applyAdminProjectBatch(body))
 })

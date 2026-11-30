@@ -31,7 +31,7 @@ from urllib.request import Request, urlopen
 if sys.version_info < (3, 10):
     raise SystemExit("SlothVault deployment requires Python 3.10 or newer.")
 
-VERSION = "1.1.5"
+VERSION = "1.1.6"
 RELEASE_REPOSITORY = "holic512/SlothVault"
 DEFAULT_ROOT = Path("/data/slothvault")
 COMPOSE_FILE_NAME = "compose.yml"

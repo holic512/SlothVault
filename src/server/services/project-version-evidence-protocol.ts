@@ -9,37 +9,43 @@
  * @author holic512
  */
 import 'server-only'
-import { canonicalReleaseManifest, type ReleaseManifest } from './release-manifest'
-import { HttpError } from '@/server/http/errors'
-import { buildMemoTransaction } from './solana-memo-transaction'
-import type { SolanaNetwork } from './system-config'
+import {canonicalReleaseManifest, type ReleaseManifest} from './release-manifest'
+import {HttpError} from '@/server/http/errors'
+import {buildMemoTransaction} from './solana-memo-transaction'
+import type {SolanaNetwork} from './system-config'
 
 export const PROJECT_VERSION_EVIDENCE_SUBJECT = 'PROJECT_VERSION'
 export type EvidenceSubjectType = typeof PROJECT_VERSION_EVIDENCE_SUBJECT
 export const PROJECT_VERSION_EVIDENCE_PROTOCOL = 'slothvault.project-version'
+
 export function canonicalProjectVersionEvidenceMemo(input: {
-  installationId: string; releaseId: string; manifest: ReleaseManifest;
-  releaseHash: string; network: SolanaNetwork; signer: string
+    installationId: string; releaseId: string; manifest: ReleaseManifest;
+    releaseHash: string; network: SolanaNetwork; signer: string
 }) {
-  return JSON.stringify({
-    protocol: PROJECT_VERSION_EVIDENCE_PROTOCOL, version: 1,
-    installationId: input.installationId, releaseId: input.releaseId,
-    manifest: JSON.parse(canonicalReleaseManifest(input.manifest)) as ReleaseManifest,
-    releaseHash: input.releaseHash, network: input.network, signer: input.signer,
-  })
+    return JSON.stringify({
+        protocol: PROJECT_VERSION_EVIDENCE_PROTOCOL, version: 1,
+        installationId: input.installationId, releaseId: input.releaseId,
+        manifest: JSON.parse(canonicalReleaseManifest(input.manifest)) as ReleaseManifest,
+        releaseHash: input.releaseHash, network: input.network, signer: input.signer,
+    })
 }
+
 export function buildProjectVersionEvidenceTransaction(input: Parameters<typeof buildMemoTransaction>[0]) {
-  const transaction = buildMemoTransaction(input)
-  try {
-    if (transaction.serialize({ requireAllSignatures: false, verifySignatures: false }).length > 1_232) throw new Error('Oversized')
-  } catch {
-    throw new HttpError('Project publication names exceed the single-transaction evidence capacity', 422, 422, { reason: 'EVIDENCE_TOO_LARGE' })
-  }
-  return transaction
+    const transaction = buildMemoTransaction(input)
+    try {
+        if (transaction.serialize({
+            requireAllSignatures: false,
+            verifySignatures: false
+        }).length > 1_232) throw new Error('Oversized')
+    } catch {
+        throw new HttpError('Project publication names exceed the single-transaction evidence capacity', 422, 422, {reason: 'EVIDENCE_TOO_LARGE'})
+    }
+    return transaction
 }
+
 export {
-  assertSignedMemoTransaction as assertSignedProjectVersionEvidenceTransaction,
-  memoTransactionMessageHash as projectVersionEvidenceMessageHash,
-  parseSignedMemoTransaction as parseSignedProjectVersionEvidence,
-  serializePreparedMemoTransaction as serializePreparedProjectVersionEvidence,
+    assertSignedMemoTransaction as assertSignedProjectVersionEvidenceTransaction,
+    memoTransactionMessageHash as projectVersionEvidenceMessageHash,
+    parseSignedMemoTransaction as parseSignedProjectVersionEvidence,
+    serializePreparedMemoTransaction as serializePreparedProjectVersionEvidence,
 } from './solana-memo-transaction'

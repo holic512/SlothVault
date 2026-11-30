@@ -8,52 +8,46 @@
  * @index_tags api,admin,project-menu,update,cascade-delete
  * @author holic512
  */
-import { z } from 'zod'
+import {z} from 'zod'
 
-import { requireAdminSession } from '@/server/auth/session'
-import { defineRoute } from '@/server/http/handler'
-import { readJson } from '@/server/http/request'
-import { apiOk } from '@/server/http/response'
-import {
-  parseDecimalId,
-} from '@/server/services/admin-catalog'
-import {
-  deleteProjectMenu,
-  getProjectMenu,
-  updateProjectMenu,
-} from '@/server/services/admin-content'
+import {requireAdminSession} from '@/server/auth/session'
+import {defineRoute} from '@/server/http/handler'
+import {readJson} from '@/server/http/request'
+import {apiOk} from '@/server/http/response'
+import {parseDecimalId,} from '@/server/services/admin-catalog'
+import {deleteProjectMenu, getProjectMenu, updateProjectMenu,} from '@/server/services/admin-content'
 
 const updateMenuSchema = z.object({
-  parentId: z.unknown().optional(),
-  label: z.unknown().optional(),
-  icon: z.unknown().optional(),
-  url: z.unknown().optional(),
-  isExternal: z.unknown().optional(),
-  weight: z.unknown().optional(),
-  status: z.unknown().optional(),
+    parentId: z.unknown().optional(),
+    label: z.unknown().optional(),
+    icon: z.unknown().optional(),
+    url: z.unknown().optional(),
+    isExternal: z.unknown().optional(),
+    weight: z.unknown().optional(),
+    status: z.unknown().optional(),
 })
 
 export const dynamic = 'force-dynamic'
 
 export const GET = defineRoute<{ id: string }>(async (request, context) => {
-  await requireAdminSession(request)
-  const { id: idRaw } = await context.params
-  const id = parseDecimalId(idRaw)
-  return apiOk(await getProjectMenu(id))
+    await requireAdminSession(request)
+    const {id: idRaw} = await context.params
+    const id = parseDecimalId(idRaw)
+    return apiOk(await getProjectMenu(id))
 })
 
 export const PUT = defineRoute<{ id: string }>(async (request, context) => {
-  await requireAdminSession(request)
-  const { id: idRaw } = await context.params
-  const id = parseDecimalId(idRaw)
-  const body = await readJson(request, updateMenuSchema)
-  return apiOk(await updateProjectMenu(id, body))
+    await requireAdminSession(request)
+    const {id: idRaw} = await context.params
+    const id = parseDecimalId(idRaw)
+    const body = await readJson(request, updateMenuSchema)
+    return apiOk(await updateProjectMenu(id, body))
 })
 
 export const DELETE = defineRoute<{ id: string }>(async (request, context) => {
-  await requireAdminSession(request)
-  const { id: idRaw } = await context.params
-  const id = parseDecimalId(idRaw)
-  await deleteProjectMenu(id)
-  return apiOk(null, 'deleted')
+    await requireAdminSession(request)
+    const {id: idRaw} = await context.params
+    const id = parseDecimalId(idRaw)
+    await deleteProjectMenu(id)
+    return apiOk(null, 'deleted')
 })

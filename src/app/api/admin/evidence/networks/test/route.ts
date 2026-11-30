@@ -8,20 +8,20 @@
  * @index_tags api,admin,evidence,network,health
  * @author holic512
  */
-import { z } from 'zod'
+import {z} from 'zod'
 
-import { requireAdminSession } from '@/server/auth/session'
-import { defineRoute } from '@/server/http/handler'
-import { readJson } from '@/server/http/request'
-import { apiOk } from '@/server/http/response'
-import { testReleaseEvidenceNetworks } from '@/server/services/release-evidence'
+import {requireAdminSession} from '@/server/auth/session'
+import {defineRoute} from '@/server/http/handler'
+import {readJson} from '@/server/http/request'
+import {apiOk} from '@/server/http/response'
+import {testReleaseEvidenceNetworks} from '@/server/services/release-evidence'
 
-const schema = z.object({ network: z.enum(['mainnet', 'devnet']).optional() })
+const schema = z.object({network: z.enum(['mainnet', 'devnet']).optional()})
 
 export const dynamic = 'force-dynamic'
 
 export const POST = defineRoute(async (request) => {
-  await requireAdminSession(request)
-  const body = await readJson(request, schema)
-  return apiOk(await testReleaseEvidenceNetworks(body.network))
+    await requireAdminSession(request)
+    const body = await readJson(request, schema)
+    return apiOk(await testReleaseEvidenceNetworks(body.network))
 })

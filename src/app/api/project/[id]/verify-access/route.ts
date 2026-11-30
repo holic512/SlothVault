@@ -8,21 +8,21 @@
  * @index_tags api,compatibility,reading,download,membership
  * @author holic512
  */
-import { defineRoute } from '@/server/http/handler'
-import { resolvePublicProjectIds } from '@/server/services/public-content-ids'
-import { apiOk } from '@/server/http/response'
-import { resolveProjectAccess } from '@/server/services/content-access'
-import { getRequestViewer } from '@/server/auth/viewer'
+import {defineRoute} from '@/server/http/handler'
+import {resolvePublicProjectIds} from '@/server/services/public-content-ids'
+import {apiOk} from '@/server/http/response'
+import {resolveProjectAccess} from '@/server/services/content-access'
+import {getRequestViewer} from '@/server/auth/viewer'
 
 export const POST = defineRoute<{ id: string }>(async (request, context) => {
-  const { projectId } = await resolvePublicProjectIds(await context.params)
-  const access = await resolveProjectAccess(projectId, await getRequestViewer(request))
-  const response = apiOk({
-    ...access,
-    hasAccess: access.canRead,
-    reason: access.readReason,
-    requireAuth: access.readAccess.mode !== 'PUBLIC',
-  })
-  response.headers.set('Cache-Control', 'private, no-store')
-  return response
-}, { cacheControl: 'private, no-store' })
+    const {projectId} = await resolvePublicProjectIds(await context.params)
+    const access = await resolveProjectAccess(projectId, await getRequestViewer(request))
+    const response = apiOk({
+        ...access,
+        hasAccess: access.canRead,
+        reason: access.readReason,
+        requireAuth: access.readAccess.mode !== 'PUBLIC',
+    })
+    response.headers.set('Cache-Control', 'private, no-store')
+    return response
+}, {cacheControl: 'private, no-store'})

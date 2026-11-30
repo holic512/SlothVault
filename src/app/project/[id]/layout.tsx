@@ -1,4 +1,4 @@
-import { resolveProjectPageParams } from '@/server/services/public-content-ids'
+import {resolveProjectPageParams} from '@/server/services/public-content-ids'
 /**
  * @file layout.tsx
  * @project SlothVault
@@ -9,38 +9,38 @@ import { resolveProjectPageParams } from '@/server/services/public-content-ids'
  * @index_tags project,layout,public,filing,server-component
  * @author holic512
  */
-import type { Metadata } from 'next'
+import type {Metadata} from 'next'
 
-import { ProjectShell } from '@/components/project/project-shell'
-import { SystemFilingFooter } from '@/components/shell/system-filing-footer'
-import { createPageMetadata } from '@/i18n/metadata'
-import { getCachedProjectShell } from '@/server/services/public-project-cache'
+import {ProjectShell} from '@/components/project/project-shell'
+import {SystemFilingFooter} from '@/components/shell/system-filing-footer'
+import {createPageMetadata} from '@/i18n/metadata'
+import {getCachedProjectShell} from '@/server/services/public-project-cache'
 
 export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ id: string }>
+                                           params,
+                                       }: {
+    params: Promise<{ id: string }>
 }): Promise<Metadata> {
-  const { id } = await params
-  const resolved = await resolveProjectPageParams({ id })
-  const { project } = await getCachedProjectShell(resolved.projectId)
-  return createPageMetadata('projectHome', { projectName: project.projectName })
+    const {id} = await params
+    const resolved = await resolveProjectPageParams({id})
+    const {project} = await getCachedProjectShell(resolved.projectId)
+    return createPageMetadata('projectHome', {projectName: project.projectName})
 }
 
 export default async function ProjectLayout({
-  children,
-  params,
-}: {
-  children: React.ReactNode
-  params: Promise<{ id: string }>
+                                                children,
+                                                params,
+                                            }: {
+    children: React.ReactNode
+    params: Promise<{ id: string }>
 }) {
-  const { id } = await params
-  const resolved = await resolveProjectPageParams({ id })
-  const projectId = resolved.projectId
-  const { project, versions, menus } = await getCachedProjectShell(projectId)
-  return (
-    <ProjectShell projectId={id} project={project} versions={versions} menus={menus} footer={<SystemFilingFooter />}>
-      {children}
-    </ProjectShell>
-  )
+    const {id} = await params
+    const resolved = await resolveProjectPageParams({id})
+    const projectId = resolved.projectId
+    const {project, versions, menus} = await getCachedProjectShell(projectId)
+    return (
+        <ProjectShell projectId={id} project={project} versions={versions} menus={menus} footer={<SystemFilingFooter/>}>
+            {children}
+        </ProjectShell>
+    )
 }

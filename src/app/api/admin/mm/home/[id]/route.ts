@@ -8,51 +8,45 @@
  * @index_tags api,admin,project-home,update,delete
  * @author holic512
  */
-import { documentSchema } from '@/modules/document/core'
-import { z } from 'zod'
+import {documentSchema} from '@/modules/document/core'
+import {z} from 'zod'
 
-import {
-  DOCUMENT_JSON_MAX_BYTES,
-} from '@/lib/document-content'
-import { requireAdminSession } from '@/server/auth/session'
-import { defineRoute } from '@/server/http/handler'
-import { readJson } from '@/server/http/request'
-import { apiOk } from '@/server/http/response'
-import { parseDecimalId } from '@/server/services/admin-catalog'
-import {
-  deleteProjectHome,
-  getProjectHome,
-  updateProjectHome,
-} from '@/server/services/admin-content'
+import {DOCUMENT_JSON_MAX_BYTES,} from '@/lib/document-content'
+import {requireAdminSession} from '@/server/auth/session'
+import {defineRoute} from '@/server/http/handler'
+import {readJson} from '@/server/http/request'
+import {apiOk} from '@/server/http/response'
+import {parseDecimalId} from '@/server/services/admin-catalog'
+import {deleteProjectHome, getProjectHome, updateProjectHome,} from '@/server/services/admin-content'
 
 const updateHomeSchema = z.object({
-  content: documentSchema.optional(),
-  status: z.unknown().optional(),
+    content: documentSchema.optional(),
+    status: z.unknown().optional(),
 })
 
 export const dynamic = 'force-dynamic'
 
 export const GET = defineRoute<{ id: string }>(async (request, context) => {
-  await requireAdminSession(request)
-  const { id: idRaw } = await context.params
-  const id = parseDecimalId(idRaw)
-  return apiOk(await getProjectHome(id))
+    await requireAdminSession(request)
+    const {id: idRaw} = await context.params
+    const id = parseDecimalId(idRaw)
+    return apiOk(await getProjectHome(id))
 })
 
 export const PUT = defineRoute<{ id: string }>(async (request, context) => {
-  await requireAdminSession(request)
-  const { id: idRaw } = await context.params
-  const id = parseDecimalId(idRaw)
-  const body = await readJson(request, updateHomeSchema, {
-    maxBytes: DOCUMENT_JSON_MAX_BYTES,
-  })
-  return apiOk(await updateProjectHome(id, body))
+    await requireAdminSession(request)
+    const {id: idRaw} = await context.params
+    const id = parseDecimalId(idRaw)
+    const body = await readJson(request, updateHomeSchema, {
+        maxBytes: DOCUMENT_JSON_MAX_BYTES,
+    })
+    return apiOk(await updateProjectHome(id, body))
 })
 
 export const DELETE = defineRoute<{ id: string }>(async (request, context) => {
-  await requireAdminSession(request)
-  const { id: idRaw } = await context.params
-  const id = parseDecimalId(idRaw)
-  await deleteProjectHome(id)
-  return apiOk(null, 'deleted')
+    await requireAdminSession(request)
+    const {id: idRaw} = await context.params
+    const id = parseDecimalId(idRaw)
+    await deleteProjectHome(id)
+    return apiOk(null, 'deleted')
 })

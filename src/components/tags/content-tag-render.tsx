@@ -11,22 +11,22 @@
  * @author holic512
  */
 
-import { Tag, type SelectProps } from 'antd'
+import {type SelectProps, Tag} from 'antd'
 
-import { getContentTagColor } from '@/theme/tag-colors'
+import {getContentTagColor} from '@/theme/tag-colors'
 
 export const renderContentTag = (
-  { label, value, disabled, closable, onClose }: Parameters<NonNullable<SelectProps['tagRender']>>[0],
-  selectionDisabled = false,
+    {label, value, disabled, closable, onClose}: Parameters<NonNullable<SelectProps['tagRender']>>[0],
+    selectionDisabled = false,
 ) => (
-  <Tag
-    color={getContentTagColor(String(value))}
-    disabled={disabled || selectionDisabled}
-    closable={closable && !disabled && !selectionDisabled}
-    onClose={onClose}
-    onMouseDown={(event) => {
-      event.preventDefault()
-      event.stopPropagation()
-    }}
-  >{label}</Tag>
+    <Tag
+        color={getContentTagColor(String(value))}
+        disabled={disabled || selectionDisabled}
+        closable={closable && !disabled && !selectionDisabled}
+        onClose={onClose}
+        onMouseDown={(event) => {
+            event.preventDefault()
+            event.stopPropagation()
+        }}
+    >{label}</Tag>
 )

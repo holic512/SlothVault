@@ -8,14 +8,14 @@
  * @index_tags api,user,session,profile
  * @author holic512
  */
-import { readSession } from '@/server/auth/session'
-import { defineRoute } from '@/server/http/handler'
-import { apiOk } from '@/server/http/response'
-import { userDto } from '@/server/services/user-auth'
+import {readSession} from '@/server/auth/session'
+import {defineRoute} from '@/server/http/handler'
+import {apiOk} from '@/server/http/response'
+import {userDto} from '@/server/services/user-auth'
 
 export const dynamic = 'force-dynamic'
 
 export const GET = defineRoute(async (request) => {
-  const session = await readSession(request)
-  return apiOk(session ? userDto(session.User) : null)
+    const session = await readSession(request)
+    return apiOk(session ? userDto(session.User) : null)
 })

@@ -9,23 +9,23 @@
  * @author holic512
  */
 export type SessionUser = {
-  id: string
-  username: string
-  email: string | null
-  displayName: string | null
-  avatar: string | null
-  bio: string | null
-  role: string
-  passwordConfigured: boolean
-  pointsBalance: number
-  walletAddress: string | null
-  createdAt: string
-  updatedAt: string
+    id: string
+    username: string
+    email: string | null
+    displayName: string | null
+    avatar: string | null
+    bio: string | null
+    role: string
+    passwordConfigured: boolean
+    pointsBalance: number
+    walletAddress: string | null
+    createdAt: string
+    updatedAt: string
 }
 
 export type SessionRenewal = {
-  user: SessionUser
-  expiresAt: string
-  absoluteExpiresAt: string
-  persistent: boolean
+    user: SessionUser
+    expiresAt: string
+    absoluteExpiresAt: string
+    persistent: boolean
 }

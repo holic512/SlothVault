@@ -8,4 +8,4 @@
  * @index_tags evidence,solana,wallet,transaction,compatibility
  * @author holic512
  */
-export { signPreparedSolanaTransaction as signEvidenceTransaction } from '@/components/wallet/solana-transaction'
+export {signPreparedSolanaTransaction as signEvidenceTransaction} from '@/components/wallet/solana-transaction'

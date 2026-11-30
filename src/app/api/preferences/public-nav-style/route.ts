@@ -9,34 +9,30 @@
  * @author holic512
  */
 
-import { NextResponse } from 'next/server'
-import { z } from 'zod'
+import {NextResponse} from 'next/server'
+import {z} from 'zod'
 
-import {
-  isPublicNavStyle,
-  PUBLIC_NAV_STYLE_COOKIE,
-  PUBLIC_NAV_STYLE_COOKIE_MAX_AGE,
-} from '@/theme/public-nav-style'
-import { defineRoute } from '@/server/http/handler'
-import { readJson } from '@/server/http/request'
+import {isPublicNavStyle, PUBLIC_NAV_STYLE_COOKIE, PUBLIC_NAV_STYLE_COOKIE_MAX_AGE,} from '@/theme/public-nav-style'
+import {defineRoute} from '@/server/http/handler'
+import {readJson} from '@/server/http/request'
 
-const publicNavStyleSchema = z.object({ publicNavStyle: z.string() })
+const publicNavStyleSchema = z.object({publicNavStyle: z.string()})
 
 export const POST = defineRoute(async (request) => {
-  const { publicNavStyle } = await readJson(request, publicNavStyleSchema)
-  if (!isPublicNavStyle(publicNavStyle)) {
-    return NextResponse.json(
-      { code: 400, message: 'Unsupported public navigation appearance', data: null },
-      { status: 400 },
-    )
-  }
+    const {publicNavStyle} = await readJson(request, publicNavStyleSchema)
+    if (!isPublicNavStyle(publicNavStyle)) {
+        return NextResponse.json(
+            {code: 400, message: 'Unsupported public navigation appearance', data: null},
+            {status: 400},
+        )
+    }
 
-  const response = NextResponse.json({ code: 0, message: 'ok', data: { publicNavStyle } })
-  response.cookies.set(PUBLIC_NAV_STYLE_COOKIE, publicNavStyle, {
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    path: '/',
-    maxAge: PUBLIC_NAV_STYLE_COOKIE_MAX_AGE,
-  })
-  return response
+    const response = NextResponse.json({code: 0, message: 'ok', data: {publicNavStyle}})
+    response.cookies.set(PUBLIC_NAV_STYLE_COOKIE, publicNavStyle, {
+        sameSite: 'lax',
+        secure: process.env.NODE_ENV === 'production',
+        path: '/',
+        maxAge: PUBLIC_NAV_STYLE_COOKIE_MAX_AGE,
+    })
+    return response
 })

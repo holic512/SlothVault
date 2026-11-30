@@ -10,10 +10,10 @@
  * @index_tags admin,context,portal,design
  * @author holic512
  */
-import { createContext, useContext } from 'react'
+import {createContext, useContext} from 'react'
 
 export const AdminSurfaceContext = createContext(false)
 
 export function useAdminSurface() {
-  return useContext(AdminSurfaceContext)
+    return useContext(AdminSurfaceContext)
 }

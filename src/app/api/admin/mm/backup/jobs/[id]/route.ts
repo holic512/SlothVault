@@ -8,16 +8,16 @@
  * @index_tags api,admin,backup,restore,persistence
  * @author holic512
  */
-import { requireAdminSession } from '@/server/auth/session'
-import { defineRoute } from '@/server/http/handler'
-import { apiOk } from '@/server/http/response'
-import { getBackupJob } from '@/server/services/admin-backup/complete'
-import { requireBackupId } from '@/server/services/admin-backup/store'
+import {requireAdminSession} from '@/server/auth/session'
+import {defineRoute} from '@/server/http/handler'
+import {apiOk} from '@/server/http/response'
+import {getBackupJob} from '@/server/services/admin-backup/complete'
+import {requireBackupId} from '@/server/services/admin-backup/store'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
 export const GET = defineRoute<{ id: string }>(async (request, context) => {
-  await requireAdminSession(request)
-  return apiOk(await getBackupJob(requireBackupId((await context.params).id)))
-}, { lockMode: 'none', cacheControl: 'no-store' })
+    await requireAdminSession(request)
+    return apiOk(await getBackupJob(requireBackupId((await context.params).id)))
+}, {lockMode: 'none', cacheControl: 'no-store'})

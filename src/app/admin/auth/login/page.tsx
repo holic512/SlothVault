@@ -8,9 +8,9 @@
  * @index_tags auth,admin,redirect,compatibility
  * @author holic512
  */
-import { redirect } from 'next/navigation'
-import { ADMIN_LOGIN_URL } from '@/lib/auth-return'
+import {redirect} from 'next/navigation'
+import {ADMIN_LOGIN_URL} from '@/lib/auth-return'
 
 export default function AdminLoginPage() {
-  redirect(ADMIN_LOGIN_URL)
+    redirect(ADMIN_LOGIN_URL)
 }

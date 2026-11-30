@@ -8,8 +8,12 @@
  * @index_tags api,telemetry,reading,privacy
  * @author holic512
  */
-import { defineRoute } from '@/server/http/handler'
-import { apiOk } from '@/server/http/response'
-import { ingestTelemetry } from '@/server/telemetry/events'
+import {defineRoute} from '@/server/http/handler'
+import {apiOk} from '@/server/http/response'
+import {ingestTelemetry} from '@/server/telemetry/events'
+
 export const dynamic = 'force-dynamic'
-export const POST = defineRoute(async request => apiOk(await ingestTelemetry(request)), { cacheControl: 'no-store', lockMode: 'shared' })
+export const POST = defineRoute(async request => apiOk(await ingestTelemetry(request)), {
+    cacheControl: 'no-store',
+    lockMode: 'shared'
+})

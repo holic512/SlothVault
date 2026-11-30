@@ -10,34 +10,34 @@
  * @index_tags solana,wallet,provider,client-only
  * @author holic512
  */
-import { useCallback, useMemo, type ReactNode } from 'react'
+import {type ReactNode, useCallback, useMemo} from 'react'
 
-import { WalletAdapterNetwork, type Adapter, type WalletError } from '@solana/wallet-adapter-base'
-import { ConnectionProvider, WalletProvider } from '@solana/wallet-adapter-react'
-import { WalletConnectionProvider } from '@/components/wallet/wallet-connection-provider'
+import {type Adapter, WalletAdapterNetwork, type WalletError} from '@solana/wallet-adapter-base'
+import {ConnectionProvider, WalletProvider} from '@solana/wallet-adapter-react'
+import {WalletConnectionProvider} from '@/components/wallet/wallet-connection-provider'
 import '@solana/wallet-adapter-react-ui/styles.css'
-import { clusterApiUrl } from '@solana/web3.js'
+import {clusterApiUrl} from '@solana/web3.js'
 
-export function WalletRuntime({ children }: { children: ReactNode }) {
-  const endpoint = useMemo(
-    () => process.env.NEXT_PUBLIC_SOLANA_RPC_URL || clusterApiUrl(WalletAdapterNetwork.Devnet),
-    [],
-  )
-  const wallets = useMemo<Adapter[]>(() => [], [])
-  const onError = useCallback((error: WalletError, adapter?: Adapter) => {
-    console.warn(`[wallet] ${error.name}`, adapter?.name)
-  }, [])
+export function WalletRuntime({children}: { children: ReactNode }) {
+    const endpoint = useMemo(
+        () => process.env.NEXT_PUBLIC_SOLANA_RPC_URL || clusterApiUrl(WalletAdapterNetwork.Devnet),
+        [],
+    )
+    const wallets = useMemo<Adapter[]>(() => [], [])
+    const onError = useCallback((error: WalletError, adapter?: Adapter) => {
+        console.warn(`[wallet] ${error.name}`, adapter?.name)
+    }, [])
 
-  return (
-    <ConnectionProvider endpoint={endpoint}>
-      <WalletProvider
-        wallets={wallets}
-        autoConnect
-        localStorageKey="slothvault-solana-wallet"
-        onError={onError}
-      >
-        <WalletConnectionProvider>{children}</WalletConnectionProvider>
-      </WalletProvider>
-    </ConnectionProvider>
-  )
+    return (
+        <ConnectionProvider endpoint={endpoint}>
+            <WalletProvider
+                wallets={wallets}
+                autoConnect
+                localStorageKey="slothvault-solana-wallet"
+                onError={onError}
+            >
+                <WalletConnectionProvider>{children}</WalletConnectionProvider>
+            </WalletProvider>
+        </ConnectionProvider>
+    )
 }

@@ -8,16 +8,20 @@
  * @index_tags account,wallet,credentials,reauthentication,contract
  * @author holic512
  */
-import type { SessionUser } from '@/types/user'
+import type {SessionUser} from '@/types/user'
 
 export type WalletBinding = { id: string; address: string; createdAt: string }
 export type UsernameChangeQuota = { month: string; limit: number; used: number; remaining: number; resetsAt: string }
-export type AccountCredentials = { username: string; passwordConfigured: boolean; usernameChangeQuota: UsernameChangeQuota }
+export type AccountCredentials = {
+    username: string;
+    passwordConfigured: boolean;
+    usernameChangeQuota: UsernameChangeQuota
+}
 export type AccountAction =
-  | { action: 'bind'; address: string }
-  | { action: 'replace'; walletId: string; address: string }
-  | { action: 'unbind'; walletId: string }
-  | { action: 'credentials'; username?: string; passwordChange: boolean }
+    | { action: 'bind'; address: string }
+    | { action: 'replace'; walletId: string; address: string }
+    | { action: 'unbind'; walletId: string }
+    | { action: 'credentials'; username?: string; passwordChange: boolean }
 export type WalletChallengePurpose = 'login' | 'bind' | 'replace' | 'reauth'
 export type WalletProof = { challengeId: string; address: string; signature: string }
 export type ReauthenticationProof = { method: 'password'; password: string } | ({ method: 'wallet' } & WalletProof)

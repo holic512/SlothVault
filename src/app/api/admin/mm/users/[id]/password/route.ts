@@ -8,28 +8,28 @@
  * @index_tags api,admin,user,password,reset,session
  * @author holic512
  */
-import { z } from 'zod'
+import {z} from 'zod'
 
-import { clearSessionCookie, requireAdminSession } from '@/server/auth/session'
-import { defineRoute } from '@/server/http/handler'
-import { readJson } from '@/server/http/request'
-import { apiOk } from '@/server/http/response'
-import { parseDecimalId } from '@/server/services/admin-catalog'
-import { resetManagedUserPassword } from '@/server/services/admin-users'
+import {clearSessionCookie, requireAdminSession} from '@/server/auth/session'
+import {defineRoute} from '@/server/http/handler'
+import {readJson} from '@/server/http/request'
+import {apiOk} from '@/server/http/response'
+import {parseDecimalId} from '@/server/services/admin-catalog'
+import {resetManagedUserPassword} from '@/server/services/admin-users'
 
 const resetPasswordSchema = z.object({
-  password: z.string().min(8).max(256),
+    password: z.string().min(8).max(256),
 })
 
 export const POST = defineRoute<{ id: string }>(async (request, context) => {
-  const session = await requireAdminSession(request)
-  const { id: idRaw } = await context.params
-  const userId = parseDecimalId(idRaw)
-  const { password } = await readJson(request, resetPasswordSchema)
-  await resetManagedUserPassword({ userId, password, actorUserId: session.userId })
+    const session = await requireAdminSession(request)
+    const {id: idRaw} = await context.params
+    const userId = parseDecimalId(idRaw)
+    const {password} = await readJson(request, resetPasswordSchema)
+    await resetManagedUserPassword({userId, password, actorUserId: session.userId})
 
-  const signedOut = session.userId === userId
-  const response = apiOk({ signedOut })
-  if (signedOut) clearSessionCookie(response)
-  return response
+    const signedOut = session.userId === userId
+    const response = apiOk({signedOut})
+    if (signedOut) clearSessionCookie(response)
+    return response
 })

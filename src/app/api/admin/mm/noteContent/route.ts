@@ -8,48 +8,41 @@
  * @index_tags api,admin,note-content,list,create,primary-version
  * @author holic512
  */
-import { documentSchema } from '@/modules/document/core'
-import { z } from 'zod'
+import {documentSchema} from '@/modules/document/core'
+import {z} from 'zod'
 
-import {
-  DOCUMENT_JSON_MAX_BYTES,
-} from '@/lib/document-content'
-import { requireAdminSession } from '@/server/auth/session'
-import { HttpError } from '@/server/http/errors'
-import { defineRoute } from '@/server/http/handler'
-import { readJson } from '@/server/http/request'
-import { apiOk } from '@/server/http/response'
-import {
-  parseDecimalId,
-} from '@/server/services/admin-catalog'
-import {
-  createAdminNoteContent,
-  listAdminNoteContents,
-} from '@/server/services/admin-notes'
+import {DOCUMENT_JSON_MAX_BYTES,} from '@/lib/document-content'
+import {requireAdminSession} from '@/server/auth/session'
+import {HttpError} from '@/server/http/errors'
+import {defineRoute} from '@/server/http/handler'
+import {readJson} from '@/server/http/request'
+import {apiOk} from '@/server/http/response'
+import {parseDecimalId,} from '@/server/services/admin-catalog'
+import {createAdminNoteContent, listAdminNoteContents,} from '@/server/services/admin-notes'
 
 const createNoteContentSchema = z.object({
-  noteInfoId: z.unknown().optional(),
-  content: documentSchema.optional(),
-  versionNote: z.unknown().optional(),
-  isPrimary: z.unknown().optional(),
-  status: z.unknown().optional(),
+    noteInfoId: z.unknown().optional(),
+    content: documentSchema.optional(),
+    versionNote: z.unknown().optional(),
+    isPrimary: z.unknown().optional(),
+    status: z.unknown().optional(),
 })
 
 export const dynamic = 'force-dynamic'
 
 export const GET = defineRoute(async (request) => {
-  await requireAdminSession(request)
-  const searchParams = request.nextUrl.searchParams
-  const noteInfoIdRaw = searchParams.get('noteInfoId')
-  if (noteInfoIdRaw === null) throw new HttpError('Missing noteInfoId', 400, 400)
-  const noteInfoId = parseDecimalId(noteInfoIdRaw, 'noteInfoId')
-  return apiOk(await listAdminNoteContents(noteInfoId))
+    await requireAdminSession(request)
+    const searchParams = request.nextUrl.searchParams
+    const noteInfoIdRaw = searchParams.get('noteInfoId')
+    if (noteInfoIdRaw === null) throw new HttpError('Missing noteInfoId', 400, 400)
+    const noteInfoId = parseDecimalId(noteInfoIdRaw, 'noteInfoId')
+    return apiOk(await listAdminNoteContents(noteInfoId))
 })
 
 export const POST = defineRoute(async (request) => {
-  await requireAdminSession(request)
-  const body = await readJson(request, createNoteContentSchema, {
-    maxBytes: DOCUMENT_JSON_MAX_BYTES,
-  })
-  return apiOk(await createAdminNoteContent(body), 'created', 201)
+    await requireAdminSession(request)
+    const body = await readJson(request, createNoteContentSchema, {
+        maxBytes: DOCUMENT_JSON_MAX_BYTES,
+    })
+    return apiOk(await createAdminNoteContent(body), 'created', 201)
 })

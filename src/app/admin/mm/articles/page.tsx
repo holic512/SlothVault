@@ -1,10 +1,10 @@
-import { ArticlesManager } from '@/components/admin/articles-manager'
-import { createPageMetadata } from '@/i18n/metadata'
+import {ArticlesManager} from '@/components/admin/articles-manager'
+import {createPageMetadata} from '@/i18n/metadata'
 
 export async function generateMetadata() {
-  return createPageMetadata('adminArticles')
+    return createPageMetadata('adminArticles')
 }
 
 export default function AdminArticlesPage() {
-  return <ArticlesManager />
+    return <ArticlesManager/>
 }

@@ -8,16 +8,16 @@
  * @index_tags install,first-run,database,administrator
  * @author holic512
  */
-import { InstallWizard } from '@/components/install/install-wizard'
-import { createPageMetadata } from '@/i18n/metadata'
+import {InstallWizard} from '@/components/install/install-wizard'
+import {createPageMetadata} from '@/i18n/metadata'
 
 export async function generateMetadata() {
-  return {
-    ...(await createPageMetadata('install')),
-    description: 'Configure the database and first administrator for SlothVault.',
-  }
+    return {
+        ...(await createPageMetadata('install')),
+        description: 'Configure the database and first administrator for SlothVault.',
+    }
 }
 
 export default function InstallPage() {
-  return <InstallWizard />
+    return <InstallWizard/>
 }

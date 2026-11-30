@@ -9,7 +9,7 @@
 name: Release independent plugin or SDK
 on:
   push:
-    tags: ['plugin-sdk-v*', 'plugin-gift-cards-v*', 'plugin-example-v*']
+    tags: [ 'plugin-sdk-v*', 'plugin-gift-cards-v*', 'plugin-example-v*' ]
 permissions:
   contents: read
 concurrency:

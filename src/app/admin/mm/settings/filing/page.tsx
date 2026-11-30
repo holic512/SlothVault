@@ -8,8 +8,8 @@
  * @index_tags admin,settings,routing,filing
  * @author holic512
  */
-import { SettingsSection } from '@/components/admin/settings-manager'
+import {SettingsSection} from '@/components/admin/settings-manager'
 
 export default function FilingSettingsPage() {
-  return <SettingsSection section="filing" />
+    return <SettingsSection section="filing"/>
 }

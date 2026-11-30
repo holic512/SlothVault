@@ -8,15 +8,15 @@
  * @index_tags admin,settings,layout,routing,draft
  * @author holic512
  */
-import type { ReactNode } from 'react'
+import type {ReactNode} from 'react'
 
-import { SettingsManager } from '@/components/admin/settings-manager'
-import { createPageMetadata } from '@/i18n/metadata'
+import {SettingsManager} from '@/components/admin/settings-manager'
+import {createPageMetadata} from '@/i18n/metadata'
 
 export async function generateMetadata() {
-  return createPageMetadata('adminSettings')
+    return createPageMetadata('adminSettings')
 }
 
-export default function SettingsLayout({ children }: { children: ReactNode }) {
-  return <SettingsManager>{children}</SettingsManager>
+export default function SettingsLayout({children}: { children: ReactNode }) {
+    return <SettingsManager>{children}</SettingsManager>
 }

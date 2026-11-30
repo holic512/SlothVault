@@ -8,13 +8,13 @@
  * @index_tags account,security,password,wallet,route
  * @author holic512
  */
-import { AccountSecurityView } from '@/components/account/account-security-view'
-import { createPageMetadata } from '@/i18n/metadata'
+import {AccountSecurityView} from '@/components/account/account-security-view'
+import {createPageMetadata} from '@/i18n/metadata'
 
 export async function generateMetadata() {
-  return createPageMetadata('accountSecurity')
+    return createPageMetadata('accountSecurity')
 }
 
 export default function AccountSecurityPage() {
-  return <AccountSecurityView />
+    return <AccountSecurityView/>
 }

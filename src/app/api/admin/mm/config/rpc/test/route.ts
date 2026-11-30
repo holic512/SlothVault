@@ -8,21 +8,21 @@
  * @index_tags api,admin,rpc,health,parallel,read-only
  * @author holic512
  */
-import { z } from 'zod'
+import {z} from 'zod'
 
-import { requireAdminSession } from '@/server/auth/session'
-import { defineRoute } from '@/server/http/handler'
-import { readJson } from '@/server/http/request'
-import { apiOk } from '@/server/http/response'
-import { testAdminRpcNode } from '@/server/services/admin-rpc'
-import { isRpcConfigKey, type RpcConfigKey } from '@/types/admin-rpc'
+import {requireAdminSession} from '@/server/auth/session'
+import {defineRoute} from '@/server/http/handler'
+import {readJson} from '@/server/http/request'
+import {apiOk} from '@/server/http/response'
+import {testAdminRpcNode} from '@/server/services/admin-rpc'
+import {isRpcConfigKey, type RpcConfigKey} from '@/types/admin-rpc'
 
-const schema = z.strictObject({ key: z.custom<RpcConfigKey>((key) => typeof key === 'string' && isRpcConfigKey(key)) })
+const schema = z.strictObject({key: z.custom<RpcConfigKey>((key) => typeof key === 'string' && isRpcConfigKey(key))})
 
 export const dynamic = 'force-dynamic'
 
 export const POST = defineRoute(async (request) => {
-  await requireAdminSession(request)
-  const { key } = await readJson(request, schema)
-  return apiOk(await testAdminRpcNode(key, request.signal))
-}, { lockMode: 'shared', cacheControl: 'no-store' })
+    await requireAdminSession(request)
+    const {key} = await readJson(request, schema)
+    return apiOk(await testAdminRpcNode(key, request.signal))
+}, {lockMode: 'shared', cacheControl: 'no-store'})
