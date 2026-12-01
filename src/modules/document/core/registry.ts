@@ -9,15 +9,25 @@
  * @author holic512
  */
 import {z} from 'zod'
+import {directiveSchemas} from '@/lib/markdown/contract'
 import {chartPresets, echarts} from '../blocks/echarts'
 import {counter} from '../blocks/counter'
 import {mermaid} from '../blocks/mermaid'
 import {callout} from '../blocks/callout'
 import {details} from '../blocks/details'
 
-export const effects = {echarts, mermaid, counter, callout, details}
+export const effects = {
+    echarts, mermaid, counter, callout, details,
+    columns: {label: 'Columns', attrs: directiveSchemas.columns, example: {count: 2}, content: 'block+'},
+    steps: {label: 'Steps', attrs: directiveSchemas.steps, example: {}, content: 'block+'},
+    timeline: {label: 'Timeline', attrs: directiveSchemas.timeline, example: {}, content: 'block+'},
+    tabs: {label: 'Tabs', attrs: directiveSchemas.tabs, example: {}, content: 'tab+'},
+    tab: {label: 'Tab', attrs: directiveSchemas.tab, example: {title: 'Tab'}, content: 'block+'},
+    motion: {label: 'Motion', attrs: directiveSchemas.motion, example: {effect: 'fade-up', duration: 600, delay: 0}, content: 'block+'},
+} as const
+export function isEffect(type: string): type is EffectId { return Object.hasOwn(effects, type) }
 export type EffectId = keyof typeof effects
-export const urlSchema = z.string().min(1).max(8192).refine(s => s === s.trim() && !/[\s\\\u0000-\u001f]/u.test(s.split(/[?#]/, 1)[0]) && !/[\u0000-\u001f]/u.test(s) && (!/^[a-z][a-z\d+.-]*:/i.test(s) || /^(https?:|mailto:|tel:)/i.test(s)), 'Unsafe URL') // eslint-disable-line no-control-regex
+export const urlSchema = z.string().min(1).max(8192).refine(s => s === s.trim() && !/[\s\\\u0000-\u001f]/u.test(s.split(/[?#]/, 1)[0]) && !/[\u0000-\u001f]/u.test(s) && (!/^[a-z][a-z\d+.-]*:/i.test(s) || /^(https?:|mailto:|tel:)/i.test(s)), 'Unsafe URL')
 const empty = z.strictObject({})
 export const markSchemas = {
     bold: empty,
@@ -48,13 +58,15 @@ export const nodes = {
         content: 'inline*',
         attrs: z.strictObject({header: z.boolean().optional(), align: z.enum(['left', 'center', 'right']).optional()})
     },
+    footnoteReference: {content: '', attrs: z.strictObject({identifier: z.string().min(1).max(1000)})},
+    footnoteDefinition: {content: 'block+', attrs: z.strictObject({identifier: z.string().min(1).max(1000)})},
     markdownFragment: {content: '', attrs: z.strictObject({source: z.string().max(500_000)})}, ...effects,
 } as const
 export type NodeId = keyof typeof nodes
-export const inlineTypes: ReadonlySet<string> = new Set(['text', 'hardBreak', 'image', 'attachment'])
+export const inlineTypes: ReadonlySet<string> = new Set(['text', 'hardBreak', 'image', 'attachment', 'footnoteReference'])
 
 export function isBlock(type: string) {
-    return Object.hasOwn(nodes, type) && !inlineTypes.has(type) && !['listItem', 'tableRow', 'tableCell'].includes(type)
+    return Object.hasOwn(nodes, type) && !inlineTypes.has(type) && !['listItem', 'tableRow', 'tableCell', 'tab'].includes(type)
 }
 
 export function documentCapabilities() {

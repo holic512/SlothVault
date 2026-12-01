@@ -84,13 +84,14 @@ export function ChartBlock({config, source}: { config: ChartConfig; source: stri
                 option.color ??= [style.getPropertyValue('--sv-primary').trim(), '#5b8fbd', '#71a38b', '#ba9465', '#9b83b5']
                 const tooltip = typeof option.tooltip === 'object' && option.tooltip ? option.tooltip : {}
                 option.tooltip = {...tooltip, renderMode: 'richText', confine: true}
-                for (const key of ['xAxis', 'yAxis', 'legend']) {
+                for (const key of ['xAxis', 'yAxis', 'legend', 'title']) {
                     if (!option[key]) continue
                     const values = Array.isArray(option[key]) ? option[key] as Record<string, unknown>[] : [option[key] as Record<string, unknown>]
                     const themed = values.map(value => ({
                         ...value,
-                        textStyle: {color: style.getPropertyValue('--sv-text-muted').trim(), ...(value.textStyle as object || {})},
-                        ...(key !== 'legend' ? {
+                        textStyle: {color: style.getPropertyValue(key === 'title' ? '--sv-text' : '--sv-text-muted').trim(), ...(value.textStyle as object || {})},
+                        ...(key === 'title' ? {subtextStyle: {color: style.getPropertyValue('--sv-text-muted').trim(), ...(value.subtextStyle as object || {})}} : {}),
+                        ...(key === 'xAxis' || key === 'yAxis' ? {
                             axisLabel: {color: style.getPropertyValue('--sv-text-muted').trim(), ...(value.axisLabel as object || {})},
                             splitLine: {lineStyle: {color: style.getPropertyValue('--sv-border').trim()}, ...(value.splitLine as object || {})},
                         } : {}),
@@ -208,17 +209,22 @@ function Motion({children, config}: {
 }
 
 function Tabs({children}: { children: ReactNode }) {
-    const id = useId()
-    const [active, setActive] = useState(0)
     const panels = Children.toArray(children).filter(isValidElement<{
         attributes?: string;
         node?: { properties?: { dataMarkdownAttributes?: string } };
         'data-markdown-attributes'?: string;
         children?: ReactNode
     }>)
+    return <DocumentTabs panels={panels.map((panel, i) => ({
+        title: JSON.parse(panel.props.attributes || panel.props.node?.properties?.dataMarkdownAttributes || panel.props['data-markdown-attributes'] || '{}').title || String(i + 1),
+        body: panel,
+    }))}/>
+}
+
+export function DocumentTabs({panels}: {panels: {title: string; body: ReactNode}[]}) {
+    const id = useId(), [active, setActive] = useState(0)
     return <div className="sloth-tabs">
-        <div role="tablist">{panels.map((panel, index) => {
-            const title = JSON.parse(panel.props.attributes || panel.props.node?.properties?.dataMarkdownAttributes || panel.props['data-markdown-attributes'] || '{}').title || String(index + 1)
+        <div role="tablist">{panels.map(({title}, index) => {
             return <button key={index} type="button" id={`${id}-tab-${index}`} role="tab"
                            aria-selected={active === index} aria-controls={`${id}-panel-${index}`}
                            tabIndex={active === index ? 0 : -1} onClick={() => setActive(index)} onKeyDown={event => {
@@ -232,7 +238,7 @@ function Tabs({children}: { children: ReactNode }) {
         })}</div>
         {panels.map((panel, index) => <div key={index} id={`${id}-panel-${index}`} role="tabpanel"
                                            aria-labelledby={`${id}-tab-${index}`} hidden={active !== index}
-                                           tabIndex={0}>{panel}</div>)}</div>
+                                           tabIndex={0}>{panel.body}</div>)}</div>
 }
 
 export function ContainerBlock({name, attributes, error, source, children}: {

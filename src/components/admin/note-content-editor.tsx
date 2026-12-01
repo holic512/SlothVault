@@ -5,7 +5,7 @@
  * @project SlothVault
  * @module 笔记工作台
  * @description 协调项目、版本、分类、笔记和正文修订的选择及编辑。
- * @logic 保留深链接和未保存保护；项目版本操作、正文保存与文件上传分别由对应模块负责。
+ * @logic 正文版本在顶栏弹窗切换并保护未保存草稿；发布版只读，克隆沿用项目版本流程。
  * @dependencies React Query, Ant Design, Next navigation, note-workspace
  * @index_tags admin,notes,workspace,project-versions,categories,revisions
  * @author holic512
@@ -33,6 +33,7 @@ import {
 import {
   BookOpenText,
   ChevronRight,
+  ChevronDown,
   CloudUpload,
   Clipboard,
   Download,
@@ -57,6 +58,7 @@ import {
 import { useLocale, useTranslations } from 'next-intl'
 import { useRouter, useSearchParams } from 'next/navigation'
 
+import { DocumentView } from '@/modules/document/reader/document-view'
 import { emptyDocument } from '@/modules/document/core'
 import { formatAdminDate, formatAdminError } from '@/lib/admin-localization'
 import { noteTagsSchema } from '@/lib/note-tags'
@@ -83,7 +85,7 @@ type RevisionDialog = {
   versionNote: string
   status: number
 }
-type MobilePane = 'tree' | 'versions' | 'content'
+type MobilePane = 'tree' | 'content'
 
 function pageUrl(projectId: string, versionId: string, categoryId = '') {
   const params = new URLSearchParams()
@@ -112,8 +114,10 @@ export function NoteContentEditor({ noteId }: { noteId?: string }) {
   const [keyword, setKeyword] = useState('')
   const [collapsedCategories, setCollapsedCategories] = useState<Record<string, boolean>>({})
   const [dirty, setDirty] = useState(false)
+  const [confirmingDiscard, setConfirmingDiscard] = useState(false)
   const [mobilePane, setMobilePane] = useState<MobilePane>(noteId ? 'content' : 'tree')
   const [entityDialog, setEntityDialog] = useState<EntityDialog | null>(null)
+  const [historyOpen, setHistoryOpen] = useState(false)
   const [revisionDialog, setRevisionDialog] = useState<RevisionDialog | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -182,13 +186,18 @@ export function NoteContentEditor({ noteId }: { noteId?: string }) {
       resolve(true)
       return
     }
+    setConfirmingDiscard(true)
+    const finish = (discard: boolean) => {
+      setConfirmingDiscard(false)
+      resolve(discard)
+    }
     modal.confirm({
       title: contentT('messages.unsavedConfirmTitle'),
       content: contentT('messages.unsavedConfirm'),
       okText: contentT('messages.discardButton'),
       cancelText: contentT('messages.cancelButton'),
-      onOk: () => resolve(true),
-      onCancel: () => resolve(false),
+      onOk: () => finish(true),
+      onCancel: () => finish(false),
     })
   }), [contentT, dirty, modal])
 
@@ -230,16 +239,23 @@ export function NoteContentEditor({ noteId }: { noteId?: string }) {
     setMobilePane('tree')
     router.push(pageUrl(currentProjectId, currentVersionId, categoryId))
   })
-  const chooseNote = (nextNoteId: string) => void moveContext(() => {
-    setSelectedNoteId(nextNoteId)
-    setSelectedContentId('')
-    setMobilePane('versions')
-    router.push(`/admin/mm/notes/${nextNoteId}/content`)
-  })
-  const chooseRevision = (contentId: string) => void moveContext(() => {
-    setSelectedContentId(contentId)
-    setMobilePane('content')
-  })
+  const chooseNote = (nextNoteId: string) => {
+    if (nextNoteId === selectedNote?.id) { setMobilePane('content'); return }
+    void moveContext(() => {
+      setSelectedNoteId(nextNoteId)
+      setSelectedContentId('')
+      setMobilePane('content')
+      router.push(`/admin/mm/notes/${nextNoteId}/content`)
+    })
+  }
+  const chooseRevision = (id: string) => {
+    if (id === selectedContent?.id) { setHistoryOpen(false); return }
+    void moveContext(() => {
+      setSelectedContentId(id)
+      setMobilePane('content')
+      setHistoryOpen(false)
+    })
+  }
 
   const openCategory = (category?: Category) => {
     if ((readOnly && !category) || !currentVersionId) return
@@ -314,7 +330,7 @@ export function NoteContentEditor({ noteId }: { noteId?: string }) {
         ])
         setSelectedNoteId(saved.id)
         setSelectedContentId('')
-        setMobilePane('versions')
+        setMobilePane('content')
         router.push(`/admin/mm/notes/${saved.id}/content`)
       }
       setEntityDialog(null)
@@ -381,7 +397,7 @@ export function NoteContentEditor({ noteId }: { noteId?: string }) {
   })
 
   const saveRevision = async () => {
-    if (!revisionDialog || !selectedNoteId) return
+    if (!revisionDialog || !selectedNoteId || (revisionDialog.mode === 'create' && !(await confirmDiscard()))) return
     setBusy(true)
     try {
       const editing = revisionDialog.mode === 'edit'
@@ -399,8 +415,12 @@ export function NoteContentEditor({ noteId }: { noteId?: string }) {
         },
       )
       setRevisionDialog(null)
-      setSelectedContentId(saved.id)
-      setMobilePane('content')
+      if (!editing) {
+        setDirty(false)
+        setSelectedContentId(saved.id)
+        setMobilePane('content')
+        setHistoryOpen(false)
+      }
       await queryClient.invalidateQueries({ queryKey: ['admin-note-contents', selectedNoteId] })
       message.success(editing ? t('saved') : t('revisionCreated'))
     } catch (error) {
@@ -412,6 +432,7 @@ export function NoteContentEditor({ noteId }: { noteId?: string }) {
 
   const updateRevision = async (item: NoteContent, data: Record<string, unknown>) => {
     try {
+      if (selectedContent) setSelectedContentId(selectedContent.id)
       await apiFetch(`/api/admin/mm/noteContent/${item.id}`, {
         method: 'PUT',
         body: JSON.stringify(data),
@@ -432,8 +453,7 @@ export function NoteContentEditor({ noteId }: { noteId?: string }) {
       okButtonProps: { danger: true },
       onOk: async () => {
         await apiFetch(`/api/admin/mm/noteContent/${item.id}`, { method: 'DELETE' })
-        setDirty(false)
-        setSelectedContentId('')
+        if (item.id === selectedContent?.id) { setDirty(false); setSelectedContentId('') }
         await queryClient.invalidateQueries({ queryKey: ['admin-note-contents', selectedNoteId] })
         message.success(t('deleted'))
       },
@@ -546,6 +566,7 @@ export function NoteContentEditor({ noteId }: { noteId?: string }) {
           <Select
             showSearch
             value={currentProjectId || undefined}
+            aria-label={t('selectProject')}
             placeholder={t('selectProject')}
             optionFilterProp="label"
             options={(projectsQuery.data?.list || []).map((item) => ({ value: item.id, label: item.projectName }))}
@@ -556,6 +577,7 @@ export function NoteContentEditor({ noteId }: { noteId?: string }) {
             showSearch
             disabled={!currentProjectId}
             value={selectedVersion?.id}
+            aria-label={t('selectVersion')}
             placeholder={t('selectVersion')}
             optionFilterProp="label"
             options={(versionsQuery.data?.list || []).map((item) => ({
@@ -568,6 +590,9 @@ export function NoteContentEditor({ noteId }: { noteId?: string }) {
             }}
             onChange={chooseVersion}
           />
+          {selectedNote && <Button className="document-version-trigger" onClick={() => setHistoryOpen(true)} aria-haspopup="dialog">
+            <span>{t('bodyRevision')}: {selectedContent ? selectedContent.versionNote || contentT('unnamedVersion') : '—'}</span><ChevronDown size={13} />
+          </Button>}
           <Dropdown menu={{ items: getProjectVersionActions(currentProjectId, selectedVersion).map((action) => ({
             key: action,
             icon: actionIcons[action],
@@ -591,8 +616,8 @@ export function NoteContentEditor({ noteId }: { noteId?: string }) {
       </div>
 
       <div className="note-mobile-tabs" role="tablist" aria-label={t('mobileNavigation')}>
-        {(['tree', 'versions', 'content'] as MobilePane[]).map((pane) => (
-          <button key={pane} type="button" className={mobilePane === pane ? 'is-active' : ''} onClick={() => setMobilePane(pane)}>
+        {(['tree', 'content'] as MobilePane[]).map((pane) => (
+          <button key={pane} type="button" role="tab" aria-selected={mobilePane === pane} className={mobilePane === pane ? 'is-active' : ''} onClick={() => setMobilePane(pane)}>
             {t(`mobile.${pane}`)}
           </button>
         ))}
@@ -634,44 +659,28 @@ export function NoteContentEditor({ noteId }: { noteId?: string }) {
           </div>
         </aside>
 
-        <aside className="note-revision-panel">
-          <div className="note-panel-header">
-            <Typography.Text strong>{t('revisions')}</Typography.Text>
-            <Button type="primary" size="small" icon={<FilePlus2 size={13} />} disabled={!selectedNote || selectedNote.isDeleted || readOnly} onClick={() => setRevisionDialog({ mode: 'create', versionNote: '', status: 1 })}>{t('newRevision')}</Button>
-          </div>
-          <div className="note-revision-list">
-            {contents.length ? contents.map((item) => (
-              <div key={item.id} className={`note-revision-card ${selectedContent?.id === item.id ? 'is-active' : ''} ${item.isDeleted ? 'is-deleted' : ''}`}>
-                <button type="button" className="note-revision-copy" aria-pressed={selectedContent?.id === item.id} onClick={() => chooseRevision(item.id)}>
-                  <strong>{item.isPrimary ? <Star size={13} fill="currentColor" /> : null}{item.versionNote || contentT('unnamedVersion')}</strong>
-                  <small>{item.status === 1 ? t('enabled') : t('disabled')} · {formatAdminDate(locale, item.updatedAt)}</small>
-                </button>
-                <span className="note-revision-actions">
-                  {!item.isDeleted ? <Button type="text" size="small" aria-label={t('revisionDialog.edit')} icon={<Pencil size={12} />} onClick={() => setRevisionDialog({ mode: 'edit', id: item.id, versionNote: item.versionNote || '', status: item.status })} /> : null}
-                  {!item.isDeleted && !item.isPrimary ? <Button type="text" size="small" aria-label={contentT('setPrimary')} icon={<Star size={12} />} disabled={readOnly} onClick={() => void updateRevision(item, { isPrimary: true })} /> : null}
-                  <Button type="text" size="small" aria-label={t('delete')} danger icon={<Trash2 size={12} />} disabled={readOnly} onClick={() => void toggleRevisionDeleted(item)} />
-                </span>
-              </div>
-            )) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={selectedNote ? t('empty.revision') : t('empty.selectNote')} />}
-          </div>
-        </aside>
-
         <main className="note-writing-panel">
           {selectedNote?.tags?.length ? <div className="note-tags" aria-label={t('tags')}>
             {selectedNote.tags.map((tag) => <Tag key={tag} color={getContentTagColor(tag)}>{tag}</Tag>)}
           </div> : null}
-          {selectedNote && contents.length ? (
-            <div className="note-compact-revision-control">
-              <Select value={selectedContent?.id} options={contents.map((item) => ({ value: item.id, label: `${item.isPrimary ? '★ ' : ''}${item.versionNote || contentT('unnamedVersion')}` }))} onChange={chooseRevision} />
-              <Button icon={<FilePlus2 size={13} />} disabled={readOnly || selectedNote.isDeleted} onClick={() => setRevisionDialog({ mode: 'create', versionNote: '', status: 1 })}>{t('newRevision')}</Button>
+          {selectedContent && !selectedContent.isDeleted ? readOnly ? (
+            <div className="document-readonly">
+              <div className="document-readonly-actions">
+                <span>{contentT('releasedReadOnly')}</span>
+                <Button size="small" disabled={!selectedVersion} icon={<GitFork size={14} />} onClick={() => openVersionDialog('clone', selectedVersion)}>
+                  {t('cloneForEditing')}
+                </Button>
+              </div>
+              <div className="document-paper"><DocumentView projectId={currentProjectId} content={selectedContent.content} /></div>
             </div>
-          ) : null}
-          {selectedContent && !selectedContent.isDeleted ? (
+          ) : (
             <RevisionEditor
               key={`${selectedNoteId}:${selectedContent.id}`}
+              title={selectedNote?.noteTitle}
               item={selectedContent}
               projectId={currentProjectId}
               readOnly={readOnly}
+              suspendSaving={historyOpen || confirmingDiscard}
               onDirtyChange={setDirty}
               onSaved={(updated) => queryClient.setQueryData<{ list: NoteContent[] }>(
                 ['admin-note-contents', selectedNoteId],
@@ -687,6 +696,27 @@ export function NoteContentEditor({ noteId }: { noteId?: string }) {
           ) : null}
         </main>
       </div>
+
+      <Modal open={historyOpen} centered title={t('bodyRevision')} onCancel={()=>setHistoryOpen(false)} footer={null}>
+          {!readOnly && <div className="document-version-actions">
+            <Button type="primary" size="small" icon={<FilePlus2 size={13} />} disabled={!selectedNote || selectedNote.isDeleted || readOnly} onClick={() => setRevisionDialog({ mode: 'create', versionNote: '', status: 1 })}>{t('newRevision')}</Button>
+          </div>}
+          <div className="document-revisions">
+            {contents.length ? contents.map((item) => (
+              <div key={item.id} className={`document-revision-row ${selectedContent?.id === item.id ? 'is-active' : ''} ${item.isDeleted ? 'is-deleted' : ''}`}>
+                <button type="button" className="document-revision-choice" aria-pressed={selectedContent?.id === item.id} onClick={() => chooseRevision(item.id)}>
+                  <strong>{item.isPrimary ? <small>{t('primaryVersion')}</small> : null}{item.versionNote || contentT('unnamedVersion')}</strong>
+                  <small>{item.status === 1 ? t('enabled') : t('disabled')} · {formatAdminDate(locale, item.updatedAt)}</small>
+                </button>
+                <span className="document-revision-actions">
+                  {!item.isDeleted ? <Button type="text" size="small" aria-label={t('revisionDialog.edit')} icon={<Pencil size={12} />} onClick={() => setRevisionDialog({ mode: 'edit', id: item.id, versionNote: item.versionNote || '', status: item.status })} /> : null}
+                  {!readOnly && !item.isDeleted && !item.isPrimary ? <Button type="text" size="small" aria-label={contentT('setPrimary')} icon={<Star size={12} />} disabled={readOnly} onClick={() => void updateRevision(item, { isPrimary: true })} /> : null}
+                  {!readOnly && <Button type="text" size="small" aria-label={t('delete')} danger icon={<Trash2 size={12} />} disabled={readOnly} onClick={() => void toggleRevisionDeleted(item)} />}
+                </span>
+              </div>
+            )) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={selectedNote ? t('empty.revision') : t('empty.selectNote')} />}
+          </div>
+      </Modal>
 
       <Modal open={Boolean(versionDialog)} title={versionDialog?.mode === 'edit' ? vt('form.editTitle') : versionDialog?.mode === 'clone' ? vt('clone.title', { version: selectedVersion?.version || '' }) : t('versionDialog.title')} okText={versionDialog?.mode === 'create' ? t('create') : t('save')} cancelText={t('cancel')} confirmLoading={busy} okButtonProps={{ disabled: !versionDialog?.targetVersionId && !versionDialog?.version.trim() }} onCancel={() => setVersionDialog(null)} onOk={() => void saveProjectVersion()}>
         {versionDialog ? <div className="note-dialog-fields">

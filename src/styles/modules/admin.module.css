@@ -803,7 +803,7 @@
     display: grid;
     min-height: 0;
     flex: 1;
-    grid-template-columns: minmax(220px, 260px) minmax(180px, 210px) minmax(0, 1fr);
+    grid-template-columns: minmax(220px, 260px) minmax(0, 1fr);
     overflow: hidden;
     border: 1px solid var(--sv-admin-border);
     border-radius: var(--sv-admin-radius);
@@ -821,18 +821,7 @@
     color-mix(in srgb, var(--sv-bg-solid) 97%, var(--sv-bg-soft));
 }
 
-.root :global(.note-revision-panel) {
-    min-width: 0;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    border-right: 1px solid var(--sv-admin-border);
-    background: linear-gradient(180deg, rgb(var(--sv-primary-rgb), 0.045), transparent 180px),
-    color-mix(in srgb, var(--sv-bg-solid) 97%, var(--sv-bg-soft));
-}
-
-:global([data-style='saas']) .root :global(.note-library-panel),
-:global([data-style='saas']) .root :global(.note-revision-panel) {
+:global([data-style='saas']) .root :global(.note-library-panel) {
     background: var(--sv-bg-solid);
 }
 
@@ -876,8 +865,7 @@
     color: var(--sv-text-muted);
 }
 
-.root :global(.note-mobile-tabs),
-.root :global(.note-compact-revision-control) {
+.root :global(.note-mobile-tabs) {
     display: none;
 }
 
@@ -917,16 +905,6 @@
     flex: 1;
     overflow: auto;
     padding: 6px;
-}
-
-.root :global(.note-revision-list) {
-    min-height: 0;
-    flex: 1;
-    overflow: auto;
-    padding: 6px;
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
 }
 
 .root :global(.note-library-tree) {
@@ -982,8 +960,7 @@
     width: 18px;
 }
 
-.root :global(.note-library-tree .ant-tree-treenode.is-deleted),
-.root :global(.note-revision-card):global(.is-deleted) {
+.root :global(.note-library-tree .ant-tree-treenode.is-deleted) {
     opacity: 0.58;
 }
 
@@ -1048,117 +1025,11 @@
     }
 }
 
-.root :global(.note-revision-card) {
-    display: flex;
-    width: 100%;
-    align-items: center;
-    justify-content: space-between;
-    gap: 5px;
-    padding: 6px 5px 6px 8px;
-    border: 1px solid transparent;
-    border-radius: var(--sv-admin-radius);
-    background: transparent;
-    color: var(--sv-text);
-    cursor: pointer;
-    text-align: left;
-    transition: var(--sv-motion-fast) var(--sv-ease-standard);
-}
-
-.root :global(.note-revision-card):hover {
-    border-color: var(--sv-border);
-    background: var(--sv-bg-soft);
-}
-
-.root :global(.note-revision-card):global(.is-active) {
-    border-color: rgb(var(--sv-primary-rgb), 0.3);
-    background: rgb(var(--sv-primary-rgb), 0.1);
-}
-
-.root :global(.note-revision-copy) {
-    display: flex;
-    min-width: 0;
-    flex: 1;
-    flex-direction: column;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: inherit;
-    cursor: pointer;
-    text-align: left;
-}
-
-.root :global(.note-revision-copy) strong {
-    display: flex;
-    min-width: 0;
-    align-items: center;
-    gap: 5px;
-    overflow: hidden;
-    font-size: var(--sv-admin-font-secondary);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.root :global(.note-revision-copy) strong svg {
-    flex: 0 0 auto;
-    color: var(--sv-warning);
-}
-
-.root :global(.note-revision-copy) small {
-    margin-top: 2px;
-    color: var(--sv-text-muted);
-    font-size: var(--sv-admin-font-secondary);
-}
-
-.root :global(.note-revision-actions) {
-    display: flex;
-    flex: 0 0 auto;
-    opacity: 0;
-    transition: opacity 150ms ease;
-}
-
-.root :global(.note-revision-card):hover :global(.note-revision-actions),
-.root :global(.note-revision-card):focus-within :global(.note-revision-actions) {
-    opacity: 1;
-}
-
-.root :global(.note-revision-card):global(.is-active) :global(.note-revision-actions) {
-    opacity: 1;
-}
-
 .root :global(.note-writing-header) {
     display: flex;
     min-width: 0;
     align-items: center;
     gap: 10px;
-}
-
-.root :global(.note-writing-version) {
-    display: flex;
-    min-width: 0;
-    flex: 0 1 auto;
-    align-items: center;
-    gap: 6px;
-}
-
-.root :global(.note-writing-version) :global(.ant-tag) {
-    margin-inline-end: 0;
-}
-
-.root :global(.note-writing-divider) {
-    width: 1px;
-    height: 24px;
-    flex: 0 0 auto;
-    background: var(--sv-admin-border);
-}
-
-.root :global(.note-writing-header) :global(.document-editor-mode) {
-    flex: 0 1 auto;
-}
-
-.root :global(.note-writing-header) :global(.document-editor-mode) small {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
 
 .root :global(.note-writing-header) :global(.ant-typography),
@@ -2647,23 +2518,7 @@
         grid-template-columns: minmax(220px, 250px) minmax(0, 1fr);
     }
 
-    .root :global(.note-revision-panel) {
-        display: none;
-    }
 
-    .root :global(.note-compact-revision-control) {
-        display: flex;
-        align-items: center;
-        gap: 7px;
-        padding: 7px 9px;
-        border-bottom: 1px solid var(--sv-admin-border);
-        background: var(--sv-bg-soft);
-    }
-
-    .root :global(.note-compact-revision-control) > :global(.ant-select) {
-        min-width: 0;
-        flex: 1;
-    }
 }
 
 @media (max-width: 900px) {
@@ -2957,7 +2812,6 @@
     }
 
     .root :global(.note-library-panel),
-    .root :global(.note-revision-panel),
     .root :global(.note-writing-panel) {
         display: none;
         width: 100%;
@@ -2967,17 +2821,17 @@
     }
 
     .root :global(.note-editor-workspace[data-mobile-pane="tree"] .note-library-panel),
-    .root :global(.note-editor-workspace[data-mobile-pane="versions"] .note-revision-panel),
     .root :global(.note-editor-workspace[data-mobile-pane="content"] .note-writing-panel) {
         display: flex;
     }
 
-    .root :global(.note-compact-revision-control) {
-        display: none;
+    .root :global(.note-writing-header) {
+        flex: 1;
+        overflow: hidden;
     }
 
-    .root :global(.note-writing-header) {
-        width: 100%;
+    .root :global(.note-save-hint) {
+        display: none;
     }
 
     .root :global(.article-editor-workspace) {

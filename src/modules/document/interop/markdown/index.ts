@@ -2,39 +2,46 @@
  * @file index.ts
  * @project SlothVault
  * @module Markdown import
- * @description Convert pasted, migrated or MCP-supplied Markdown to independent document nodes.
- * @logic Use parser offsets rather than re-stringifying unsupported fragments; references with document-wide scope stay together.
+ * @description Convert pasted, file-imported or MCP-supplied Markdown to independent document nodes.
+ * @logic Use parser offsets rather than re-stringifying unsupported fragments; resolve definitions across the whole document before converting individual blocks.
  * @dependencies remark parser, document registry
- * @index_tags document,markdown,migration,paste
+ * @index_tags document,markdown,import,paste
  * @author holic512
  */
-import type {Definition, ListItem, PhrasingContent, Root, RootContent, TableCell} from 'mdast'
-import {createMarkdownParser} from '@/lib/markdown/processor'
-import {parseConfiguration} from '@/lib/markdown/contract'
-import {type DocMark, type DocNode, documentSchema, type DocumentV1, emptyDocument, legacyDocument} from '../../core'
+import type {Definition, FootnoteDefinition, ListItem, PhrasingContent, Root, RootContent, TableCell} from 'mdast'
+import {createMarkdownParser, directiveConfiguration} from '@/lib/markdown/processor'
+import {directiveSchemas, type DirectiveId, parseConfiguration} from '@/lib/markdown/contract'
+import {type DocMark, type DocNode, documentSchema, type DocumentV1, emptyDocument} from '../../core'
 import {urlSchema} from '../../core/registry'
 
-const withChildren = (type: DocNode['type'], children: DocNode[], attrs?: DocNode['attrs']): DocNode => ({type, ...(attrs ? {attrs} : {}), ...(children.length ? {content: children} : {})})
+const withChildren = (type: DocNode['type'], children: DocNode[], attrs?: DocNode['attrs']): DocNode => ({type, ...(attrs && Object.keys(attrs).length ? {attrs} : {}), ...(children.length ? {content: children} : {})})
 
 export function fromMarkdown(source: string): DocumentV1 {
     if (source.length > 500_000) throw new RangeError('DOCUMENT_SIZE')
     if (!source.trim()) return emptyDocument()
     const tree: Root = createMarkdownParser().parse(source)
     const definitions = new Map<string, Definition>()
-    for (const n of tree.children) if (n.type === 'definition' && !definitions.has(n.identifier)) definitions.set(n.identifier, n)
-    let needsGlobalContext = false
-
+    const footnotes = new Map<string, FootnoteDefinition>()
+    function index(n: RootContent | Root) {
+        if (n.type === 'definition' && !definitions.has(n.identifier)) definitions.set(n.identifier, n)
+        if (n.type === 'footnoteDefinition' && !footnotes.has(n.identifier)) footnotes.set(n.identifier, n)
+        if ('children' in n) n.children.forEach(index)
+    }
+    index(tree)
+    const raw = (n: RootContent) => source.slice(n.position!.start.offset!, n.position!.end.offset!)
     function fragment(n: RootContent): DocNode {
-        // Footnotes and references inside opaque layouts need their original document-wide definitions.
-        function scoped(node: RootContent): boolean {
-            return ['definition', 'footnoteDefinition', 'footnoteReference', 'imageReference', 'linkReference'].includes(node.type) || 'children' in node && node.children.some(scoped)
+        // A fragment is rendered independently. Bring only definitions referenced outside its own source span.
+        const needed = new Set<RootContent>()
+        function collect(child: RootContent) {
+            const def = child.type === 'footnoteReference' ? footnotes.get(child.identifier)
+                : child.type === 'linkReference' || child.type === 'imageReference' ? definitions.get(child.identifier) : undefined
+            if (def && !needed.has(def) && !(def.position!.start.offset! >= n.position!.start.offset! && def.position!.end.offset! <= n.position!.end.offset!)) {
+                needed.add(def); collect(def)
+            }
+            if ('children' in child) child.children.forEach(collect)
         }
-
-        if (scoped(n)) needsGlobalContext = true
-        return {
-            type: 'markdownFragment',
-            attrs: {source: source.slice(n.position!.start.offset!, n.position!.end.offset!)}
-        }
+        collect(n)
+        return {type: 'markdownFragment', attrs: {source: [n, ...needed].map(raw).join('\n\n')}}
     }
 
     function inline(nodes: PhrasingContent[], marks: DocMark[] = []): DocNode[] {
@@ -62,6 +69,8 @@ export function fromMarkdown(source: string): DocumentV1 {
                         type: 'link',
                         attrs: {href: urlSchema.parse(n.url), ...(n.title ? {title: n.title} : {})}
                     }])
+                case 'footnoteReference':
+                    return [{type: 'footnoteReference', attrs: {identifier: n.identifier}, ...marked}]
                 case 'imageReference':
                 case 'linkReference': {
                     const definition = definitions.get(n.identifier)
@@ -85,7 +94,11 @@ export function fromMarkdown(source: string): DocumentV1 {
         })
     }
 
-    function block(n: RootContent): DocNode {
+    function block(n: RootContent, depth = 0, parent?: string): DocNode {
+        const children = (items: RootContent[], nextDepth = depth, nextParent?: string): DocNode[] => {
+            const result = items.filter(item => item.type !== 'definition').map(item => block(item, nextDepth, nextParent))
+            return result.length ? result : [{type: 'paragraph'}]
+        }
         try {
             switch (n.type) {
                 case 'paragraph':
@@ -95,10 +108,10 @@ export function fromMarkdown(source: string): DocumentV1 {
                 case 'thematicBreak':
                     return {type: 'horizontalRule'}
                 case 'blockquote':
-                    return withChildren('blockquote', n.children.length ? n.children.map(block) : [{type: 'paragraph'}])
+                    return withChildren('blockquote', children(n.children))
                 case 'list':
                     return withChildren(n.ordered ? 'orderedList' : 'bulletList', n.children.map((item: ListItem) => {
-                        const children = item.children.map(block);
+                        const children = item.children.filter(child => child.type !== 'definition').map(child => block(child, depth));
                         if (children[0]?.type !== 'paragraph') children.unshift({type: 'paragraph'})
                         return withChildren('listItem', children, item.checked == null ? undefined : {checked: item.checked})
                     }), n.ordered ? {start: n.start ?? 1} : undefined)
@@ -116,9 +129,17 @@ export function fromMarkdown(source: string): DocumentV1 {
                         text: n.value
                     }] : [], n.lang ? {language: n.lang} : undefined)
                 }
-                case 'containerDirective':
-                    if (n.name === 'callout' || n.name === 'details') return withChildren(n.name, n.children.length ? n.children.map(block) : [{type: 'paragraph'}], n.attributes || {});
-                    break
+                case 'footnoteDefinition':
+                    return withChildren('footnoteDefinition', children(n.children), {identifier: n.identifier})
+                case 'containerDirective': {
+                    if (!Object.hasOwn(directiveSchemas, n.name)) break
+                    const type = n.name as DirectiveId
+                    if (type === 'tabs' && (!n.children.length || n.children.some(child => child.type !== 'containerDirective' || child.name !== 'tab'))) break
+                    const attrs = directiveConfiguration(type, n.attributes || {}, depth + 1, parent)
+                    const items = children(n.children, depth + 1, type)
+                    if (type === 'tabs' && items.some(item => item.type !== 'tab')) break
+                    return withChildren(type, items, attrs)
+                }
             }
         } catch { /* Invalid or richer syntax belongs to the sanitized compatibility reader. */
         }
@@ -133,6 +154,5 @@ export function fromMarkdown(source: string): DocumentV1 {
             content: [converted]
         }).success ? converted : fragment(n)
     })
-    const result: DocumentV1 = {version: 1, type: 'doc', content}
-    return !needsGlobalContext && documentSchema.safeParse(result).success ? result : legacyDocument(source)
+    return content.length ? documentSchema.parse({version: 1, type: 'doc', content}) : emptyDocument()
 }

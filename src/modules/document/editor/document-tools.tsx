@@ -2,128 +2,319 @@
 /**
  * @file document-tools.tsx
  * @project SlothVault
- * @module Document tools
- * @description Desktop formatting, effect insertion and scoped selection inspector.
- * @logic Bind every action to the supplied controller; edit JSON in an isolated buffer until validation succeeds.
- * @dependencies DocumentController, chart fields, shared registry, Ant Design
- * @index_tags editor,tools,inspector,json
+ * @module Document writing toolbar
+ * @description Selection-aware formatting, one searchable insert menu and isolated component dialogs.
+ * @logic Keep the ProseMirror selection while dialogs are open; commit edits only on confirmation.
+ * @dependencies DocumentController, ComponentDialog, Ant Design
+ * @index_tags editor,commands,toolbar,keyboard
  * @author holic512
  */
-import {type ReactNode, useState, useSyncExternalStore} from 'react'
-import {Button, Input, Modal, Select, Space} from 'antd'
-import {ArrowDown, ArrowUp, Bold, Code2, Copy, Italic, Link, Redo2, Trash2, Undo2} from 'lucide-react'
+import {useEffect, useId, useRef, useState, useSyncExternalStore} from 'react'
+import {Button, Dropdown, Input, Modal, type InputRef} from 'antd'
+import {
+    Bold,
+    Braces,
+    Check,
+    ChevronDown,
+    Code2,
+    Ellipsis,
+    Italic,
+    Link,
+    Plus,
+    Redo2,
+    Search,
+    Undo2,
+} from 'lucide-react'
 import {useTranslations} from 'next-intl'
-import {type Attrs, type EffectId, effects} from '../core'
-import {nodes} from '../core/registry'
-import {DocumentController} from './controller'
-import {ChartFields} from './chart-fields'
-import {chartSchema} from '@/lib/markdown/contract'
+import {type DocNode, effects} from '../core'
+import {isEffect} from '../core/registry'
+import type {ReaderOptions} from '../reader/document-view'
+import type {ObjectType, ViewLabels} from './component-views'
+import {ComponentDialog, newComponent} from './component-dialog'
+import {toDocNode} from './schema'
+import type {DocumentController} from './controller'
 
-export function DocumentTools({controller, disabled, children}: {
-    controller: DocumentController;
-    disabled: boolean;
-    children?: ReactNode
+export type FileKind = 'image' | 'attachment' | 'markdown'
+const structures = ['blockquote', 'bulletList', 'orderedList', 'codeBlock'] as const
+export function DocumentTools({
+    controller,
+    disabled,
+    labels,
+    onFile,
+    attachments,
+    options,
+}: {
+    controller: DocumentController
+    disabled: boolean
+    labels: ViewLabels
+    onFile: (kind: FileKind) => void
+    attachments: boolean
+    options: ReaderOptions
 }) {
-    const t = useTranslations('DocumentTools'), preset = useTranslations('MarkdownExtensions.presets')
+    const t = useTranslations('DocumentTools'),
+        search = useRef<InputRef>(null),
+        listId = useId()
     useSyncExternalStore(controller.subscribe, controller.snapshot, controller.snapshot)
-    const [json, setJson] = useState<string | null>(null), [link, setLink] = useState<string | null>(null), [error, setError] = useState('')
-    const selected = controller.selected(), ready = Boolean(controller.view) && !disabled
-    const name = selected?.node.type.name,
-        attrs = selected ? Object.fromEntries(Object.entries(selected.node.attrs).filter(([, v]) => v !== null)) : undefined
-    const label = (id: string) => id === 'echarts' ? 'ECharts' : id === 'mermaid' ? 'Mermaid' : preset(id)
-    return <div className="document-tools">
-        <div className="document-tool-row" role="group" aria-label={t('tools')}><Space size={4} wrap>
-            {([[Undo2, 'undo', () => controller.history(false)], [Redo2, 'redo', () => controller.history(true)], [Bold, 'bold', () => controller.format('bold')], [Italic, 'italic', () => controller.format('italic')], [Code2, 'code', () => controller.format('code')]] as const).map(([Icon, key, fn]) =>
-                <Button key={key} disabled={!ready} title={t(key)} aria-label={t(key)} icon={<Icon size={15}/>}
-                        onMouseDown={e => e.preventDefault()} onClick={fn}/>)}
-            <Button disabled={!ready} title={t('link')} aria-label={t('link')} icon={<Link size={15}/>}
-                    onMouseDown={e => e.preventDefault()} onClick={() => {
-                setError('');
-                setLink('')
-            }}/>
-            <Select<string> aria-label={t('style')} placeholder={t('style')} value={undefined} disabled={!ready}
-                            options={[
-                                ...[0, 1, 2, 3, 4, 5, 6].map(i => ({
-                                    value: String(i),
-                                    label: i ? `H${i}` : t('paragraph')
-                                })),
-                                ...(['blockquote', 'bulletList', 'orderedList', 'codeBlock', 'horizontalRule', 'table'] as const).map(value => ({
-                                    value,
-                                    label: t(value)
-                                })),
-                            ]}
-                            onChange={v => /^\d$/.test(v) ? controller.heading(Number(v)) : controller.block(v as Parameters<DocumentController['block']>[0])}/>
-            <Select<EffectId> aria-label={t('insert')} placeholder={t('insert')} value={undefined} disabled={!ready}
-                              options={Object.keys(effects).map(value => ({value, label: label(value)}))}
-                              onChange={v => controller.insertEffect(v as EffectId)}/>
-            {children}<Button disabled={!controller.view} onClick={() => {
-            setError('');
-            setJson(JSON.stringify(controller.getJSON(), null, 2))
-        }}>JSON</Button>
-        </Space></div>
-        {selected && name && attrs && (Object.hasOwn(effects, name) || name === 'markdownFragment') &&
-            <fieldset className="document-inspector" disabled={!ready}>
-                <legend>{name === 'markdownFragment' ? t('fragment') : label(name)}</legend>
-                <Space
-                    size={4}>{([[ArrowUp, 'up'], [ArrowDown, 'down'], [Copy, 'duplicate'], [Trash2, 'delete']] as const).map(([Icon, id]) =>
-                    <Button key={id} disabled={!ready} title={t(id)} aria-label={t(id)} icon={<Icon size={14}/>}
-                            onClick={() => controller.action(id)}/>)}</Space>
-                {name === 'echarts' ?
-                    <ChartFields key={`${selected.pos}:${JSON.stringify(attrs)}`} initial={chartSchema.parse(attrs)}
-                                 apply={a => controller.updateSelected(a)}/> :
-                    <ObjectFields key={`${selected.pos}:${JSON.stringify(attrs)}`}
-                                  name={name as EffectId | 'markdownFragment'} attrs={attrs}
-                                  apply={a => controller.updateSelected(a)}/>}</fieldset>}
-        <Modal open={link !== null} title={t('link')} onCancel={() => setLink(null)} okText={t('apply')}
-               okButtonProps={{disabled: !ready}} onOk={() => {
-            try {
-                controller.link(link!);
-                setLink(null)
-            } catch {
-                setError(t('invalidLink'))
-            }
-        }}>
-            <Input aria-label={t('linkAddress')} placeholder="https://" value={link || ''} onChange={e => {
-                setLink(e.target.value);
-                setError('')
-            }}/>{error && <p role="alert">{error}</p>}</Modal>
-        <Modal open={json !== null} title={t('documentJson')} onCancel={() => setJson(null)} okText={t('apply')}
-               okButtonProps={{disabled: !ready}} onOk={() => {
-            try {
-                controller.setJSON(JSON.parse(json!));
-                setJson(null)
-            } catch (e) {
-                setError(e instanceof Error ? e.message : t('invalid'))
-            }
-        }} width={760}>
-            <Input.TextArea aria-label={t('documentJson')} value={json || ''} readOnly={!ready} onChange={e => {
-                setJson(e.target.value);
-                setError('')
-            }} autoSize={{minRows: 10, maxRows: 25}} spellCheck={false}/>{error &&
-            <pre className="document-error" role="alert">{error}</pre>}</Modal></div>
-}
-
-function ObjectFields({name, attrs, apply}: {
-    name: EffectId | 'markdownFragment';
-    attrs: Attrs;
-    apply: (attrs: Attrs) => void
-}) {
-    const t = useTranslations('DocumentTools'), [draft, setDraft] = useState<Attrs>(() => nodes[name].attrs.parse(attrs)), [error, setError] = useState('')
-    const keys = name === 'counter' ? ['title', 'from', 'to', 'unit', 'precision', 'duration'] : name === 'callout' ? ['tone'] : name === 'details' ? ['title'] : ['source']
-    return <div className="document-fields">{keys.map(k => <label key={k}>{t(k)}{k === 'tone' ?
-        <Select value={String(draft[k] || 'note')}
-                options={['note', 'success', 'warning'].map(v => ({label: t(v), value: v}))}
-                onChange={v => setDraft({...draft, [k]: v})}/> : k === 'source' ?
-            <Input.TextArea value={String(draft[k] || '')} rows={5}
-                            onChange={e => setDraft({...draft, [k]: e.target.value})}/> :
-            <Input value={String(draft[k] ?? '')} onChange={e => setDraft({
-                ...draft,
-                [k]: ['from', 'to', 'precision', 'duration'].includes(k) ? Number(e.target.value) : e.target.value
-            })}/>}</label>)}<Button onClick={() => {
-        const result = nodes[name].attrs.safeParse(draft);
-        if (result.success) {
-            setError('');
-            apply(result.data)
-        } else setError(result.error.issues[0].message)
-    }}>{t('apply')}</Button>{error && <span role="alert">{error}</span>}</div>
+    const [menu, setMenu] = useState(false),
+        [query, setQuery] = useState(''),
+        [active, setActive] = useState(0)
+    const [object, setObject] = useState<{initial: DocNode; pos?: number} | null>(null),
+        [json, setJson] = useState<string | null>(null),
+        [link, setLink] = useState<string | null>(null),
+        [error, setError] = useState('')
+    const ready = !!controller.view && !disabled,
+        style = controller.style(),
+        focus = () => controller.view?.focus()
+    function openMenu() {
+        setQuery('')
+        setActive(0)
+        setMenu(true)
+    }
+    useEffect(() => controller.bindCommands(openMenu, (_type, pos) => {
+        const node = controller.view?.state.doc.nodeAt(pos)
+        if (node) setObject({initial: toDocNode(node), pos})
+    }), [controller])
+    const styles = ['paragraph', ...['1', '2', '3', '4', '5', '6'], ...structures],
+        styleName = (id: string) => (/^\d$/.test(id) ? t('heading', {n: id}) : t(id))
+    const commands = [
+        ...styles.map((id) => ({id, label: styleName(id), search: /^\d$/.test(id) ? `h${id} heading` : id})),
+        ...(['table', 'horizontalRule'] as const).map((id) => ({id, label: t(id), search: id})),
+        ...Object.keys(effects)
+            .filter((id) => id !== 'tab')
+            .map((id) => ({id, label: labels.names[id as ObjectType], search: id})),
+        ...['markdown', 'image', ...(attachments ? ['attachment'] : [])].map((id) => ({
+            id,
+            label: t(id),
+            search: id,
+        })),
+    ]
+    const filtered = commands.filter((c) =>
+        `${c.label} ${c.search}`.toLowerCase().includes(query.trim().toLowerCase()),
+    )
+    function run(id: string) {
+        setMenu(false)
+        if (isEffect(id)) setObject({initial: newComponent(id, t('tab'))})
+        else if (id === 'markdown' || id === 'image' || id === 'attachment') {
+            focus()
+            onFile(id)
+        } else if (id === 'paragraph' || /^\d$/.test(id)) controller.heading(id === 'paragraph' ? 0 : Number(id))
+        else controller.block(id as Parameters<DocumentController['block']>[0])
+    }
+    const openLink = () => {
+            setError('')
+            setLink(
+                String(
+                    controller.view?.state.selection.$from.marks().find((m) => m.type.name === 'link')?.attrs.href ||
+                        '',
+                ),
+            )
+        },
+        cancel = () => {
+            setObject(null)
+            setJson(null)
+            setLink(null)
+            setMenu(false)
+            focus()
+        }
+    const icon = (id: 'bold' | 'italic' | 'link', Icon: typeof Bold, action: () => void) => (
+        <Button
+            type="text"
+            size="small"
+            className="document-secondary"
+            disabled={!ready}
+            aria-label={t(id)}
+            title={t(id)}
+            aria-pressed={controller.marked(id)}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={action}
+            icon={<Icon size={15} />}
+        />
+    )
+    return (
+        <>
+            <div className="document-tool-row" role="toolbar" aria-label={t('tools')}>
+                <Dropdown
+                    trigger={['click']}
+                    disabled={!ready}
+                    menu={{
+                        selectable: true,
+                        selectedKeys: [style],
+                        items: styles.map((key) => ({key, label: styleName(key)})),
+                        onClick: ({key}) => run(key),
+                    }}
+                >
+                    <Button
+                        type="text"
+                        size="small"
+                        aria-label={`${t('style')}: ${styleName(style)}`}
+                        onMouseDown={(e) => e.preventDefault()}
+                    >
+                        {styleName(style)}
+                        <ChevronDown size={12} />
+                    </Button>
+                </Dropdown>
+                <span className="document-tool-separator" />
+                {icon('bold', Bold, () => controller.format('bold'))}
+                {icon('italic', Italic, () => controller.format('italic'))}
+                {icon('link', Link, openLink)}
+                <Button
+                    type="text"
+                    size="small"
+                    disabled={!ready}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={openMenu}
+                    icon={<Plus size={15} />}
+                >
+                    {t('insert')}
+                </Button>
+                <Dropdown
+                    disabled={!ready}
+                    trigger={['click']}
+                    menu={{
+                        items: [
+                            {key: 'undo', label: t('undo'), icon: <Undo2 size={14} />},
+                            {key: 'redo', label: t('redo'), icon: <Redo2 size={14} />},
+                            ...(['bold', 'italic', 'link'] as const).map((key) => ({
+                                key,
+                                label: t(key),
+                                className: 'document-overflow-format',
+                            })),
+                            {key: 'code', label: t('code'), icon: <Code2 size={14} />},
+                            {key: 'json', label: t('documentJson'), icon: <Braces size={14} />},
+                        ],
+                        onClick: ({key}) => {
+                            if (key === 'json') {
+                                setError('')
+                                setJson(JSON.stringify(controller.getJSON(), null, 2))
+                            } else if (key === 'link') openLink()
+                            else if (key === 'undo' || key === 'redo') controller.history(key === 'redo')
+                            else controller.format(key as 'bold' | 'italic' | 'code')
+                        },
+                    }}
+                >
+                    <Button
+                        type="text"
+                        size="small"
+                        aria-label={t('more')}
+                        title={t('more')}
+                        icon={<Ellipsis size={16} />}
+                        onMouseDown={(e) => e.preventDefault()}
+                    />
+                </Dropdown>
+            </div>
+            <Modal
+                open={menu}
+                centered
+                width={420}
+                title={t('insert')}
+                footer={null}
+                onCancel={cancel}
+                afterOpenChange={(open) => {
+                    if (open) search.current?.focus()
+                    else if (!object && !json && link === null && document.activeElement === document.body) focus()
+                }}
+                focusable={{focusTriggerAfterClose: false}}
+            >
+                <Input
+                    ref={search}
+                    autoFocus
+                    prefix={<Search size={15} />}
+                    role="combobox"
+                    aria-label={t('findCommand')}
+                    aria-expanded
+                    aria-controls={listId}
+                    aria-activedescendant={filtered[active] ? `${listId}-${active}` : undefined}
+                    placeholder={t('findCommand')}
+                    value={query}
+                    onChange={(e) => {
+                        setQuery(e.target.value)
+                        setActive(0)
+                    }}
+                    onKeyDown={(e) => {
+                        if (e.nativeEvent.isComposing || e.keyCode === 229) {
+                            e.stopPropagation()
+                            return
+                        }
+                        if (e.key === 'Enter' && filtered[active]) {
+                            e.preventDefault()
+                            run(filtered[active].id)
+                        }
+                        if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && filtered.length) {
+                            e.preventDefault()
+                            const i = (active + (e.key === 'ArrowDown' ? 1 : -1) + filtered.length) % filtered.length
+                            setActive(i)
+                            document.getElementById(`${listId}-${i}`)?.scrollIntoView({block: 'nearest'})
+                        }
+                    }}
+                />
+                <div className="document-command-list" id={listId} role="listbox" aria-label={t('insert')}>
+                    {filtered.map((c, i) => (
+                        <button
+                            key={c.id}
+                            id={`${listId}-${i}`}
+                            type="button"
+                            role="option"
+                            tabIndex={-1}
+                            aria-selected={i === active}
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={() => run(c.id)}
+                        >
+                            {c.label}
+                            {i === active && <Check size={13} />}
+                        </button>
+                    ))}
+                    {!filtered.length && <p>{t('noCommands')}</p>}
+                </div>
+            </Modal>
+            {object && (
+                <ComponentDialog
+                    initial={object.initial}
+                    label={labels.names[object.initial.type as ObjectType]}
+                    options={options}
+                    cancel={cancel}
+                    apply={(n) => {
+                        controller.applyObject(n.type as ObjectType, n.attrs || {}, n.content, object.pos)
+                        setObject(null)
+                    }}
+                />
+            )}
+            <Modal
+                focusable={{focusTriggerAfterClose: false}}
+                open={link !== null || json !== null}
+                centered
+                title={link !== null ? t('link') : t('documentJson')}
+                okText={t('apply')}
+                cancelText={t('cancel')}
+                onCancel={cancel}
+                afterClose={focus}
+                onOk={() => {
+                    try {
+                        if (link !== null) controller.link(link)
+                        else controller.setJSON(JSON.parse(json!))
+                        cancel()
+                    } catch {
+                        setError(t(link !== null ? 'invalidLink' : 'invalid'))
+                    }
+                }}
+            >
+                {link !== null ? (
+                    <Input
+                        autoFocus
+                        aria-label={t('linkAddress')}
+                        placeholder="https://"
+                        value={link}
+                        onChange={(e) => setLink(e.target.value)}
+                    />
+                ) : (
+                    <Input.TextArea
+                        aria-label={t('documentJson')}
+                        rows={14}
+                        value={json || ''}
+                        onChange={(e) => setJson(e.target.value)}
+                    />
+                )}
+                {error && <p role="alert">{error}</p>}
+            </Modal>
+        </>
+    )
 }

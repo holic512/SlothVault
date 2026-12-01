@@ -15,6 +15,7 @@ const scenario = vi.hoisted(() => ({
   previewClick: null as (() => void) | null,
   published: false,
   hidden: false,
+  showHistory: false,
   selectedId: '',
   menu: [] as Array<{ key: string; onClick?: () => void }>,
   confirmation: null as { onOk: () => Promise<void> } | null,
@@ -26,6 +27,7 @@ vi.mock('antd', async (importOriginal) => {
   const actual = await importOriginal<typeof import('antd')>()
   return {
     ...actual,
+    Modal: (props: Parameters<typeof actual.Modal>[0]) => props.title === 'bodyRevision' && scenario.showHistory ? createElement('section', {role:'dialog'}, props.children) : createElement(actual.Modal,props),
     Button: (props: Parameters<typeof actual.Button>[0]) => {
       if (props.children === 'previewVersion') scenario.previewClick = props.onClick as (() => void) | undefined ?? null
       return createElement(actual.Button, props)
@@ -78,11 +80,18 @@ describe('note workspace revision controls', () => {
     scenario.invalidate.mockClear()
     scenario.confirmation = null
     scenario.selectedId = ''
+    scenario.showHistory = false
   })
 
   it.each([false, true])('renders valid, independent selection and action buttons (published: %s)', (published) => {
     scenario.published = published
     scenario.hidden = false
+    const closed = renderToStaticMarkup(createElement(NoteContentEditor, { noteId: '2' }))
+    expect(closed).toContain('aria-haspopup="dialog"')
+    expect(closed).not.toContain('Second revision')
+    expect(closed).not.toContain('note-revision-panel')
+    if (published) {expect(closed).toContain('cloneForEditing'); expect(closed).toContain('<h1 id="example">Example</h1>')}
+    scenario.showHistory = true
     const html = renderToStaticMarkup(createElement(NoteContentEditor, { noteId: '2' }))
     const buttons = html.match(/<button\b[^>]*>[\s\S]*?<\/button>/g) || []
 
@@ -90,7 +99,7 @@ describe('note workspace revision controls', () => {
     for (const button of buttons) {
       expect(button.match(/<button\b/g)).toHaveLength(1)
     }
-    expect(buttons.find((button) => button.includes('First revision'))).toContain('aria-pressed="true"')
+    expect(buttons.find((button) => button.includes('First revision') && button.includes('aria-pressed'))).toContain('aria-pressed="true"')
     expect(buttons.find((button) => button.includes('Second revision'))).toContain('aria-pressed="false"')
     const editButtons = buttons.filter((button) => button.includes('aria-label="revisionDialog.edit"'))
     expect(editButtons).toHaveLength(2)

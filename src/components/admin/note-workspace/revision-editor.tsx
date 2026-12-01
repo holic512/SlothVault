@@ -3,15 +3,15 @@
  * @project SlothVault
  * @module 笔记正文编辑
  * @description 负责单个正文修订的编辑、文件上传和自动保存。
- * @logic 保存期间保持已保存快照和当前草稿独立；切换路由前由工作台处理未保存确认。
+ * @logic 保留正在写的草稿；选择正文版本或等待放弃确认时暂停保存，不将待放弃的文字写入数据库。
  * @dependencies DocumentWorkspace, React, Ant Design, next-intl, api-client
  * @index_tags notes,revision,autosave,uploads
  * @author holic512
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import { App, Button, Space, Tag, Typography } from 'antd'
-import { Braces, Save } from 'lucide-react'
+import { App, Button, Space, Typography } from 'antd'
+import { Save } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 
 import { formatAdminDate, formatAdminError } from '@/lib/admin-localization'
@@ -21,15 +21,16 @@ import type { NoteContent } from './model'
 
 type UploadedFile = { url: string }
 
-export function RevisionEditor({ item, readOnly, onDirtyChange, onSaved, projectId }: {
+export function RevisionEditor({ title, item, readOnly, suspendSaving, onDirtyChange, onSaved, projectId }: {
+  title?: string
   projectId?: string
   item: NoteContent
   readOnly: boolean
+  suspendSaving: boolean
   onDirtyChange: (dirty: boolean) => void
   onSaved: (item: NoteContent) => void
 }) {
   const contentT = useTranslations('AdminMM.notes.content')
-  const documentT = useTranslations('DocumentEditor')
   const errorT = useTranslations('AdminMM.errors')
   const locale = useLocale()
   const { message } = App.useApp()
@@ -47,6 +48,7 @@ export function RevisionEditor({ item, readOnly, onDirtyChange, onSaved, project
   // 定时器和快捷键读取最新草稿；上传完成之前，正文不能引用尚未保存的文件。
   const save = useCallback(async (silent = false) => {
     const contentToSave = draftRef.current
+    if (suspendSaving) return
     if (readOnly || uploadingRef.current || savingRef.current || contentToSave === savedDraftRef.current) {
       if (!silent && contentToSave === savedDraftRef.current) message.info(contentT('messages.noChanges'))
       return
@@ -70,13 +72,13 @@ export function RevisionEditor({ item, readOnly, onDirtyChange, onSaved, project
       savingRef.current = false
       setSaving(false)
     }
-  }, [contentT, errorT, item.id, message, onDirtyChange, onSaved, readOnly])
+  }, [contentT, errorT, item.id, message, onDirtyChange, onSaved, readOnly, suspendSaving])
 
   useEffect(() => {
-    if (readOnly || uploading || draft === savedDraft) return
+    if (readOnly || suspendSaving || uploading || draft === savedDraft) return
     const timer = window.setTimeout(() => void save(true), 3000)
     return () => window.clearTimeout(timer)
-  }, [draft, readOnly, save, savedDraft, uploading])
+  }, [draft, readOnly, save, savedDraft, suspendSaving, uploading])
   useEffect(() => {
     const handleKeydown = (event: KeyboardEvent) => {
       if (!readOnly && (event.ctrlKey || event.metaKey) && event.key.toLocaleLowerCase() === 's') {
@@ -114,23 +116,13 @@ export function RevisionEditor({ item, readOnly, onDirtyChange, onSaved, project
       fillContainer
       header={(
         <div className="note-writing-header">
-          <div className="note-writing-version">
-            <Tag color={item.isPrimary ? 'purple' : 'blue'}>{item.isPrimary ? contentT('setPrimary') : item.versionNote || contentT('unnamedVersion')}</Tag>
-            {lastSavedAt ? <Typography.Text type="secondary">{contentT('saved')} {formatAdminDate(locale, lastSavedAt)}</Typography.Text> : null}
-          </div>
-          <span className="note-writing-divider" aria-hidden="true" />
-          <div className="document-editor-mode">
-            <span className="document-editor-mode-icon" aria-hidden="true"><Braces size={15} /></span>
-            <span>
-              <strong>{documentT('title')}</strong>
-              <small>{documentT('description')}</small>
-            </span>
-          </div>
+          <Typography.Text strong>{title}</Typography.Text>
+          {lastSavedAt ? <Typography.Text type="secondary">{contentT('saved')} {formatAdminDate(locale, lastSavedAt)}</Typography.Text> : null}
         </div>
       )}
       headerActions={(
         <Space size={6} className="note-writing-actions">
-          <Typography.Text type="secondary">{contentT('saveHint')}</Typography.Text>
+          <Typography.Text className="note-save-hint" type="secondary">{contentT('saveHint')}</Typography.Text>
           <Button type="primary" icon={<Save size={14} />} loading={saving} disabled={readOnly || uploading || draft === savedDraft} onClick={() => void save(false)}>{contentT('save')}</Button>
         </Space>
       )}
@@ -143,7 +135,7 @@ export function RevisionEditor({ item, readOnly, onDirtyChange, onSaved, project
       onUpload={(files) => uploadFiles(files, 'NoteImage')}
       onUploadAttachment={(files) => uploadFiles(files, 'NoteAttachment')}
       onUploadingChange={handleUploadingChange}
-      readOnly={readOnly || saving}
+      readOnly={readOnly}
     />
   )
 }

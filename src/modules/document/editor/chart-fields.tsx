@@ -1,83 +1,236 @@
 'use client'
-import {useState} from 'react'
-import {useTranslations} from 'next-intl'
 import {Button, Input, InputNumber, Select} from 'antd'
+import {Minus, Plus} from 'lucide-react'
+import {useTranslations} from 'next-intl'
+import {useState} from 'react'
+import type {ChartConfig} from '@/lib/markdown/contract'
 import {chartPresets} from '../blocks/echarts'
-import {type ChartConfig, chartSchema} from '@/lib/markdown/contract'
+import {chartParts, datumValue, items, patchDatum, patchFirst, record, setItem, withSeries} from './chart-model'
 
-type Series = Record<string, unknown> & { data?: unknown[] }
-
-function dataCells(series: unknown): string[] {
-    const data = (series as Series | undefined)?.data
-    return Array.isArray(data) ? data.map(v => JSON.stringify(v)) : []
-}
-
-export function ChartFields({initial, apply}: { initial: ChartConfig; apply: (a: ChartConfig) => void }) {
-    const t = useTranslations('DocumentTools'), p = useTranslations('MarkdownExtensions.presets')
-    const [draft, setDraft] = useState(initial), [seriesIndex, setIndex] = useState(0), [error, setError] = useState('')
-    const all: Series[] = Array.isArray(draft.option.series) ? draft.option.series : draft.option.series ? [draft.option.series as Series] : [],
-        series = all[seriesIndex], rows = series?.data
-    const [cells, setCells] = useState<string[]>(() => dataCells(Array.isArray(initial.option.series) ? initial.option.series[0] : initial.option.series))
-    const selectDraft = (next: ChartConfig, index: number) => {
-        const raw = next.option.series, item = (Array.isArray(raw) ? raw[index] : raw) as Series | undefined;
-        setDraft(next);
-        setIndex(index);
-        setCells(dataCells(item));
-        setError('')
-    }
-
-    function materialize(): ChartConfig {
-        if (!Array.isArray(rows)) return draft
-        const copy = all.map((item, i) => i === seriesIndex ? {...item, data: cells.map(v => JSON.parse(v))} : item)
-        return {...draft, option: {...draft.option, series: Array.isArray(draft.option.series) ? copy : copy[0]}}
-    }
-
-    return <div className="document-fields"><label>{t('template')}<Select aria-label={t('template')}
-                                                                          placeholder={t('selectTemplate')}
-                                                                          options={Object.keys(chartPresets).map(value => ({
-                                                                              value,
-                                                                              label: p(value)
-                                                                          }))}
-                                                                          onChange={v => selectDraft(structuredClone(chartPresets[v]), 0)}/></label>
-        <label>{t('caption')}<Input value={draft.caption}
-                                    onChange={e => setDraft({...draft, caption: e.target.value})}/></label>
-        <label>{t('height')}<InputNumber min={240} max={800} value={draft.height}
-                                         onChange={n => n && setDraft({...draft, height: n})}/></label>
-        {all.length > 1 && <label>{t('series')}<Select value={seriesIndex} options={all.map((s, i) => ({
-            value: i,
-            label: String(s.name || `${s.type} ${i + 1}`)
-        }))} onChange={i => {
-            try {
-                selectDraft(materialize(), i)
-            } catch {
-                setError(t('invalidCell'))
-            }
-        }}/></label>}
-        {Array.isArray(rows) && <>
-            <table>
-                <caption>{t('data')}</caption>
-                <thead>
-                <tr>
-                    <th>#</th>
-                    <th>{t('value')}</th>
-                    <th/>
-                </tr>
-                </thead>
-                <tbody>{cells.map((v, i) => <tr key={i}>
-                    <th scope="row">{i + 1}</th>
-                    <td><Input aria-label={`${t('value')} ${i + 1}`} value={v}
-                               onChange={e => setCells(cells.map((old, j) => i === j ? e.target.value : old))}/></td>
-                    <td><Button type="text" aria-label={`${t('remove')} ${i + 1}`}
-                                onClick={() => setCells(cells.filter((_, j) => i !== j))}>−</Button></td>
-                </tr>)}</tbody>
-            </table>
-            <Button onClick={() => setCells([...cells, '0'])}>{t('addRow')}</Button></>}
-        {error && <span role="alert">{error}</span>}<Button onClick={() => {
-            try {
-                apply(chartSchema.parse(materialize()));
-                setError('')
-            } catch {
-                setError(t('invalidCell'))
-            }
-        }}>{t('apply')}</Button></div>
+export function ChartFields({value, change}: {value: ChartConfig; change: (v: ChartConfig) => void}) {
+    const t = useTranslations('DocumentTools'),
+        preset = useTranslations('MarkdownExtensions.presets')
+    const [index, setIndex] = useState(0),
+        {series, axis, title} = chartParts(value)
+    const selected = Math.min(index, Math.max(0, series.length - 1)),
+        entry = series[selected],
+        data = items(entry?.data),
+        categories = items(axis.data)
+    const patch = (fields: Record<string, unknown>) =>
+        change(
+            withSeries(
+                value,
+                series.map((s, i) => (i === selected ? {...s, ...fields} : s)),
+            ),
+        )
+    const updateCell = (row: number, v: unknown) => patch({data: setItem(data, row, patchDatum(data[row], v))})
+    const scalar = (v: unknown, label: string, update: (v: unknown) => void) =>
+        typeof v === 'number' ? (
+            <InputNumber
+                aria-label={label}
+                value={v}
+                onChange={(n) => {
+                    if (n !== null) update(n)
+                }}
+            />
+        ) : typeof v === 'string' ? (
+            <Input aria-label={label} value={v} onChange={(e) => update(e.target.value)} />
+        ) : (
+            <span title={t('preserved')}>{v === null ? 'null' : t('preserved')}</span>
+        )
+    return (
+        <div className="document-form">
+            <label>
+                {t('template')}
+                <Select
+                    aria-label={t('template')}
+                    placeholder={t('selectTemplate')}
+                    value={null}
+                    options={Object.keys(chartPresets).map((id) => ({value: id, label: preset(id)}))}
+                    onChange={(id) => {
+                        change(chartPresets[String(id)])
+                        setIndex(0)
+                    }}
+                />
+            </label>
+            <label>
+                {t('title')}
+                <Input
+                    value={String(title.text ?? '')}
+                    onChange={(e) => change(patchFirst(value, 'title', {text: e.target.value}))}
+                />
+            </label>
+            <div className="document-form-pair">
+                <label>
+                    {t('caption')}
+                    <Input value={value.caption} onChange={(e) => change({...value, caption: e.target.value})} />
+                </label>
+                <label>
+                    {t('height')}
+                    <InputNumber
+                        min={240}
+                        max={800}
+                        value={value.height}
+                        onChange={(n) => n && change({...value, height: n})}
+                    />
+                </label>
+            </div>
+            {Array.isArray(axis.data) && (
+                <fieldset>
+                    <legend>{t('categories')}</legend>
+                    <div className="document-data-row">
+                        {categories.map((v, i) => (
+                            <span key={i}>
+                                {scalar(datumValue(v), `${t('categories')} ${i + 1}`, (next) =>
+                                    change(
+                                        patchFirst(value, 'xAxis', {
+                                            data: setItem(categories, i, patchDatum(v, next)),
+                                        }),
+                                    ),
+                                )}
+                            </span>
+                        ))}
+                    </div>
+                    <Button
+                        size="small"
+                        type="text"
+                        icon={<Plus size={14} />}
+                        onClick={() =>
+                            change(patchFirst(value, 'xAxis', {data: [...categories, String(categories.length + 1)]}))
+                        }
+                    >
+                        {t('category')}
+                    </Button>
+                    <Button
+                        size="small"
+                        type="text"
+                        disabled={!categories.length}
+                        icon={<Minus size={14} />}
+                        onClick={() => change(patchFirst(value, 'xAxis', {data: categories.slice(0, -1)}))}
+                    >
+                        {t('removeLastCategory')}
+                    </Button>
+                </fieldset>
+            )}
+            <fieldset>
+                <legend>{t('series')}</legend>
+                <div className="document-form-pair">
+                    <Select
+                        aria-label={t('series')}
+                        value={entry ? selected : undefined}
+                        options={series.map((s, i) => ({
+                            value: i,
+                            label: String(s.name || `${t('series')} ${i + 1}`),
+                        }))}
+                        onChange={setIndex}
+                    />
+                    <Button
+                        size="small"
+                        type="text"
+                        disabled={series.length >= 10}
+                        icon={<Plus size={14} />}
+                        onClick={() => {
+                            change(
+                                withSeries(value, [
+                                    ...series,
+                                    {
+                                        type: 'bar',
+                                        name: `${t('series')} ${series.length + 1}`,
+                                        data: categories.map(() => 0),
+                                    },
+                                ]),
+                            )
+                            setIndex(series.length)
+                        }}
+                    >
+                        {t('series')}
+                    </Button>
+                    <Button
+                        size="small"
+                        type="text"
+                        disabled={series.length < 2}
+                        icon={<Minus size={14} />}
+                        onClick={() => {
+                            change(
+                                withSeries(
+                                    value,
+                                    series.filter((_, i) => i !== selected),
+                                ),
+                            )
+                            setIndex(Math.max(0, selected - 1))
+                        }}
+                    >
+                        {t('removeSeries')}
+                    </Button>
+                </div>
+                {entry && (
+                    <>
+                        <label>
+                            {t('seriesName')}
+                            <Input value={String(entry.name ?? '')} onChange={(e) => patch({name: e.target.value})} />
+                        </label>
+                        <table>
+                            <caption>{t('data')}</caption>
+                            <tbody>
+                                {data.map((d, i) => {
+                                    const v = datumValue(d),
+                                        label = `${t('value')} ${i + 1}`
+                                    return (
+                                        <tr key={i}>
+                                            <th scope="row">
+                                                {typeof record(d).name === 'string' ? (
+                                                    <Input
+                                                        aria-label={`${t('category')} ${i + 1}`}
+                                                        value={String(record(d).name)}
+                                                        onChange={(e) =>
+                                                            patch({
+                                                                data: setItem(data, i, {
+                                                                    ...record(d),
+                                                                    name: e.target.value,
+                                                                }),
+                                                            })
+                                                        }
+                                                    />
+                                                ) : (
+                                                    String(datumValue(categories[i]) ?? i + 1)
+                                                )}
+                                            </th>
+                                            <td>
+                                                {Array.isArray(v)
+                                                    ? v.map((part, j) => (
+                                                          <span key={j}>
+                                                              {scalar(part, `${label}.${j + 1}`, (next) =>
+                                                                  updateCell(i, setItem(v, j, next)),
+                                                              )}
+                                                          </span>
+                                                      ))
+                                                    : scalar(v, label, (next) => updateCell(i, next))}
+                                            </td>
+                                            <td>
+                                                <Button
+                                                    size="small"
+                                                    type="text"
+                                                    aria-label={`${t('remove')} ${i + 1}`}
+                                                    icon={<Minus size={14} />}
+                                                    onClick={() => patch({data: data.filter((_, j) => j !== i)})}
+                                                />
+                                            </td>
+                                        </tr>
+                                    )
+                                })}
+                            </tbody>
+                        </table>
+                        <Button
+                            type="text"
+                            size="small"
+                            icon={<Plus size={14} />}
+                            onClick={() => patch({data: [...data, 0]})}
+                        >
+                            {t('addRow')}
+                        </Button>
+                    </>
+                )}
+            </fieldset>
+        </div>
+    )
 }

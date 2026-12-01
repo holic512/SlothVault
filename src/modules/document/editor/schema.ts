@@ -40,6 +40,10 @@ function dom(n: PMNode): DOMOutputSpec {
         }, 0]
     }
     switch (type) {
+        case 'footnoteReference':
+            return ['sup', {'data-footnote-reference': a.identifier}, a.identifier]
+        case 'footnoteDefinition':
+            return ['aside', {'data-footnote-definition': a.identifier}, 0]
         case 'heading':
             return [`h${a.level}`, 0]
         case 'codeBlock':
@@ -73,6 +77,10 @@ function parseRules(type: NodeId): TagParseRule[] {
         }
     }]
     switch (type) {
+        case 'footnoteReference':
+            return [{tag: 'sup[data-footnote-reference]', getAttrs: e => ({identifier: e.dataset.footnoteReference})}]
+        case 'footnoteDefinition':
+            return [{tag: 'aside[data-footnote-definition]', getAttrs: e => ({identifier: e.dataset.footnoteDefinition})}]
         case 'codeBlock':
             return [{
                 tag: 'pre',
@@ -120,12 +128,13 @@ for (const [key, def] of Object.entries(nodes)) {
         group: inline ? 'inline' : isBlock(type) ? 'block' : undefined, inline,
         ...(def.content ? {content: def.content} : {}), ...(Object.keys(attrs).length ? {attrs} : {}),
         ...(type === 'text' ? {} : {toDOM: dom, parseDOM: parseRules(type)}),
+        ...(def.content ? {selectable: false} : {}),
         ...(type === 'codeBlock' ? {
             marks: '',
             code: true,
             defining: true
         } : type === 'heading' ? {defining: true} : {}),
-        ...(Object.hasOwn(effects, type) || type === 'markdownFragment' ? {selectable: true, isolating: true} : {}),
+        ...(Object.hasOwn(effects, type) || type === 'markdownFragment' ? {selectable: !def.content, isolating: true} : {}),
     }
 }
 export const editorSchema = new Schema({
@@ -146,22 +155,22 @@ export const editorSchema = new Schema({
     }
 })
 
-export function toDocument(doc: PMNode): DocumentV1 {
-    // ProseMirror emits null for absent optional attributes. Do not remove nulls inside chart data.
-    const json = doc.toJSON()
-
+// ProseMirror emits null for absent optional attributes. Keep nulls inside chart data.
+export function toDocNode(node: PMNode): DocNode {
+    const json: DocNode = node.toJSON()
     function clean(n: DocNode) {
         if (n.attrs) {
-            n.attrs = presentAttrs(n.attrs);
+            n.attrs = presentAttrs(n.attrs)
             if (!Object.keys(n.attrs).length) delete n.attrs
         }
-        ;
-        for (const m of n.marks || []) if (m.attrs) m.attrs = presentAttrs(m.attrs);
+        for (const m of n.marks || []) if (m.attrs) m.attrs = presentAttrs(m.attrs)
         n.content?.forEach(clean)
     }
-
-    json.content.forEach(clean);
-    return {version: 1, type: 'doc', content: json.content}
+    clean(json)
+    return json
+}
+export function toDocument(doc: PMNode): DocumentV1 {
+    return {version: 1, type: 'doc', content: doc.content.content.map(toDocNode)}
 }
 
 export {presentAttrs}

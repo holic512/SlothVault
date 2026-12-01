@@ -10,6 +10,7 @@
  */
 import {createElement, Fragment, type ReactNode} from 'react'
 import GithubSlugger from 'github-slugger'
+import {DocumentTabs} from '@/components/markdown/extension-blocks'
 import {useTranslations} from 'next-intl'
 import {DocumentImage, DocumentImages, ImagePreviewAction} from '@/components/markdown/document-images'
 import {allocateMarkdownHeadingIds, type MarkdownPresentation, MarkdownView} from '@/components/markdown/markdown-view'
@@ -32,6 +33,8 @@ export function DocumentView({content, ...options}: ReaderOptions & { content: D
     const original = frozenMarkdownSource(content)
     if (original !== null) return <MarkdownView content={original} {...options} />
 
+    const footnotes = new Map<string, number>()
+    const references = new Map<string, number>()
     function anchor(href: string, body: ReactNode, title?: string) {
         const restricted = Boolean(managedUploadPath(href)) && options.canDownload === false,
             external = /^(https?:)?\/\//i.test(href)
@@ -44,9 +47,21 @@ export function DocumentView({content, ...options}: ReaderOptions & { content: D
     function render(n: DocNode, i: number): ReactNode {
         const attrs = n.attrs || {}, children = n.content?.map(render)
         let body: ReactNode
-        if (Object.hasOwn(effects, n.type)) body =
+        if (n.type === 'tabs') body = <DocumentTabs panels={(children || []).map((body, j) => ({title: String(n.content![j].attrs!.title), body}))}/>
+        else if (Object.hasOwn(effects, n.type)) body =
             <EffectView type={n.type as EffectId} attrs={attrs}>{children}</EffectView>
         else switch (n.type) {
+            case 'footnoteReference': {
+                const key = String(attrs.identifier), index = footnotes.get(key) ?? footnotes.size + 1
+                footnotes.set(key, index)
+                const count = (references.get(key) || 0) + 1
+                references.set(key, count)
+                body = <sup id={`fnref-${key}-${count}`}><a href={`#fn-${encodeURIComponent(key)}`} role="doc-noteref">{index}</a></sup>
+                break
+            }
+            case 'footnoteDefinition':
+                body = <aside id={`fn-${attrs.identifier}`} role="doc-footnote" className="document-footnote"><small>{String(attrs.identifier)}</small>{children} <a href={`#fnref-${encodeURIComponent(String(attrs.identifier))}-1`} aria-label={t('footnoteBack')}>↩</a></aside>
+                break
             case 'text':
                 body = n.text;
                 break
