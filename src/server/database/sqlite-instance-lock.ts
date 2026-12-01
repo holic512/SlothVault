@@ -3,7 +3,7 @@
  * @project SlothVault
  * @module Database Runtime
  * @description Enforces the supported single-instance deployment contract for the managed SQLite database file.
- * @logic Atomically create a tokenized lock file, refresh it while the process lives, recover stale locks, and remove only the lock owned by this process.
+ * @logic Require the managed database file before atomically creating the sibling lock, refreshing it, and removing only the lock owned by this process.
  * @dependencies node:fs, node:crypto, database/connection-url
  * @index_tags sqlite,single-instance,lock,runtime
  * @author holic512
@@ -28,8 +28,11 @@ export class SqliteInstanceLockError extends Error {
     }
 }
 
-function sqliteLockPath() {
-    return `${sqliteDatabaseFilePath()}.instance.lock`
+export class SqliteDatabaseMissingError extends Error {
+    constructor() {
+        super('SQLite database file is missing (database/slothvault.db). Restore the original data directory and restart, or use a new APP_DATA_PATH for a fresh installation.')
+        this.name = 'SqliteDatabaseMissingError'
+    }
 }
 
 function removeOwnedLock(path: string, token: string) {
@@ -44,7 +47,10 @@ function removeOwnedLock(path: string, token: string) {
 export function acquireSqliteInstanceLock() {
     if (globalSqliteLock.slothVaultSqliteLock) return
 
-    const path = sqliteLockPath()
+    const databasePath = sqliteDatabaseFilePath()
+    if (!statSync(databasePath, {throwIfNoEntry: false})) throw new SqliteDatabaseMissingError()
+
+    const path = `${databasePath}.instance.lock`
     const token = randomUUID()
     for (let attempt = 0; attempt < 2; attempt += 1) {
         try {

@@ -4,7 +4,7 @@
  * @module Database Runtime
  * @description Probes the installed database behind a short process-wide cache and exposes a credential-free maintenance state.
  * @logic Trust local encrypted configuration for install gating, verify the singleton installation marker for installed systems, collapse concurrent probes, and classify connection failures without reopening the installer.
- * @dependencies database/client, database/installation-state, database/types
+ * @dependencies database/client, database/installation-state, database/sqlite-instance-lock, database/types
  * @index_tags database,health-check,maintenance,installation,cache
  * @author holic512
  */
@@ -14,6 +14,7 @@ import {backupRecoveryError} from '@/server/services/admin-backup/recovery-state
 import {getDatabaseClient} from '@/server/database/client'
 import {readInstallationPublicStatus} from '@/server/database/installation-state'
 import {CURRENT_SCHEMA_REVISION, INSTALLATION_ROW_ID} from '@/server/database/schema-version'
+import {SqliteDatabaseMissingError} from '@/server/database/sqlite-instance-lock'
 import type {InstallationPublicStatus} from '@/server/database/types'
 
 const HEALTHY_TTL_MS = 5_000
@@ -72,8 +73,8 @@ async function probeInstalledDatabase(
             return maintenanceStatus(installed, 'Installed database marker is inconsistent')
         }
         return installed
-    } catch {
-        return maintenanceStatus(installed)
+    } catch (error) {
+        return maintenanceStatus(installed, error instanceof SqliteDatabaseMissingError ? error.message : undefined)
     }
 }
 

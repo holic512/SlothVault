@@ -208,6 +208,7 @@ Solana 数据。
 | 配置无法解密            | 恢复匹配的 `config` 卷和 `ENCRYPTION_KEY`；不要重新安装覆盖            |
 | Compose 启动时报配置不匹配 | 恢复与当前 `app/config` 配对的同一模式变量；不要改挂载目录或删除 `database.enc` |
 | 已安装数据库不可达         | 修复网络、DNS、TLS、数据库服务或账号权限，然后重试请求                         |
+| SQLite 数据库文件缺失     | 恢复原数据目录并重启；若要全新安装，请用 `APP_DATA_PATH` 指向一个新的空目录     |
 | SQLite 第二实例启动失败   | 保留一个实例；确认没有另一个进程持有同一 `database` 卷                      |
 | 初始化中断             | 保留现场并重试状态检查；只有仍为 `CONFIGURING` 且 schema 未创建时才使用 reset  |
 

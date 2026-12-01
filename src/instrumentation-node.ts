@@ -3,7 +3,7 @@
  * @project SlothVault
  * @module Server Bootstrap
  * @description Initializes persistence, migrates the configured database, resolves interrupted restores, and registers local automatic backups before serving traffic.
- * @logic Persist the master key, bootstrap opt-in Compose storage, migrate and lock SQLite when needed, preserve unresolved restore evidence, and register isolated telemetry and one backup scheduler outside builds. Reconcile plugin schema switches before traffic, then register lazy plugin metadata and its scheduler without importing plugin code.
+ * @logic Persist the master key, bootstrap opt-in Compose storage, lock SQLite before migrations, and serve maintenance without migrating if its database file is missing. Preserve restore evidence and register backup and plugin runtimes only after database bootstrap.
  * @dependencies master-key, database/compose-bootstrap, database/config-store, database/client, database/migrations, sqlite-instance-lock, backup scheduler, plugin recovery and manager
  * @index_tags nodejs,startup,migrations,master-key,sqlite,compose,single-instance,backup,recovery
  * @author holic512
@@ -20,7 +20,7 @@ import {DatabaseConfigurationError, readDatabaseConfiguration,} from '@/server/d
 import {bootstrapComposeDatabase} from '@/server/database/compose-bootstrap'
 import {getDatabaseClient} from '@/server/database/client'
 import {upgradeConfiguredDatabaseSchema} from '@/server/database/migrations'
-import {acquireSqliteInstanceLock, SqliteInstanceLockError,} from '@/server/database/sqlite-instance-lock'
+import {acquireSqliteInstanceLock, SqliteDatabaseMissingError, SqliteInstanceLockError} from '@/server/database/sqlite-instance-lock'
 
 export async function initializeNodeRuntime() {
     getMasterKey()
@@ -57,6 +57,10 @@ export async function initializeNodeRuntime() {
             } catch { /* Telemetry reconciliation cannot make a healthy business runtime unavailable. */
             }
         } catch (error) {
+            if (error instanceof SqliteDatabaseMissingError) {
+                console.error('[startup]', error.message)
+                return
+            }
             if (error instanceof SqliteInstanceLockError) {
                 console.error('[startup] SQLite instance lock is already held')
                 process.exit(1)
