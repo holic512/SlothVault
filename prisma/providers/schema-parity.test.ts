@@ -100,4 +100,15 @@ describe('provider schema parity', () => {
         expect(models.get('ProjectVersion')).toContain('manifestVersion Int? @map("manifest_version")')
         expect(models.has('SystemInstallation')).toBe(true)
     })
+
+    it('wraps MySQL TEXT/LONGTEXT/BLOB/JSON defaults as expressions for MySQL 8.4 compatibility', () => {
+        const mysqlMigration = readFileSync(
+            resolve(process.cwd(), `prisma/providers/mysql/migrations/${BASELINE_MIGRATION}/migration.sql`),
+            'utf8',
+        )
+        const literalTextDefaults = mysqlMigration
+            .split('\n')
+            .filter((line) => /\b(?:TINY|MEDIUM|LONG)?(?:TEXT|BLOB)\b|\bJSON\b/i.test(line) && /\bDEFAULT\s+['"]/.test(line))
+        expect(literalTextDefaults).toEqual([])
+    })
 })
