@@ -47,7 +47,6 @@ async function seed() {
             username: 'backup_admin',
             role: 'ADMIN',
             password: 'admin-original',
-            walletAddress: adminAddress,
             wallets: {create: {address: adminAddress}}
         }
     })
@@ -58,7 +57,6 @@ async function seed() {
             usernameChangeMonth: '2026-10',
             usernameChangeCount: 2,
             credentialsRevision: 4,
-            walletAddress: memberAddress,
             wallets: {
                 create: [{
                     address: memberAddress,
@@ -88,7 +86,7 @@ describe('portable multi-wallet backups', () => {
         await fixture.client.userWallet.deleteMany({where: {userId: seeded.member.id}})
         await fixture.client.user.update({
             where: {id: seeded.member.id},
-            data: {walletAddress: null, usernameChangeCount: 0, credentialsRevision: 20}
+            data: {usernameChangeCount: 0, credentialsRevision: 20}
         })
         await importDatabaseBackup(parseDatabaseImportPayload({
             version: snapshot.version,
@@ -104,7 +102,6 @@ describe('portable multi-wallet backups', () => {
             usernameChangeMonth: '2026-10',
             usernameChangeCount: 2,
             credentialsRevision: 4,
-            walletAddress: seeded.memberAddress
         })
         const admin = await fixture.client.user.findUniqueOrThrow({
             where: {id: seeded.admin.id},
@@ -127,34 +124,15 @@ describe('portable multi-wallet backups', () => {
         expect(await fixture.client.userWallet.count()).toBe(4)
         expect((await fixture.client.user.findUniqueOrThrow({where: {id: seeded.member.id}})).credentialsRevision).toBe(4)
     })
-    it.each(['2.13.0', '2.14.0'])('converts the explicit %s source contract into one binding per old address', async version => {
-        const seeded = await seed(), snapshot = await exportDatabaseBackup()
-        const data = JSON.parse(JSON.stringify(snapshot.data)) as Record<string, Array<Record<string, unknown>>>
-        for (const key of ['pluginInstallations', 'pluginTables', 'pluginMigrations', 'pluginPointReceipts', 'pluginRows']) delete data[key]
-        delete data.userWallets
-        for (const user of data.users) {
-            delete user.usernameChangeMonth;
-            delete user.usernameChangeCount;
-            delete user.credentialsRevision
-        }
-        if (version === '2.13.0') delete data.userDeletionRecords
-        const converted = parseDatabaseImportPayload({version, mode: 'overwrite', data})
-        expect(converted.version).toBe(DATABASE_BACKUP_VERSION)
-        expect(converted.data.userWallets.map(wallet => wallet.address).sort()).toEqual([seeded.adminAddress, seeded.memberAddress].sort())
-        expect(converted.data.users.every(user => user.usernameChangeCount === 0 && user.credentialsRevision === 0)).toBe(true)
-    })
-    it('rejects duplicate or orphaned wallet records and a mismatched legacy projection', async () => {
-        await seed();
+    it('rejects duplicate or orphaned wallet records', async () => {
+        await seed()
         const snapshot = await exportDatabaseBackup()
         const payload = () => ({version: snapshot.version, mode: 'overwrite', data: structuredClone(snapshot.data)})
-        const duplicate = payload();
+        const duplicate = payload()
         duplicate.data.userWallets.push({...duplicate.data.userWallets[0], id: '999'})
         expect(() => parseDatabaseImportPayload(duplicate)).toThrow(/wallet binding address/)
-        const orphan = payload();
+        const orphan = payload()
         orphan.data.userWallets[0].userId = '999'
         expect(() => parseDatabaseImportPayload(orphan)).toThrow(/wallet binding userId/)
-        const mismatched = payload();
-        mismatched.data.users[0].walletAddress = null
-        expect(() => parseDatabaseImportPayload(mismatched)).toThrow(/wallet projection mismatch/)
     })
 })

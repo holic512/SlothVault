@@ -27,7 +27,6 @@ export type PublicArticleMetadata = {
     cover: string | null
     publishedAt: Date
     updatedAt: Date
-    requiredMembershipLevel: { id: string; name: string; rank: number } | null
     allowedMembershipLevels: Array<{ id: string; name: string; rank: number; status: number }>
 }
 
@@ -54,10 +53,6 @@ export function articleSummary(content: string, maximum = 160) {
 
 function publicSummary(summary: string | null, content: string) {
     return summary?.trim() || articleSummary(documentText(parseStoredDocument(content)))
-}
-
-function requiredLevelDto(level: { id: number; name: string; rank: number } | null) {
-    return level ? {id: level.id.toString(), name: level.name, rank: level.rank} : null
 }
 
 function publicArticleWhere(id?: number) {
@@ -87,7 +82,6 @@ export async function listPublicArticles(page = 1) {
                 content: true,
                 publishedAt: true,
                 updatedAt: true,
-                requiredMembershipLevel: {select: {id: true, name: true, rank: true}},
                 allowedMemberships: {
                     include: {
                         membershipLevel: {
@@ -112,7 +106,6 @@ export async function listPublicArticles(page = 1) {
             cover: article.cover,
             publishedAt: article.publishedAt!,
             updatedAt: article.updatedAt,
-            requiredMembershipLevel: requiredLevelDto(article.requiredMembershipLevel),
             allowedMembershipLevels: (article.allowedMemberships ?? []).map(({membershipLevel}) => ({
                 ...membershipLevel,
                 id: String(membershipLevel.id)
@@ -137,7 +130,6 @@ export async function getPublicArticleMetadata(id: number): Promise<PublicArticl
             cover: true,
             publishedAt: true,
             updatedAt: true,
-            requiredMembershipLevel: {select: {id: true, name: true, rank: true}},
             allowedMemberships: {
                 include: {
                     membershipLevel: {
@@ -161,7 +153,6 @@ export async function getPublicArticleMetadata(id: number): Promise<PublicArticl
         cover: article.cover,
         publishedAt: article.publishedAt!,
         updatedAt: article.updatedAt,
-        requiredMembershipLevel: requiredLevelDto(article.requiredMembershipLevel),
         allowedMembershipLevels: (article.allowedMemberships ?? []).map(({membershipLevel}) => ({
             ...membershipLevel,
             id: String(membershipLevel.id)

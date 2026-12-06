@@ -31,7 +31,7 @@ function presentAttrs(attrs: PMNode['attrs']) {
 
 function dom(n: PMNode): DOMOutputSpec {
     const type = n.type.name as NodeId, a = n.attrs
-    if (Object.hasOwn(effects, type) || type === 'markdownFragment') {
+    if (Object.hasOwn(effects, type)) {
         const data = {'data-document-node': type, 'data-document-attrs': JSON.stringify(presentAttrs(a))}
         return n.isLeaf ? ['div', data, type] : ['div', {
             ...data,
@@ -66,7 +66,7 @@ function dom(n: PMNode): DOMOutputSpec {
 }
 
 function parseRules(type: NodeId): TagParseRule[] {
-    if (Object.hasOwn(effects, type) || type === 'markdownFragment') return [{
+    if (Object.hasOwn(effects, type)) return [{
         tag: `[data-document-node="${type}"]`, getAttrs: el => {
             try {
                 const value = JSON.parse(el.getAttribute('data-document-attrs') || '{}');
@@ -134,7 +134,7 @@ for (const [key, def] of Object.entries(nodes)) {
             code: true,
             defining: true
         } : type === 'heading' ? {defining: true} : {}),
-        ...(Object.hasOwn(effects, type) || type === 'markdownFragment' ? {selectable: !def.content, isolating: true} : {}),
+        ...(Object.hasOwn(effects, type) ? {selectable: !def.content, isolating: true} : {}),
     }
 }
 export const editorSchema = new Schema({

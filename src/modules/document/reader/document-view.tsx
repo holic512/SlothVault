@@ -3,7 +3,7 @@
  * @project SlothVault
  * @module Document reader
  * @description Render native document semantics and trusted effect nodes on all reading surfaces.
- * @logic Render native nodes directly, sharing heading numbering with preserved fragments rendered by the sanitized Markdown reader.
+ * @logic Render native document nodes directly with deterministic heading anchors and protected media handling.
  * @dependencies document core, protected media, trusted chart and Mermaid renderers
  * @index_tags document,reader,preview,accessibility
  * @author holic512
@@ -13,12 +13,13 @@ import GithubSlugger from 'github-slugger'
 import {DocumentTabs} from '@/components/markdown/extension-blocks'
 import {useTranslations} from 'next-intl'
 import {DocumentImage, DocumentImages, ImagePreviewAction} from '@/components/markdown/document-images'
-import {allocateMarkdownHeadingIds, type MarkdownPresentation, MarkdownView} from '@/components/markdown/markdown-view'
 import {EffectView} from '../blocks/renderers'
 import {type EffectId, effects} from '../core/registry'
 import {contextualFileUrl, managedUploadPath} from '@/lib/managed-file-paths'
 import styles from '@/styles/modules/markdown.module.css'
-import {type DocNode, type DocumentV1, frozenMarkdownSource, nodeText} from '../core'
+import {type DocNode, type DocumentV1, nodeText} from '../core'
+
+export type MarkdownPresentation = 'reading' | 'landing'
 
 export type ReaderOptions = {
     className?: string;
@@ -30,8 +31,6 @@ export type ReaderOptions = {
 
 export function DocumentView({content, ...options}: ReaderOptions & { content: DocumentV1 }) {
     const t = useTranslations('MarkdownView'), slugger = new GithubSlugger()
-    const original = frozenMarkdownSource(content)
-    if (original !== null) return <MarkdownView content={original} {...options} />
 
     const footnotes = new Map<string, number>()
     const references = new Map<string, number>()
@@ -117,12 +116,6 @@ export function DocumentView({content, ...options}: ReaderOptions & { content: D
                                       title={attrs.title as string | undefined} projectId={options.projectId}
                                       linked={n.marks?.some(m => m.type === 'link')}/>;
                 break
-            case 'markdownFragment': {
-                const source = String(attrs.source)
-                body = <MarkdownView content={source} {...options} embedded
-                                     headingIds={allocateMarkdownHeadingIds(source, slugger)}/>
-                break
-            }
         }
         for (const mark of n.marks || []) {
             if (mark.type === 'link') {

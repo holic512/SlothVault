@@ -92,7 +92,6 @@ const bigintStringSchema = z.string().refine(
 const nullableIdStringSchema = idStringSchema.nullable()
 const publicIdentityFields = {
     publicId: z.string().regex(publicContentIdPattern),
-    legacyUrlId: z.string().regex(/^[1-9]\d*$/).refine(value => Number(value) <= INT_MAX).nullable(),
 }
 const intSchema = z.number().int().min(INT_MIN).max(INT_MAX)
 const smallIntSchema = z.number().int().min(SMALL_INT_MIN).max(SMALL_INT_MAX)
@@ -131,7 +130,6 @@ const userSchema = z.object({
     role: z.enum(['ADMIN', 'USER']).optional().default('USER'),
     status: smallIntSchema.optional().default(1),
     pointsBalance: intSchema.optional().default(0),
-    walletAddress: nullableString(64).optional().default(null),
     usernameChangeMonth: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).nullable().default(null),
     usernameChangeCount: z.number().int().min(0).max(3).default(0),
     credentialsRevision: z.number().int().min(0).max(2_147_483_647).default(0),
@@ -149,30 +147,6 @@ const pointTransactionSchema = z.object({
     type: nonEmptyString(40),
     referenceId: nullableString(128),
     description: nullableString(255),
-    createdAt: dateStringSchema,
-}).strict()
-
-const giftCardBatchSchema = z.object({
-    attributionJson: attributionJsonSchema,
-    id: idStringSchema,
-    name: nonEmptyString(128),
-    points: intSchema.positive(),
-    quantity: intSchema.positive(),
-    expiresAt: dateStringSchema.nullable(),
-    status: smallIntSchema,
-    createdById: nullableIdStringSchema,
-    createdAt: dateStringSchema,
-    updatedAt: dateStringSchema,
-}).strict()
-
-const giftCardSchema = z.object({
-    id: idStringSchema,
-    batchId: idStringSchema,
-    codeHash: z.string().regex(/^[a-f0-9]{64}$/),
-    codeHint: nonEmptyString(24),
-    status: smallIntSchema,
-    redeemedById: nullableIdStringSchema,
-    redeemedAt: dateStringSchema.nullable(),
     createdAt: dateStringSchema,
 }).strict()
 
@@ -217,7 +191,6 @@ const articleSchema = z.object({
     cover: articleCoverSchema,
     content: z.string().max(500_000),
     status: z.union([z.literal(0), z.literal(1)]),
-    requiredMembershipLevelId: nullableIdStringSchema.optional().default(null),
     allowedMembershipLevelIds: z.array(idStringSchema).max(1000).optional().default([]),
     publishedAt: dateStringSchema.nullable(),
     createdAt: dateStringSchema,
@@ -233,7 +206,6 @@ const projectSchema = z.object({
     avatar: nullableString(500),
     weight: intSchema,
     status: smallIntSchema,
-    requireAuth: z.boolean(),
     readAccessMode: z.enum(['PUBLIC', 'LOGIN', 'MEMBERSHIPS']).optional().default('PUBLIC'),
     downloadAccessMode: z.enum(['FOLLOW_READ', 'LOGIN', 'MEMBERSHIPS', 'DISABLED']).optional().default('FOLLOW_READ'),
     readMembershipLevelIds: z.array(idStringSchema).max(1000).optional().default([]),
@@ -298,8 +270,6 @@ const projectMenuSchema = z.object({
     isDeleted: z.boolean(),
     deletedAt: dateStringSchema.nullable().optional(),
 }).strict()
-
-export const legacyProjectMenuSchema = projectMenuSchema.omit({icon: true})
 
 const projectHomeSchema = z.object({
     id: idStringSchema,
@@ -449,7 +419,15 @@ const userDeletionRecordSchema = z.object({
     userCreatedAt: dateStringSchema, deletedAt: dateStringSchema,
 }).strict()
 
-export const markdownBackupDataSchema = z.object({
+const canonicalDocumentContent = z.string().refine(value => {
+    try {
+        return serializeDocument(parseStoredDocument(value)) === value
+    } catch {
+        return false
+    }
+}, 'Invalid canonical document body')
+
+export const backupDataSchema = z.object({
     ...pluginBackupShape,
     users: z.array(userSchema).default([]),
     userWallets: z.array(z.object({
@@ -460,43 +438,23 @@ export const markdownBackupDataSchema = z.object({
     }).strict()).default([]),
     userDeletionRecords: z.array(userDeletionRecordSchema).default([]),
     pointTransactions: z.array(pointTransactionSchema).default([]),
-    giftCardBatches: z.array(giftCardBatchSchema).default([]),
-    giftCards: z.array(giftCardSchema).default([]),
     membershipLevels: z.array(membershipLevelSchema).optional().default([]),
     membershipGrants: z.array(membershipGrantSchema).optional().default([]),
-    articles: z.array(articleSchema).optional().default([]),
+    articles: z.array(articleSchema.extend({content: canonicalDocumentContent})).optional().default([]),
     projects: z.array(projectSchema),
-    projectVersions: z.array(projectVersionSchema),
+    projectVersions: z.array(projectVersionSchema.extend({manifestVersion: z.literal(4).nullable().optional().default(null)})),
     categories: z.array(categorySchema),
     projectMenus: z.array(projectMenuSchema),
-    projectHomes: z.array(projectHomeSchema),
+    projectHomes: z.array(projectHomeSchema.extend({content: canonicalDocumentContent})),
     noteInfos: z.array(noteInfoSchema),
-    noteContents: z.array(noteContentSchema),
+    noteContents: z.array(noteContentSchema.extend({content: canonicalDocumentContent})),
     fileReferences: z.array(fileReferenceSchema).optional().default([]),
     fileManagements: z.array(fileManagementSchema),
     systemConfigs: z.array(systemConfigSchema),
-    systemHomepages: z.array(systemHomepageSchema),
+    systemHomepages: z.array(systemHomepageSchema.extend({content: canonicalDocumentContent})),
     releaseCredentials: z.array(releaseCredentialSchema).default([]),
     releaseCredentialAttempts: z.array(releaseCredentialAttemptSchema).default([]),
 }).strict()
-
-const documentBody = {
-    documentVersion: z.literal(1),
-    content: z.string().refine(value => {
-        try {
-            return serializeDocument(parseStoredDocument(value)) === value
-        } catch {
-            return false
-        }
-    }, 'Invalid canonical document body'),
-}
-export const backupDataSchema = markdownBackupDataSchema.extend({
-    articles: z.array(articleSchema.extend(documentBody)).optional().default([]),
-    projectHomes: z.array(projectHomeSchema.extend(documentBody)),
-    systemHomepages: z.array(systemHomepageSchema.extend(documentBody)),
-    noteContents: z.array(noteContentSchema.extend(documentBody)),
-    projectVersions: z.array(projectVersionSchema.extend({manifestVersion: z.literal([3, 4]).nullable().optional().default(null)})),
-})
 
 export const databaseImportPayloadSchema = z.object({
     data: backupDataSchema,

@@ -3,7 +3,7 @@
  * @project SlothVault
  * @module Membership Entitlements
  * @description Owns configurable point-priced membership types, immutable grants, effective access resolution, and administrator membership overrides.
- * @logic Group active grants by independent membership type, purchase and renew each type atomically, retain the legacy single summary for compatibility, and scope administrator overrides to one type.
+ * @logic Group active grants by independent membership type, purchase and renew each type atomically, and scope administrator overrides to one type.
  * @dependencies Prisma MembershipLevel/MembershipGrant/User models, database/unit-of-work, HTTP errors, public article cache
  * @index_tags membership, entitlement, points, types, expiry, article-access, admin
  * @author holic512
@@ -93,31 +93,6 @@ export function isMembershipGrantActive(
     now = new Date(),
 ) {
     return !grant.revokedAt && (!grant.expiresAt || grant.expiresAt.getTime() > now.getTime())
-}
-
-export function membershipSummaryFromGrants(
-    grants: MembershipGrantRecord[],
-    now = new Date(),
-): MembershipSummary {
-    const active = grants
-        .filter((grant) => isMembershipGrantActive(grant, now))
-        .sort((left, right) => {
-            const rankDifference = right.membershipLevel.rank - left.membershipLevel.rank
-            if (rankDifference !== 0) return rankDifference
-            const leftExpiry = left.expiresAt?.getTime() ?? Number.MAX_SAFE_INTEGER
-            const rightExpiry = right.expiresAt?.getTime() ?? Number.MAX_SAFE_INTEGER
-            if (rightExpiry !== leftExpiry) return rightExpiry - leftExpiry
-            return right.grantedAt.getTime() - left.grantedAt.getTime()
-        })
-    const grant = active[0]
-    if (!grant) return null
-    return {
-        id: grant.membershipLevel.id.toString(),
-        name: grant.membershipLevel.name,
-        rank: grant.membershipLevel.rank,
-        expiresAt: grant.expiresAt,
-        source: grant.source,
-    }
 }
 
 /** Effective types are independent; rank only controls presentation order. */
@@ -243,14 +218,6 @@ export async function updateMembershipLevel(input: {
     }
 }
 
-export async function getEffectiveMembership(userId: number, now = new Date()) {
-    const grants = await prisma.membershipGrant.findMany({
-        where: activeGrantWhere(userId, now),
-        include: {membershipLevel: true},
-    })
-    return membershipSummaryFromGrants(grants, now)
-}
-
 export async function getMembershipAccountData(userId: number) {
     const now = new Date()
     const [user, levels, grants] = await Promise.all([
@@ -268,7 +235,6 @@ export async function getMembershipAccountData(userId: number) {
     if (!user) throw new HttpError('User not found', 404, 404)
     return {
         pointsBalance: user.pointsBalance,
-        currentMembership: membershipSummaryFromGrants(grants, now),
         activeMemberships: activeMembershipsFromGrants(grants, now),
         levels: levels.map(membershipLevelDto),
         grants: grants.map((grant) => membershipGrantDto(grant, now)),
@@ -346,7 +312,6 @@ export async function purchaseMembership(input: { userId: number; membershipLeve
 
         return {
             pointsBalance: updatedUser.pointsBalance,
-            membership: membershipSummaryFromGrants([...activeGrants, grant], now),
             activeMemberships: activeMembershipsFromGrants([...activeGrants, grant], now),
             grant: membershipGrantDto(grant, now),
         }
@@ -365,7 +330,6 @@ export async function getManagedUserMembership(userId: number) {
     ])
     if (!user) throw new HttpError('User not found', 404, 404)
     return {
-        currentMembership: membershipSummaryFromGrants(grants, now),
         activeMemberships: activeMembershipsFromGrants(grants, now),
         grants: grants.map((grant) => membershipGrantDto(grant, now)),
     }

@@ -1,4 +1,4 @@
-import {legacyDocument, serializeDocument} from '@/modules/document/core'
+import {serializeDocument} from '@/modules/document/core'
 import {fromMarkdown} from '@/modules/document/interop/markdown'
 import {mkdtemp, rm} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
@@ -9,7 +9,7 @@ import {RecordStore} from './record-store'
 import {storedPayload} from './database-export'
 import {verifyBackupPublications} from './publication-validation'
 
-it.each([3, 4] as const)('rebuilds v%i with duplicate category names, UTF-8 titles and JSON escapes', async schema => {
+it.each([4] as const)('rebuilds v%i with duplicate category names, UTF-8 titles and JSON escapes', async schema => {
     const root = await mkdtemp(resolve(tmpdir(), 'sv-publication-test-')),
         store = new RecordStore(resolve(root, 'index.sqlite'))
     const source: ReleaseTreeSource = {
@@ -21,8 +21,7 @@ it.each([3, 4] as const)('rebuilds v%i with duplicate category names, UTF-8 titl
                 id: category * 100 + note + 1, noteTitle, weight: 0, status: 1, isDeleted: false,
                 contents: [{
                     id: category * 100 + note + 1,
-                    documentVersion: 1,
-                    content: serializeDocument((schema === 3 ? legacyDocument : fromMarkdown)(`Body ${category}:${note}\r\n`)),
+                    content: serializeDocument(fromMarkdown(`Body ${category}:${note}\r\n`)),
                     versionNote: null,
                     isPrimary: true,
                     status: 1,

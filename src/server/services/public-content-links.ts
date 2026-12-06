@@ -3,34 +3,26 @@
  * @project SlothVault
  * @module Content Link Presentation
  * @description Converts local content link targets without changing stored publication bytes.
- * @logic Resolve public UUIDs or legacy public aliases with ancestor checks, interpret admin preview integers as internal IDs, and rewrite only rendered link targets.
- * @dependencies Prisma, unified, remark-parse, public content visibility
- * @index_tags public-id,markdown,links,preview,legacy,publication
+ * @logic Resolve public UUIDs with ancestor checks, interpret admin preview integers as internal IDs, and rewrite only rendered link targets.
+ * @dependencies Prisma, document core, public content visibility
+ * @index_tags public-id,links,preview,publication
  * @author holic512
  */
+import 'server-only'
 import {parseStoredDocument} from '@/modules/document/core'
 import {documentLinks} from '@/modules/document/interop/links'
-import 'server-only'
-import {contentLinkEdits, replaceContentLinks} from '@/lib/markdown-links'
 import {prisma} from '@/server/prisma'
 import {publicContentIdPattern} from '@/lib/public-content-id'
 import {publishedProjectWhere, publishedVersionWhere} from './public-content-ids'
 
 type Audience = { preview?: boolean; projectId?: number; versionId?: number }
 
-export async function presentContentLinks(content: string, audience: Audience = {}) {
-    const edits = contentLinkEdits(content)
-    const urls = [...new Set(edits.map(edit => edit.url))]
-    const replacements = await presentContentUrls(urls, audience)
-    return replaceContentLinks(content, edits, replacements)
-}
-
 export async function presentContentUrls(urls: string[], audience: Audience = {}) {
     const queries = new Map<string, Promise<string>>()
     const resolve = (url: string) => {
         let result = queries.get(url)
         if (!result) {
-            result = presentUrl(url, audience);
+            result = presentUrl(url, audience)
             queries.set(url, result)
         }
         return result
@@ -40,7 +32,7 @@ export async function presentContentUrls(urls: string[], audience: Audience = {}
 
 function identity(value: string, preview = false) {
     if (publicContentIdPattern.test(value)) return {publicId: value}
-    if (/^[1-9]\d{0,9}$/.test(value) && Number(value) <= 2_147_483_647) return preview ? {id: Number(value)} : {legacyUrlId: Number(value)}
+    if (preview && /^[1-9]\d{0,9}$/.test(value) && Number(value) <= 2_147_483_647) return {id: Number(value)}
     return null
 }
 

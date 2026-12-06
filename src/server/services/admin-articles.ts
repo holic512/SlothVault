@@ -25,23 +25,13 @@ import {databaseTextContains, hasPrismaCode} from '@/server/services/admin-catal
 import {invalidatePublicArticleCache} from '@/server/services/public-article-cache'
 
 const ARTICLE_ACCESS_INCLUDE = {
-    requiredMembershipLevel: {select: {id: true, name: true, rank: true}},
     allowedMemberships: {include: {membershipLevel: {select: {id: true, name: true, rank: true, status: true}}}},
 } as const
 
 async function articleMembershipIds(input: {
-    allowedMembershipLevelIds?: unknown;
-    requiredMembershipLevelId?: unknown
+    allowedMembershipLevelIds?: unknown
 }) {
-    if (input.allowedMembershipLevelIds !== undefined && input.requiredMembershipLevelId !== undefined) {
-        throw new HttpError('Do not combine legacy and multiple membership fields', 400, 400)
-    }
     if (input.allowedMembershipLevelIds !== undefined) return validateMembershipIds(allowedMembershipIdsSchema.parse(input.allowedMembershipLevelIds))
-    if (input.requiredMembershipLevelId !== undefined) {
-        const id = requiredMembershipLevelValue(input.requiredMembershipLevelId)
-        await assertMembershipLevelExists(id)
-        return id ? [id] : []
-    }
     return undefined
 }
 
@@ -57,7 +47,6 @@ type ArticleMetadataLike = {
     summary: string | null
     cover: string | null
     status: number
-    requiredMembershipLevelId: number | null
     publishedAt: Date | null
     createdAt: Date
     updatedAt: Date
@@ -67,7 +56,6 @@ type ArticleMetadataLike = {
         membershipLevelId: number;
         membershipLevel: { id: number; name: string; rank: number; status: number }
     }>
-    requiredMembershipLevel?: { id: number; name: string; rank: number } | null
 }
 
 export function adminArticleListDto(article: ArticleMetadataLike) {
@@ -88,19 +76,12 @@ export function adminArticleListDto(article: ArticleMetadataLike) {
             ...membershipLevel,
             id: String(membershipLevel.id)
         })),
-        requiredMembershipLevelId: article.requiredMembershipLevelId?.toString() ?? null,
-        requiredMembershipLevel: article.requiredMembershipLevel
-            ? {...article.requiredMembershipLevel, id: article.requiredMembershipLevel.id.toString()}
-            : null,
     }
 }
 
 export function adminArticleDto(article: ArticleMetadataLike & { content: string }) {
     return {...adminArticleListDto(article), content: parseStoredDocument(article.content)}
 }
-
-export type AdminArticleListDto = ReturnType<typeof adminArticleListDto>
-export type AdminArticleDto = ReturnType<typeof adminArticleDto>
 
 function titleValue(value: unknown, required = true) {
     if (value === undefined && !required) return undefined
@@ -136,25 +117,6 @@ function coverValue(value: unknown) {
     return value
 }
 
-
-function requiredMembershipLevelValue(value: unknown) {
-    if (value === undefined) return undefined
-    if (value === null) return null
-    if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 1) {
-        throw new HttpError('Invalid required membership level', 400, 400)
-    }
-    return value
-}
-
-async function assertMembershipLevelExists(id: number | null | undefined, reader: Pick<Prisma.TransactionClient, 'membershipLevel'> = prisma) {
-    if (id === undefined || id === null) return
-    const level = await reader.membershipLevel.findUnique({
-        where: {id},
-        select: {id: true},
-    })
-    if (!level) throw new HttpError('Membership level not found', 400, 400)
-}
-
 export async function listAdminArticles(input: {
     page: number
     pageSize: number
@@ -185,7 +147,6 @@ export async function listAdminArticles(input: {
                 summary: true,
                 cover: true,
                 status: true,
-                requiredMembershipLevelId: true,
                 publishedAt: true,
                 createdAt: true,
                 updatedAt: true,
@@ -209,7 +170,6 @@ export async function createAdminArticle(input: {
     summary?: unknown
     cover?: unknown
     content?: unknown
-    requiredMembershipLevelId?: unknown
     allowedMembershipLevelIds?: unknown
 }) {
     const membershipIds = await articleMembershipIds(input)
@@ -223,7 +183,6 @@ export async function createAdminArticle(input: {
                 cover: coverValue(input.cover) ?? null,
                 content,
                 status: 0,
-                requiredMembershipLevelId: null,
                 allowedMemberships: {create: (membershipIds ?? []).map((membershipLevelId) => ({membershipLevelId}))},
             },
             include: ARTICLE_ACCESS_INCLUDE,
@@ -247,7 +206,6 @@ export async function updateAdminArticle(id: number, input: {
     summary?: unknown
     cover?: unknown
     content?: unknown
-    requiredMembershipLevelId?: unknown
     allowedMembershipLevelIds?: unknown
     isDeleted?: unknown
 }) {
@@ -262,7 +220,6 @@ export async function updateAdminArticle(id: number, input: {
     if (cover !== undefined) data.cover = cover
     if (content !== undefined) data.content = content
     if (membershipIds !== undefined) {
-        data.requiredMembershipLevelId = null
         data.allowedMemberships = {
             deleteMany: {},
             create: membershipIds.map((membershipLevelId) => ({membershipLevelId}))

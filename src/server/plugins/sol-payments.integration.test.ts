@@ -544,7 +544,7 @@ describe('Solana payment worker and durable SQLite ledger', {timeout: 30000}, ()
         const saved = await mocks.client.$queryRawUnsafe<{ status: string }[]>(`SELECT status FROM "${tables.orders}"`);
         expect(saved[0].status).toBe('PAID')
         const receipt = randomUUID()
-        await preparePluginRestore({...data, giftCards: [], giftCardBatches: []}, receipt)
+        await preparePluginRestore(data, receipt)
         await mocks.client.$transaction(async tx => {
             await clearPluginDataForRestore(tx)
             await importPluginRecords(tx, data, {users: new Map([[String(actor.userId), actor.userId]])})

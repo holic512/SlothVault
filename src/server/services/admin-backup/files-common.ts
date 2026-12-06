@@ -46,10 +46,6 @@ export function resolveWithin(root: string, ...segments: string[]) {
     return assertContained(root, resolve(root, ...segments))
 }
 
-export function relativePathSegments(relativePath: string) {
-    return relativePath.split('/').filter(Boolean)
-}
-
 export function toArchivePath(root: string, absolutePath: string) {
     const relativePath = relative(root, assertContained(root, absolutePath))
     return relativePath.split(sep).join('/')

@@ -49,7 +49,6 @@ async function owner(configured = true) {
             username: `owner_${address.slice(0, 6).toLowerCase()}`,
             password: await hashPassword('known-password'),
             passwordConfigured: configured,
-            walletAddress: address,
             wallets: {create: {address}}
         }
     })
@@ -83,7 +82,7 @@ describe('personal multi-wallet management', () => {
     it('adds a second wallet with existing-wallet reauthentication and keeps the first projection', async () => {
         const account = await owner(false), result = await add(account, Keypair.generate())
         expect(result.wallets).toHaveLength(2)
-        expect(result.user.walletAddress).toBe(account.wallet.publicKey.toBase58())
+        expect(result.user.wallets[0]).toBe(account.wallet.publicKey.toBase58())
         expect(await readSessionToken(account.session.token)).not.toBeNull()
     })
     it('returns an idempotent result for the same-account address', async () => {
@@ -160,8 +159,8 @@ describe('personal multi-wallet management', () => {
             reauth: {method: 'password', password: 'wrong'}
         })).rejects.toMatchObject({data: {reason: 'PASSWORD_INCORRECT'}})
         const result = await mutateAccountWallet(account.context, {target, reauth: passwordProof})
-        expect(result.wallets).toEqual([]);
-        expect(result.user.walletAddress).toBeNull()
+        expect(result.wallets).toEqual([])
+        expect(result.user.wallets).toEqual([])
         expect((await loginUser({
             identifier: account.user.username,
             password: 'known-password',

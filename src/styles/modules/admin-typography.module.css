@@ -151,38 +151,3 @@
 .scope :global(.settings-tab-heading h4.ant-typography) {
     line-height: var(--sv-admin-line-title);
 }
-
-/* Editor chrome uses management typography; the preview retains Markdown's reading tokens. */
-.scope :global(.document-editor-mode strong),
-.scope :global(.document-editor-guide strong) {
-    font-size: var(--sv-admin-font-section);
-    font-weight: var(--sv-admin-weight-strong);
-    line-height: var(--sv-admin-line-label);
-}
-
-.scope :global(.document-editor-mode small),
-.scope :global(.document-editor-guide span),
-.scope :global(.document-editor-status),
-.scope :global(.document-editor-guide-toggle) {
-    font-size: var(--sv-admin-font-secondary);
-    font-weight: var(--sv-admin-weight-regular);
-    line-height: var(--sv-admin-line-body);
-}
-
-.scope :global(.markdown-editor-shell .w-md-editor-text-pre > code),
-.scope :global(.markdown-editor-shell .w-md-editor-text-input) {
-    font-size: var(--sv-admin-font-body) !important;
-    line-height: 1.72 !important;
-}
-
-.scope :global(.document-editor-mode small) {
-    white-space: normal;
-}
-
-.scope :global(.document-editor-status) {
-    flex-wrap: wrap;
-}
-
-.scope :global(.document-editor-status > span:last-child) {
-    flex-shrink: 1;
-}

@@ -66,7 +66,6 @@ export async function listPublicProjects() {
             latestVersion: latestVersion?.version || null,
             latestVersionDesc: latestVersion?.description || null,
             categoryCount: latestVersion?._count.categories || 0,
-            requireAuth: false,
             ...projectPolicyDto(project),
             updatedAt: project.updatedAt,
         }
@@ -94,7 +93,7 @@ export async function getPublicProject(projectId: number) {
         avatar: project.avatar,
         status: project.status,
         updatedAt: project.updatedAt,
-        requireAuth: false, ...projectPolicyDto(project)
+        ...projectPolicyDto(project)
     }
 }
 

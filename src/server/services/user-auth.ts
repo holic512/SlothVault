@@ -18,6 +18,10 @@ import {unitOfWork} from '@/server/database/unit-of-work'
 import {HttpError} from '@/server/http/errors'
 import {prisma} from '@/server/prisma'
 
+export const USER_WALLETS_INCLUDE = {
+    wallets: {select: {address: true}, orderBy: [{createdAt: 'asc' as const}, {id: 'asc' as const}]},
+}
+
 type UserRecord = {
     id: number
     username: string
@@ -29,7 +33,7 @@ type UserRecord = {
     role: string
     status: number
     pointsBalance: number
-    walletAddress: string | null
+    wallets?: Array<{ address: string }>
     createdAt: Date
     updatedAt: Date
 }
@@ -58,7 +62,7 @@ export function userDto(user: UserRecord) {
         bio: user.bio,
         role: user.role,
         pointsBalance: user.pointsBalance,
-        walletAddress: user.walletAddress,
+        wallets: (user.wallets ?? []).map((wallet) => wallet.address),
         createdAt: user.createdAt,
         updatedAt: user.updatedAt,
     }
@@ -130,7 +134,7 @@ export async function loginUser(input: {
                 data: {lastLoginAt: new Date(), updatedAt: new Date()},
             })
             if (claimed.count !== 1) throw new HttpError('Invalid credentials', 401, 401)
-            const updated = await tx.user.findUniqueOrThrow({where: {id: user.id}})
+            const updated = await tx.user.findUniqueOrThrow({where: {id: user.id}, include: USER_WALLETS_INCLUDE})
             const session = await issueSession({
                 userId: user.id,
                 persistent: input.remember,
@@ -161,6 +165,7 @@ export async function updateUserProfile(userId: number, input: {
                 ...(input.bio !== undefined ? {bio: input.bio?.trim() || null} : {}),
                 updatedAt: new Date(),
             },
+            include: USER_WALLETS_INCLUDE,
         })
         return userDto(user)
     } catch (error) {
@@ -176,6 +181,7 @@ export async function updateUserAvatar(userId: number, avatar: string | null) {
         const user = await unitOfWork.execute((tx) => indexFileWrite(tx, 'USER_AVATAR', tx.user.update({
             where: {id: userId},
             data: {avatar, updatedAt: new Date()},
+            include: USER_WALLETS_INCLUDE,
         })))
         return userDto(user)
     } catch (error) {

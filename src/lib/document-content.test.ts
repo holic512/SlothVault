@@ -6,7 +6,6 @@ import {
     validateDocumentImages,
     validateDocumentUploads,
 } from '@/lib/document-content'
-import {sanitizeDocumentInlineStyle} from '@/lib/markdown-security'
 import {describe, expect, it} from 'vitest'
 
 describe('document content constraints', () => {
@@ -43,18 +42,5 @@ describe('document content constraints', () => {
             ...zip,
             size: DOCUMENT_IMAGE_MAX_BYTES + 1
         }], true)).toMatchObject({code: 'file-too-large'})
-    })
-
-    it('keeps bounded presentation styles and removes unsafe CSS capabilities', () => {
-        expect(
-            sanitizeDocumentInlineStyle(
-                'text-align: center; padding: 12px 20px; color: var(--sv-text); position: fixed; background-image: url(https://example.com/a.png)',
-            ),
-        ).toBe('')
-        expect(
-            sanitizeDocumentInlineStyle(
-                'text-align: center; padding: 12px 20px; color: var(--sv-text); position: fixed',
-            ),
-        ).toBe('text-align: center; padding: 12px 20px; color: var(--sv-text)')
     })
 })

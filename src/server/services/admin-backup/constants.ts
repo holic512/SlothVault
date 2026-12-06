@@ -13,8 +13,7 @@ import 'server-only'
 import {BUSINESS_TYPE_CONFIG} from '@/server/services/admin-files'
 
 export const ZIP_PATH_MAX_BYTES = 1024
-export const DATABASE_BACKUP_VERSION = '2.22.0' as const
-export const RETIRED_CARD_SOURCE_VERSIONS: ReadonlySet<string> = new Set(['2.13.0', '2.14.0', '2.15.0', '2.16.0', '2.17.0'])
+export const DATABASE_BACKUP_VERSION = '3.0.0' as const
 export const BACKUP_MANIFEST_MAX_BYTES = 16 * 1024 * 1024
 export const RESTORE_COMMIT_CONFIG_KEY = '__backup_restore_commit__'
 
@@ -37,8 +36,6 @@ export const BACKUP_COLLECTION_KEYS = [
     'userWallets',
     'userDeletionRecords',
     'pointTransactions',
-    'giftCardBatches',
-    'giftCards',
     'membershipLevels',
     'membershipGrants',
     'articles',
@@ -58,8 +55,7 @@ export const BACKUP_COLLECTION_KEYS = [
     'pluginInstallations', 'pluginTables', 'pluginMigrations', 'pluginPointReceipts', 'pluginRows',
 ] as const
 
-export const ACTIVE_BACKUP_COLLECTION_KEYS = BACKUP_COLLECTION_KEYS.filter(key => key !== 'giftCards' && key !== 'giftCardBatches')
-export const LEGACY_BACKUP_COLLECTION_KEYS = BACKUP_COLLECTION_KEYS.filter(key => !key.startsWith('plugin'))
+export const ACTIVE_BACKUP_COLLECTION_KEYS = BACKUP_COLLECTION_KEYS
 
 export const DEPRECATED_CONFIG_KEYS = new Set([
     'solana_network',

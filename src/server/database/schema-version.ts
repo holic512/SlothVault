@@ -10,5 +10,6 @@
  */
 import 'server-only'
 
-export const CURRENT_SCHEMA_REVISION = 24
+export const CURRENT_SCHEMA_REVISION = 1
+export const INITIAL_MIGRATION_NAME = '20261207000000_initial'
 export const INSTALLATION_ROW_ID = 1

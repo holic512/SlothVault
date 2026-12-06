@@ -86,7 +86,7 @@ export function verifyBackupPublications(data: BackupData) {
                         if (primary || content.status !== 1) fail()
                         primary = content
                     }
-                    const hash = releaseBodyDigest(primary ?? fail(), snapshot.schema) ?? fail()
+                    const hash = releaseBodyDigest(primary ?? fail()) ?? fail()
                     store.put(notes, {id: note.id, title: note.noteTitle, hash})
                     noteCount++
                 }
@@ -153,7 +153,6 @@ export async function verifyRestoredPublications(tx: Prisma.TransactionClient, d
                 id: true,
                 noteInfoId: true,
                 content: true,
-                documentVersion: true,
                 isPrimary: true,
                 status: true,
                 isDeleted: true

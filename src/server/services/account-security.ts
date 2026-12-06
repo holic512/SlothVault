@@ -14,7 +14,7 @@ import {usernameChangeQuota} from '@/lib/account-credentials'
 import {hashPassword, verifyPassword} from '@/server/auth/password'
 import {unitOfWork} from '@/server/database/unit-of-work'
 import {prisma} from '@/server/prisma'
-import {userDto} from '@/server/services/user-auth'
+import {USER_WALLETS_INCLUDE, userDto} from '@/server/services/user-auth'
 import {
     activeCredentialUser,
     canonicalWalletAddress,
@@ -79,11 +79,6 @@ async function revokeOtherSessions(tx: Prisma.TransactionClient, context: Creden
     })
 }
 
-export async function synchronizeWalletAddress(tx: Prisma.TransactionClient, userId: number) {
-    const first = await tx.userWallet.findFirst({where: {userId}, orderBy: [{createdAt: 'asc'}, {id: 'asc'}]})
-    return tx.user.update({where: {id: userId}, data: {walletAddress: first?.address ?? null, updatedAt: new Date()}})
-}
-
 function credentialConflict(error: unknown, reason: string): never {
     const code = typeof error === 'object' && error !== null && 'code' in error ? String(error.code) : ''
     if (code === 'P2002') securityError(reason)
@@ -139,7 +134,11 @@ export async function mutateAccountWallet(context: CredentialContext, input: {
                     address: target.address
                 }
             })
-            const updated = await synchronizeWalletAddress(tx, user.id)
+            const updated = await tx.user.update({
+                where: {id: user.id},
+                data: {updatedAt: new Date()},
+                include: USER_WALLETS_INCLUDE,
+            })
             await revokeOtherSessions(tx, context)
             return {user: userDto(updated), wallets: await listAccountWallets(user.id, tx)}
         })
@@ -163,24 +162,29 @@ export async function updateAccountCredentials(context: CredentialContext, input
         return await unitOfWork.execute(async tx => {
             const user = await activeCredentialUser(tx, context)
             const renamed = username !== undefined && username !== user.username
-            if (!renamed && password === undefined) return {
-                user: userDto(user),
-                credentials: credentialsDto(user),
-                passwordChanged: false
+            if (!renamed && password === undefined) {
+                const current = await tx.user.findUniqueOrThrow({where: {id: user.id}, include: USER_WALLETS_INCLUDE})
+                return {
+                    user: userDto(current),
+                    credentials: credentialsDto(current),
+                    passwordChanged: false
+                }
             }
             await reauthenticate(tx, context, user, target, input.reauth)
             const quota = usernameChangeQuota(user)
             if (renamed && quota.remaining === 0) securityError('USERNAME_CHANGE_LIMIT_REACHED')
             await claimRevision(tx, user)
             const updated = await tx.user.update({
-                where: {id: user.id}, data: {
+                where: {id: user.id},
+                data: {
                     ...(renamed ? {
                         username,
                         usernameChangeMonth: quota.month,
                         usernameChangeCount: quota.used + 1
                     } : {}),
                     ...(password !== undefined ? {password, passwordConfigured: true} : {}), updatedAt: new Date(),
-                }
+                },
+                include: USER_WALLETS_INCLUDE,
             })
             await revokeOtherSessions(tx, context, password !== undefined)
             return {

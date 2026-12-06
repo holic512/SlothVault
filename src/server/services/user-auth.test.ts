@@ -89,7 +89,7 @@ describe('conventional user authentication', () => {
             username: 'writer',
             role: 'USER',
             pointsBalance: 0,
-            walletAddress: null,
+            wallets: [],
         })
     })
 
@@ -148,9 +148,9 @@ describe('conventional user authentication', () => {
         mocks.prisma.user.update.mockResolvedValue(userRecord({avatar}))
 
         await expect(updateUserAvatar(7, avatar)).resolves.toMatchObject({avatar})
-        expect(mocks.prisma.user.update).toHaveBeenCalledWith({
+        expect(mocks.prisma.user.update).toHaveBeenCalledWith(expect.objectContaining({
             where: {id: 7},
             data: {avatar, updatedAt: expect.any(Date)},
-        })
+        }))
     })
 })

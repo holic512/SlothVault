@@ -279,7 +279,7 @@ describe('project permissions, file references and portable backup', () => {
                 publishedAt: new Date(),
                 releaseId: randomUUID(),
                 releaseHash: 'a'.repeat(64),
-                manifestVersion: 3
+                manifestVersion: 4
             }
         })
         expect(publicVersion.publishedAt).not.toBeNull()
@@ -488,7 +488,7 @@ describe('project permissions, file references and portable backup', () => {
         expect(readable.headers.get('Cache-Control')).toBe('private, no-store')
         expect((await headNoteResponse(noteRequest, params)).body).toBeNull()
         const compatibility = await verifyAccessResponse(new NextRequest('http://localhost/api/project/1/verify-access', {method: 'POST'}), params)
-        expect((await compatibility.json()).data).toMatchObject({hasAccess: true, canRead: true, canDownload: false})
+        expect((await compatibility.json()).data).toMatchObject({canRead: true, canDownload: false})
         mocks.viewer = s.users[2]
         expect((await getManifestResponse(manifestRequest, params)).status).toBe(304)
         expect((await getEvidenceManifestResponse(evidenceRequest, evidenceParams)).status).toBe(304)

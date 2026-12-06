@@ -45,7 +45,6 @@ const projectOutputSchema = z.object({
     avatar: z.string().nullable(),
     weight: z.number().int(),
     status: z.number().int(),
-    requireAuth: z.boolean(),
     readAccess: z.object({mode: z.enum(['PUBLIC', 'LOGIN', 'MEMBERSHIPS']), ...policyShape}),
     downloadAccess: z.object({mode: z.enum(['FOLLOW_READ', 'LOGIN', 'MEMBERSHIPS', 'DISABLED']), ...policyShape})
         .describe('下载须同时具备阅读权限；指定会员类型按交集匹配，不按 rank 继承。'),

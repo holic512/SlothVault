@@ -31,8 +31,6 @@ export const decimalIdSchema = z.string()
 export const databaseIntegerSchema = z.number().int()
     .min(MIN_DATABASE_INTEGER)
     .max(MAX_DATABASE_ID)
-export const mcpIdSchema = decimalIdSchema
-export const moneySchema = z.string().regex(/^-?\d+(?:\.\d{1,2})?$/, '金额必须是最多两位小数的十进制字符串。')
 
 export const statusSchema = z.union([z.literal(0), z.literal(1)])
 export const orderSchema = z.enum(['asc', 'desc']).default('desc')
@@ -95,16 +93,6 @@ export const IDEMPOTENT_UPDATE_ANNOTATIONS = {...UPDATE_ANNOTATIONS, idempotentH
 export function mcpId(value: string, label: string) {
     return parseJsonDecimalId(value, label)
 }
-
-export const paginationInputSchema = z.strictObject({page: pageSchema, pageSize: pageSizeSchema})
-export const mcpErrorSchema = z.object({
-    error: z.object({
-        status: z.number().int(),
-        code: z.number().int(),
-        message: z.string(),
-        data: z.unknown().nullable(),
-    }),
-})
 
 /** Builds the canonical paginated list response schema for one public DTO. */
 export function paginatedListSchema<T extends ZodType>(itemSchema: T) {

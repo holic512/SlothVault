@@ -73,7 +73,7 @@ export async function readSessionToken(token: string | undefined) {
 
     const session = await prisma.session.findUnique({
         where: {tokenHash: sha256(token)},
-        include: {User: true},
+        include: {User: {include: {wallets: {select: {address: true}, orderBy: [{createdAt: 'asc'}, {id: 'asc'}]}}}},
     })
 
     return session && isSessionActive(session) ? session : null

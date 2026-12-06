@@ -12,7 +12,7 @@ import {
 } from '@/server/services/project-version-evidence-protocol'
 
 const blockhash = '11111111111111111111111111111111'
-const manifest = {schema: 3 as const, projectName: 'Project', version: '1.0', contentHash: 'ab'.repeat(32)}
+const manifest = {schema: 4 as const, projectName: 'Project', version: '1.0', contentHash: 'ab'.repeat(32)}
 
 describe('project version evidence protocol', () => {
     it('includes only the compact snapshot in a deterministic Memo', () => {

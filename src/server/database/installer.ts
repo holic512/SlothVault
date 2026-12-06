@@ -32,9 +32,6 @@ import {CURRENT_SCHEMA_REVISION, INSTALLATION_ROW_ID} from '@/server/database/sc
 import type {DatabaseConnectionInput} from '@/server/database/types'
 import {unitOfWork} from '@/server/database/unit-of-work'
 import {HttpError} from '@/server/http/errors'
-import {upgradeDocumentBodies} from './document-upgrade'
-import {upgradeFileClassifications} from './file-classification-upgrade'
-import {rebuildFileReferences} from '@/server/services/file-references'
 import {ensureInitialHomepage} from '@/server/services/homepage'
 
 function hasPrismaCode(error: unknown, code: string) {
@@ -71,9 +68,6 @@ async function writeSchemaReadyMarker(connection: DatabaseConnectionInput) {
             }
             if (marker.status === 'SCHEMA_READY') {
                 if (marker.schemaRevision < CURRENT_SCHEMA_REVISION) {
-                    if (marker.schemaRevision < 12) await upgradeFileClassifications(client)
-                    if (marker.schemaRevision < 24) await upgradeDocumentBodies(client)
-                    if (marker.schemaRevision < 9) await client.$transaction((tx) => rebuildFileReferences(tx), {timeout: 120_000})
                     await client.systemInstallation.update({
                         where: {id: INSTALLATION_ROW_ID},
                         data: {schemaRevision: CURRENT_SCHEMA_REVISION, updatedAt: new Date()},

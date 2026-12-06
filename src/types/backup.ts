@@ -47,7 +47,6 @@ export type BackupJob = {
     progress?: BackupProgress
     preview?: RestorePreview
 }
-export type BackupFile = { path: string; size: number; sha256: string }
 export type BackupEntryDigest = { size: number; sha256: string }
 export type BackupManifest = {
     formatVersion: 2
@@ -63,7 +62,7 @@ export type BackupManifest = {
     totalFileBytes: number
 }
 export type BackupCompatibility = {
-    status: 'current' | 'convertible' | 'unsupported'
+    status: 'current' | 'unsupported'
     sourceVersion: string
     targetVersion: string
     reason: 'format' | 'data-version' | null

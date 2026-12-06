@@ -23,7 +23,7 @@ import {unitOfWork} from '@/server/database/unit-of-work'
 import {HttpError} from '@/server/http/errors'
 import {prisma} from '@/server/prisma'
 import {consumeEphemeralJson, shortLivedStateKey, storeEphemeralJson} from '@/server/short-lived-state'
-import {userDto} from '@/server/services/user-auth'
+import {USER_WALLETS_INCLUDE, userDto} from '@/server/services/user-auth'
 import type {AccountAction, WalletChallengePurpose, WalletProof} from '@/types/account-security'
 
 export type CredentialContext = { userId: number; sessionId: string }
@@ -131,28 +131,29 @@ export async function verifyWalletLogin(input: WalletProof & {
                         password,
                         passwordConfigured: false,
                         displayName: `Wallet ${address.slice(0, 4)}…${address.slice(-4)}`,
-                        walletAddress: address,
                         role: USER_ROLE.USER,
                         status: USER_STATUS.ACTIVE,
                         wallets: {create: {address}},
                     }
                 })
                 if (user.status !== USER_STATUS.ACTIVE) securityError('ACCOUNT_DISABLED', 403)
-                user = await tx.user.update({
+                const updatedUser = await tx.user.update({
                     where: {
                         id: user.id,
                         status: USER_STATUS.ACTIVE,
                         credentialsRevision: user.credentialsRevision,
                         wallets: {some: {address}}
-                    }, data: {lastLoginAt: new Date(), updatedAt: new Date()}
+                    },
+                    data: {lastLoginAt: new Date(), updatedAt: new Date()},
+                    include: USER_WALLETS_INCLUDE,
                 })
                 const session = await issueSession({
-                    userId: user.id,
+                    userId: updatedUser.id,
                     persistent: input.remember === true,
                     ip: input.ip,
                     userAgent: input.userAgent
                 }, tx)
-                return {user: userDto(user), session}
+                return {user: userDto(updatedUser), session}
             })
         } catch (error) {
             const code = typeof error === 'object' && error !== null && 'code' in error ? String(error.code) : ''

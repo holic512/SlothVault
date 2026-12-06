@@ -2,10 +2,10 @@
  * @file points.ts
  * @project SlothVault
  * @module Core Points Ledger
- * @description Owns user balances, immutable point transactions and administrator adjustments; card compatibility delegates to the plugin.
- * @logic Keep ledger ownership in the host and delegate card commands through the active-plugin boundary.
- * @dependencies Prisma User/PointTransaction models, database/unit-of-work, plugin compatibility adapter
- * @index_tags points,gift-card,redeem,ledger,admin,transaction
+ * @description Owns user balances, immutable point transactions and administrator adjustments.
+ * @logic Keep ledger ownership in the host with serializable balance updates.
+ * @dependencies Prisma User/PointTransaction models, database/unit-of-work
+ * @index_tags points,ledger,admin,transaction
  * @author holic512
  */
 import 'server-only'
@@ -13,15 +13,13 @@ import 'server-only'
 import {unitOfWork} from '@/server/database/unit-of-work'
 import {HttpError} from '@/server/http/errors'
 import {prisma} from '@/server/prisma'
-import {activeMembershipsFromGrants, membershipSummaryFromGrants} from '@/server/services/membership'
+import {activeMembershipsFromGrants} from '@/server/services/membership'
 
 export const POINT_TRANSACTION_TYPE = {
     CARD_REDEEM: 'CARD_REDEEM',
     ADMIN_ADJUSTMENT: 'ADMIN_ADJUSTMENT',
     MEMBERSHIP_PURCHASE: 'MEMBERSHIP_PURCHASE',
 } as const
-
-export {issueGiftCardBatch, redeemGiftCard, listGiftCardBatches} from '@/server/plugins/gift-cards'
 
 export async function listUserPointTransactions(userId: number, page: number, pageSize: number) {
     const [list, total, user] = await Promise.all([
@@ -81,7 +79,7 @@ export async function listUsers(input: {
                 role: true,
                 status: true,
                 pointsBalance: true,
-                walletAddress: true,
+                wallets: {select: {address: true}, orderBy: [{createdAt: 'asc'}, {id: 'asc'}]},
                 createdAt: true,
                 membershipGrants: {
                     where: {
@@ -96,10 +94,10 @@ export async function listUsers(input: {
     ])
     return {
         total,
-        list: list.map(({membershipGrants, ...user}) => ({
+        list: list.map(({membershipGrants, wallets, ...user}) => ({
             ...user,
             id: user.id.toString(),
-            currentMembership: membershipSummaryFromGrants(membershipGrants, now),
+            wallets: wallets.map((wallet) => wallet.address),
             activeMemberships: activeMembershipsFromGrants(membershipGrants, now),
         })),
     }
@@ -117,7 +115,7 @@ export async function getManagedUser(userId: number) {
             role: true,
             status: true,
             pointsBalance: true,
-            walletAddress: true,
+            wallets: {select: {address: true}, orderBy: [{createdAt: 'asc'}, {id: 'asc'}]},
             createdAt: true,
             membershipGrants: {
                 where: {
@@ -129,11 +127,11 @@ export async function getManagedUser(userId: number) {
         },
     })
     if (!user) throw new HttpError('User not found', 404, 404)
-    const {membershipGrants, ...profile} = user
+    const {membershipGrants, wallets, ...profile} = user
     return {
         ...profile,
         id: profile.id.toString(),
-        currentMembership: membershipSummaryFromGrants(membershipGrants, now),
+        wallets: wallets.map((wallet) => wallet.address),
         activeMemberships: activeMembershipsFromGrants(membershipGrants, now),
     }
 }

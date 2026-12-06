@@ -341,72 +341,6 @@
       "publicNavStyleSaveFailed": "Could not save the appearance; your previous setting was restored."
     }
   },
-  "IndexPage": {
-    "hero": {
-      "badge": "Powered by Next.js 16 + PostgreSQL",
-      "title_line1": "For a single administrator",
-      "title_line2": "Private Document Universe",
-      "desc": "Unified publishing and management with project versions, Markdown workflows, file storage, and optional Solana release transaction evidence.",
-      "actions": {
-        "build": "Get Started",
-        "console": "Open Console"
-      }
-    },
-    "features": {
-      "title": "Full-stack Features",
-      "subtitle": "Complete solution from storage to frontend",
-      "project": {
-        "title": "Custom Project",
-        "desc": "Single-user management, project-level isolation and routes."
-      },
-      "category": {
-        "title": "Category in Project",
-        "desc": "Flexible hierarchy with sorting and organization."
-      },
-      "page": {
-        "title": "Page Organization",
-        "desc": "Pages under categories with clear routing."
-      },
-      "htmlmd": {
-        "title": "HTML / Markdown",
-        "desc": "Dual content types for rich text and docs."
-      },
-      "search": {
-        "title": "Versioned Reading",
-        "desc": "Navigate stable project versions and structured document collections."
-      },
-      "fs": {
-        "title": "Built-in File System",
-        "desc": "Unified storage and access control."
-      }
-    },
-    "models": {
-      "title": "Core Data Models",
-      "subtitle": "PostgreSQL schema preview"
-    },
-    "model": {
-      "Project": "Project",
-      "Category": "Category",
-      "Page": "Page"
-    },
-    "highlight": {
-      "title": "Verifiable Releases",
-      "desc": "An administrator wallet signs each release hash through a publicly verifiable Solana Memo transaction while reading remains public.",
-      "tags": {
-        "walletSign": "🔗 Wallet Signature",
-        "onChainCert": "📜 Transaction Evidence",
-        "permissionCheck": "👁️ Public Reading"
-      }
-    },
-    "cta": {
-      "title": "Ready to build your knowledge base?",
-      "desc": "Organize by projects, precise search and secure distribution.",
-      "buttons": {
-        "create": "Create First Project",
-        "docs": "Read Docs"
-      }
-    }
-  },
   "Install": {
     "hero": {
       "badge": "First-run deployment protocol",
@@ -589,12 +523,10 @@
     "adminUsers": "User Management",
     "adminMembershipLevels": "Membership Types",
     "adminMcpKeys": "MCP Key Management",
-    "adminGiftCards": "Gift Cards",
     "adminEvidence": "Transaction Evidence",
     "install": "Install",
     "maintenance": "System maintenance",
-    "evidenceReceipt": "Evidence {signature}",
-    "siteName": "SlothVault"
+    "evidenceReceipt": "Evidence {signature}"
   },
   "AdminMM": {
     "title": "Admin Dashboard",
@@ -608,7 +540,6 @@
       "files": "File Management",
       "users": "User Management",
       "membershipLevels": "Membership Types",
-      "giftCards": "Gift Cards",
       "solana": "Evidence System",
       "backup": "Backup Management",
       "mcpKeys": "MCP Keys",
@@ -1673,7 +1604,6 @@
         },
         "compatibility": {
           "current": "Restorable",
-          "convertible": "Restorable with conversion",
           "unsupported": "Not restorable",
           "versions": "Backup {source} / current {target}",
           "formatUnsupported": "Unsupported archive format. Download and deletion remain available.",
@@ -1796,11 +1726,6 @@
         "jobs": "Task history",
         "danger": "Danger zone"
       }
-    },
-    "breadcrumb": {
-      "homeEdit": "Home Edit",
-      "contentEdit": "Content Edit",
-      "systemHomepage": "System Homepage Edit"
     },
     "dashboard": {
       "title": "Dashboard",
@@ -2128,40 +2053,6 @@
         "status": "Sales status"
       }
     },
-    "giftCards": {
-      "actions": {
-        "refresh": "Refresh",
-        "create": "Issue gift cards",
-        "generate": "Generate codes",
-        "cancel": "Cancel",
-        "confirmSaved": "I saved them",
-        "copyAll": "Copy all codes"
-      },
-      "messages": {
-        "codesCopied": "Gift card codes copied"
-      },
-      "table": {
-        "batch": "Batch",
-        "points": "Value",
-        "quantity": "Quantity",
-        "redemption": "Redemption",
-        "expiresAt": "Expires",
-        "issuer": "Issuer"
-      },
-      "pointsValue": "{value} points",
-      "permanent": "No expiry",
-      "dialog": {
-        "createTitle": "Issue point gift cards",
-        "codesTitle": "Gift cards generated",
-        "codesDescription": "Codes issued. You can view and copy them again in batch details."
-      },
-      "form": {
-        "name": "Batch name",
-        "points": "Points per card",
-        "quantity": "Quantity",
-        "expiresAt": "Expiry time (optional)"
-      }
-    },
     "users": {
       "filters": {
         "keyword": "Search username, email, or display name",
@@ -2409,9 +2300,6 @@
       "breadcrumb": "Breadcrumb navigation",
       "home": "Go to homepage",
       "logout": "Sign out"
-    },
-    "header": {
-      "backHome": "Back to Home"
     },
     "telemetry": {
       "analytics": {
@@ -3115,79 +3003,6 @@
     "loadFailed": "Unable to load account security information.",
     "retry": "Retry",
     "loading": "Loading…"
-  },
-  "Plugins": {
-    "giftCards": {
-      "manage": {
-        "actions": {
-          "refresh": "Refresh",
-          "create": "Issue gift cards",
-          "generate": "Generate codes",
-          "cancel": "Cancel",
-          "confirmSaved": "I saved them",
-          "copyAll": "Copy all codes"
-        },
-        "messages": {
-          "codesCopied": "Gift card codes copied",
-          "copyFailed": "Copy failed. Select and copy the code manually."
-        },
-        "table": {
-          "batch": "Batch",
-          "points": "Value",
-          "quantity": "Quantity",
-          "redemption": "Redemption",
-          "expiresAt": "Expires",
-          "issuer": "Issuer"
-        },
-        "pointsValue": "{value} points",
-        "permanent": "No expiry",
-        "dialog": {
-          "createTitle": "Issue point gift cards",
-          "codesTitle": "Gift cards generated",
-          "codesDescription": "Codes issued. You can view and copy them again in batch details."
-        },
-        "form": {
-          "name": "Batch name",
-          "points": "Points per card",
-          "quantity": "Quantity",
-          "expiresAt": "Expiry time (optional)"
-        },
-        "plaintextNotice": "Codes are stored in plaintext, including database backups.",
-        "allStatuses": "All statuses",
-        "copyPage": "Copy current page",
-        "copy": "Copy",
-        "code": "Full code",
-        "status": "Status",
-        "redeemedBy": "Redeemed by",
-        "redeemedAt": "Redeemed at",
-        "statuses": {
-          "unused": "Unused",
-          "used": "Used",
-          "expired": "Expired",
-          "disabled": "Disabled"
-        }
-      },
-      "redeem": {
-        "kicker": "Points",
-        "title": "Redeem gift card",
-        "description": "Redeem a code for points. View your balance and ledger in the points center.",
-        "redeemed": "Redeemed {points} points",
-        "current": "Current points",
-        "redeemTitle": "Redeem a gift code",
-        "codeRequired": "Enter a gift code",
-        "redeem": "Redeem points",
-        "history": "Points history",
-        "table": {
-          "time": "Time",
-          "description": "Description",
-          "defaultDescription": "Points adjustment",
-          "change": "Change",
-          "balance": "Balance"
-        },
-        "code": "Gift code",
-        "usePoints": "Use points for membership"
-      }
-    }
   },
   "AdminEvidenceReceipt": {
     "title": "Evidence receipt",

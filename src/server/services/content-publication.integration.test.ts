@@ -1,8 +1,5 @@
 import {
     emptyDocument,
-    frozenMarkdownSource,
-    legacyDocument,
-    parseStoredDocument,
     serializeDocument
 } from '@/modules/document/core'
 import {fromMarkdown} from '@/modules/document/interop/markdown'
@@ -26,10 +23,8 @@ import {
     withdrawAdminArticle
 } from './admin-articles'
 import {
-    buildReleaseManifest,
     cloneProjectVersion,
     getProjectVersionIntegrity,
-    loadReleaseTree,
     publishProjectVersion,
     setProjectVersionVisibility
 } from './project-version-release'
@@ -342,62 +337,6 @@ for (const provider of providers) describe(`${provider} publication lifecycle`, 
         expect((await getProjectVersionIntegrity(target.id)).manifest?.contentHash).toBe((await getProjectVersionIntegrity(s.version.id)).manifest?.contentHash)
         expect(second.releaseId).not.toBe(released.releaseId)
         await expect(cloneProjectVersion(s.version.id, {targetVersionId: target.id})).rejects.toMatchObject({data: {reason: 'VERSION_FROZEN'}})
-    })
-    it('unseals v3 primary and historical Markdown only in the clone, remaps links and publishes v4', async () => {
-        const s = await seed()
-        const path = `/project/${s.project.publicId}/v/${s.version.publicId}/docs/${s.note.publicId}`
-        const markdown = `# Sealed\r\n\r\n[Self](${path}?read=1#section) and \`${path}\`  \r\n`
-        const content = serializeDocument(legacyDocument(markdown)), history = '# History\r\n'
-        await client.noteContent.update({where: {id: s.body.id}, data: {content}})
-        await client.noteContent.create({
-            data: {
-                noteInfoId: s.note.id,
-                content: serializeDocument(legacyDocument(history)),
-                isPrimary: false,
-                status: 0
-            }
-        })
-        const built = buildReleaseManifest((await loadReleaseTree(client, s.version.id))!, undefined, 3)
-        const manifest = Buffer.from(built.bytes!).toString('utf8')
-        await client.projectVersion.update({
-            where: {id: s.version.id},
-            data: {
-                status: 1,
-                publishedAt: new Date(),
-                releaseId: randomUUID(),
-                manifestVersion: 3,
-                releaseManifestJson: manifest,
-                releaseHash: built.hash
-            }
-        })
-        expect(await getProjectVersionIntegrity(s.version.id)).toMatchObject({
-            valid: true,
-            manifestVersion: 3,
-            storedHash: built.hash
-        })
-        const draft = await cloneProjectVersion(s.version.id, {version: 'next'})
-        const copy = await client.projectVersion.findUniqueOrThrow({
-            where: {id: Number(draft.id)},
-            include: {categories: {include: {noteInfos: {include: {contents: true}}}}}
-        })
-        const note = copy.categories[0].noteInfos[0], primary = note.contents.find(row => row.isPrimary)!
-        expect(frozenMarkdownSource(parseStoredDocument(primary.content))).toBeNull()
-        const newLink = `/project/${s.project.publicId}/v/${copy.publicId}/docs/${note.publicId}?read=1#section`
-        expect(primary.content).toBe(serializeDocument(fromMarkdown(markdown.replace(path + '?read=1#section', newLink))))
-        expect(note.contents.find(row => !row.isPrimary)).toMatchObject({
-            status: 0,
-            content: serializeDocument(fromMarkdown(history)),
-            documentVersion: 1
-        })
-        expect(await publishProjectVersion(copy.id)).toMatchObject({manifestVersion: 4})
-        expect(await getProjectVersionIntegrity(copy.id)).toMatchObject({valid: true, manifestVersion: 4})
-        expect(await client.noteContent.findUniqueOrThrow({where: {id: s.body.id}})).toMatchObject({content})
-        expect(await client.projectVersion.findUniqueOrThrow({where: {id: s.version.id}})).toMatchObject({
-            releaseManifestJson: manifest,
-            releaseHash: built.hash,
-            manifestVersion: 3
-        })
-        expect((await getProjectVersions(s.project.id)).map(v => v.manifestVersion)).toEqual([4, 3])
     })
     it('rejects nonempty and cross-project targets and serializes concurrent clones without partial trees', async () => {
         const s = await seed()

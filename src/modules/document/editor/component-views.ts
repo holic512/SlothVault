@@ -14,7 +14,7 @@ import {effects, type EffectId} from '../core'
 import {presentAttrs} from './schema'
 import type {DocumentController} from './controller'
 
-export type ObjectType = EffectId | 'markdownFragment'
+export type ObjectType = EffectId
 export type ViewLabels = {
     editor: string
     placeholder: string
@@ -56,7 +56,7 @@ export function componentViews(controller: DocumentController, labels: ViewLabel
     }
     const scope = ++nextEditor
     let sequence = 0
-    for (const type of [...Object.keys(effects), 'markdownFragment'] as ObjectType[]) {
+    for (const type of Object.keys(effects) as ObjectType[]) {
         views[type] = (initial, view, getPos) => {
             let node = initial
             const dom = document.createElement('div'),

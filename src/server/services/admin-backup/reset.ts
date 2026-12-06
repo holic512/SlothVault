@@ -125,11 +125,7 @@ export async function resetSystem(options: {
     const pluginReceipt = randomUUID()
     try {
         if (options.clearDatabase) {
-            await preparePluginRestore({
-                ...z.object(pluginBackupShape).parse({}),
-                giftCards: [],
-                giftCardBatches: []
-            }, pluginReceipt)
+            await preparePluginRestore(z.object(pluginBackupShape).parse({}), pluginReceipt)
             databaseResult = await unitOfWork.execute(
                 async tx => {
                     const result = await deleteBusinessData(tx)

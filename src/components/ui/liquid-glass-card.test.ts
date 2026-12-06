@@ -69,7 +69,8 @@ const accountCss = readFileSync(new URL('../../styles/modules/account.module.css
 
 function declarations(css: string, selector: string) {
     const blocks = [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)]
-    const block = blocks.find((match) => match[1].trim() === selector)
+    const normalized = selector.trim().replace(/\s+/g, ' ')
+    const block = blocks.find((match) => match[1].trim().replace(/\s+/g, ' ') === normalized)
     if (!block) throw new Error(`Missing CSS rule: ${selector}`)
     return Object.fromEntries([...block[2].matchAll(/([\w-]+):\s*([^;]+);/g)]
         .map((match) => [match[1], match[2].trim()]))

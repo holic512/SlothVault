@@ -515,7 +515,7 @@ for (const testCase of cases) describe.skipIf(testCase.provider !== 'sqlite' && 
             confirmPluginId: 'slothvault.example'
         })
         const receipt = 'test-plugin-restore'
-        await preparePluginRestore({...data, giftCards: [], giftCardBatches: []}, receipt)
+        await preparePluginRestore(data, receipt)
         const newOwner = await mocks.client!.user.create({data: {username: 'newowner', password: 'test'}})
         const newLevel = await mocks.client!.membershipLevel.create({
             data: {
@@ -598,7 +598,7 @@ for (const testCase of cases) describe.skipIf(testCase.provider !== 'sqlite' && 
         })
         await issue('Later batch');
         const receipt = 'owned-table-restore'
-        await preparePluginRestore({...data, giftCardBatches: [{id: first.batch.id}], giftCards: []}, receipt)
+        await preparePluginRestore(data, receipt)
         await mocks.client!.$transaction(async tx => {
             await clearPluginDataForRestore(tx)
             await importPluginRecords(tx, data, {users: new Map([[String(admin.id), admin.id]])})

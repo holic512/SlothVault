@@ -3,5 +3,3 @@ export type ApiResponse<T = unknown> = {
     message: string
     data: T
 }
-
-export type Nullable<T> = T | null

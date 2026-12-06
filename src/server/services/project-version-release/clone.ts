@@ -10,8 +10,6 @@
  */
 import 'server-only'
 
-import { frozenMarkdownSource, parseStoredDocument, serializeDocument } from '@/modules/document/core'
-import { fromMarkdown } from '@/modules/document/interop/markdown'
 import { readDocumentationState, remapDocumentationLinks, remapDocumentationState } from '@/lib/project-documentation'
 import { HttpError } from '@/server/http/errors'
 import { indexFileWrite } from '../file-references'
@@ -40,7 +38,7 @@ export async function cloneProjectVersion(
     const source = await tx.projectVersion.findUnique({
       where: { id: projectVersionId },
       include: {
-        project: { select: { publicId: true, legacyUrlId: true } },
+        project: { select: { publicId: true } },
         categories: {
           where: { isDeleted: false },
           include: {
@@ -119,24 +117,13 @@ export async function cloneProjectVersion(
         const destination = `/project/${source.project.publicId}/v/${created.publicId}/docs/${clonedNote.publicId}`
         publicRoutes.set(`/project/${source.project.publicId}/v/${source.publicId}/docs/${note.publicId}`, destination)
         publicRoutes.set(`/preview/project/${source.projectId}/v/${source.id}/docs/${note.id}`, destination)
-        if (source.project.legacyUrlId !== null && source.legacyUrlId !== null && note.legacyUrlId !== null) {
-          publicRoutes.set(`/project/${source.project.legacyUrlId}/v/${source.legacyUrlId}/docs/${note.legacyUrlId}`, destination)
-          publicRoutes.set(`/preview/project/${source.project.legacyUrlId}/v/${source.legacyUrlId}/docs/${note.legacyUrlId}`, destination)
-        }
         pendingContents.push({ noteInfoId: clonedNote.id, contents: note.contents })
       }
     }
     for (const item of pendingContents) {
       for (const content of item.contents) {
-        if (content.documentVersion !== 1) throw new HttpError('Unsupported source document version', 409, 409)
-        let stored = content.content
-        if (source.publishedAt && source.manifestVersion === 3) {
-          const original = frozenMarkdownSource(parseStoredDocument(stored))
-          if (original === null) throw new HttpError('Published v3 body is not sealed Markdown', 409, 409)
-          stored = serializeDocument(fromMarkdown(original))
-        }
-        const body = remapDocumentationLinks(stored, source.projectId, source.id, created.id, noteIds, publicRoutes)
-        await indexFileWrite(tx, 'NOTE_CONTENT', tx.noteContent.create({ data: { noteInfoId: item.noteInfoId, content: body, documentVersion: 1, versionNote: content.versionNote, isPrimary: content.isPrimary, status: content.status } }))
+        const body = remapDocumentationLinks(content.content, source.projectId, source.id, created.id, noteIds, publicRoutes)
+        await indexFileWrite(tx, 'NOTE_CONTENT', tx.noteContent.create({ data: { noteInfoId: item.noteInfoId, content: body, versionNote: content.versionNote, isPrimary: content.isPrimary, status: content.status } }))
       }
     }
     const documentationStateJson = remapDocumentationState(source.documentationStateJson, categoryIds, noteIds, undefined, source.id)

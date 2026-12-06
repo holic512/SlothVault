@@ -44,8 +44,7 @@ vi.mock('@/server/services/admin-catalog', () => ({
 
 const firstPublishedAt = new Date('2026-08-20T02:00:00.000Z')
 const createdAt = new Date('2026-08-20T01:00:00.000Z')
-const requiredMembershipLevelInclude = {
-    requiredMembershipLevel: {select: {id: true, name: true, rank: true}},
+const articleMembershipInclude = {
     allowedMemberships: {include: {membershipLevel: {select: {id: true, name: true, rank: true, status: true}}}},
 }
 
@@ -76,8 +75,6 @@ describe('administrator independent articles', () => {
         mocks.prisma.article.count.mockResolvedValue(31)
         // Intentionally include a body in this mock: the DTO must not leak it even if a reader regresses.
         mocks.prisma.article.findMany.mockResolvedValue([articleRecord({
-            requiredMembershipLevelId: 2,
-            requiredMembershipLevel: {id: 2, name: 'Member', rank: 1},
             allowedMemberships: [{membershipLevelId: 2, membershipLevel: {id: 2, name: 'Member', rank: 1, status: 1}}],
         })])
         const result = await listAdminArticles({page: 2, pageSize: 10, skip: 10, keyword: 'guide', status: 0})
@@ -85,7 +82,7 @@ describe('administrator independent articles', () => {
         expect(query).toMatchObject({
             where: {isDeleted: false, status: 0, OR: [{title: {contains: 'guide'}}, {summary: {contains: 'guide'}}]},
             skip: 10, take: 10, orderBy: [{updatedAt: 'desc'}, {id: 'desc'}],
-            select: {id: true, title: true, summary: true, ...requiredMembershipLevelInclude},
+            select: {id: true, title: true, summary: true, ...articleMembershipInclude},
         })
         expect(query).not.toHaveProperty('include')
         expect(query.select).not.toHaveProperty('content')
@@ -94,7 +91,6 @@ describe('administrator independent articles', () => {
             page: 2, pageSize: 10, total: 31, list: [{
                 id: '8',
                 summary: null,
-                requiredMembershipLevelId: '2',
                 allowedMembershipLevelIds: ['2'],
                 allowedMembershipLevels: [{id: '2', name: 'Member', rank: 1, status: 1}],
             }]
@@ -123,10 +119,9 @@ describe('administrator independent articles', () => {
                 cover: '/uploads/article-cover/550e8400-e29b-41d4-a716-446655440000.webp',
                 content: serializeDocument(fromMarkdown('# Body')),
                 status: 0,
-                requiredMembershipLevelId: null,
                 allowedMemberships: {create: []},
             },
-            include: requiredMembershipLevelInclude,
+            include: articleMembershipInclude,
         })
         expect(mocks.invalidate).toHaveBeenCalledWith(8)
     })
@@ -139,7 +134,7 @@ describe('administrator independent articles', () => {
         expect(mocks.prisma.article.update).toHaveBeenCalledWith({
             where: {id: 8},
             data: {status: 1, publishedAt: firstPublishedAt, updatedAt: expect.any(Date)},
-            include: requiredMembershipLevelInclude,
+            include: articleMembershipInclude,
         })
     })
 
@@ -159,7 +154,7 @@ describe('administrator independent articles', () => {
         expect(mocks.prisma.article.update).toHaveBeenCalledWith({
             where: {id: 8},
             data: {content: serializeDocument(fromMarkdown('# Revised')), updatedAt: expect.any(Date)},
-            include: requiredMembershipLevelInclude,
+            include: articleMembershipInclude,
         })
         expect(mocks.invalidate).toHaveBeenCalledWith(8)
     })
@@ -174,7 +169,7 @@ describe('administrator independent articles', () => {
         expect(mocks.prisma.article.update).toHaveBeenNthCalledWith(1, {
             where: {id: 8},
             data: {status: 0, updatedAt: expect.any(Date)},
-            include: requiredMembershipLevelInclude,
+            include: articleMembershipInclude,
         })
 
         await deleteAdminArticle(8)

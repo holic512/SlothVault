@@ -16,7 +16,6 @@ import {
     privateBackupEntries,
     privateFilePath
 } from './plugin-files'
-import {rejectRetiredCoreData, RETIRED_CORE_COLLECTIONS} from './retired-core-data'
 import {createHash} from 'node:crypto'
 import {constants as fsConstants, createReadStream, createWriteStream} from 'node:fs'
 import {chmod, copyFile, lstat, mkdir, open, opendir, readFile, rename, rm, statfs} from 'node:fs/promises'
@@ -261,12 +260,6 @@ export async function readCompleteBundle(
     if (!parsed.success) invalid()
     const manifest = parsed.data
     const keys = new Set<string>(adapter.collectionKeys)
-    for (const key of RETIRED_CORE_COLLECTIONS) {
-        if (Object.hasOwn(manifest.counts, key) || Object.hasOwn(manifest.database, key)) {
-            if (manifest.counts[key] !== 0 || manifest.database[key]?.size !== 0) rejectRetiredCoreData()
-            keys.add(key)
-        }
-    }
     if (Object.keys(manifest.counts).length !== keys.size ||
         Object.keys(manifest.database).length !== keys.size ||
         [...keys].some(key => !Object.hasOwn(manifest.counts, key) || !Object.hasOwn(manifest.database, key)) ||

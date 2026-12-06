@@ -1,6 +1,5 @@
 import {describe, expect, it, vi} from 'vitest'
 import {
-    LEGACY_ACCOUNT_KEY,
     readRememberedAccount,
     REMEMBERED_ACCOUNT_KEY,
     saveRememberedAccount
@@ -25,17 +24,8 @@ describe('remembered identifiers', () => {
         expect(readRememberedAccount(getStorage)).toBe('User@Example.test')
         expect([...values.keys()]).toEqual([REMEMBERED_ACCOUNT_KEY])
     })
-    it('migrates the old administrator key once and prefers a newer remembered account', () => {
-        const {storage, getStorage} = memoryStorage()
-        storage.setItem(LEGACY_ACCOUNT_KEY, 'admin')
-        expect(readRememberedAccount(getStorage)).toBe('admin')
-        expect(storage.getItem(LEGACY_ACCOUNT_KEY)).toBeNull()
-        storage.setItem(LEGACY_ACCOUNT_KEY, 'old')
-        expect(readRememberedAccount(getStorage)).toBe('admin')
-    })
-    it('clears both keys when unchecked so the legacy key cannot reappear', () => {
+    it('clears the remembered key when unchecked', () => {
         const {storage, values, getStorage} = memoryStorage()
-        storage.setItem(LEGACY_ACCOUNT_KEY, 'admin');
         storage.setItem(REMEMBERED_ACCOUNT_KEY, 'user')
         saveRememberedAccount(null, getStorage)
         expect(values.size).toBe(0)

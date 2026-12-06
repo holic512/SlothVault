@@ -16,7 +16,7 @@ import {collectMcpToolDefinitions, type McpToolDefinition} from '@/server/mcp/re
 
 import {getAdminDashboard} from '@/server/services/admin-dashboard'
 import {listAdminSettings} from '@/server/services/admin-settings'
-import {getManagedUser, listGiftCardBatches, listUserPointTransactions, listUsers,} from '@/server/services/points'
+import {getManagedUser, listUserPointTransactions, listUsers,} from '@/server/services/points'
 import {getAdminReleaseEvidence, listReleaseEvidence} from '@/server/services/release-evidence'
 import {getSystemUpdateInfo} from '@/server/services/system-update'
 import {getManagedUserMembership, listMembershipLevels} from '@/server/services/membership'
@@ -49,9 +49,8 @@ const userOutputSchema = z.object({
     role: z.string(),
     status: z.number().int(),
     pointsBalance: z.number().int(),
-    walletAddress: z.string().nullable(),
+    wallets: z.array(z.string()),
     createdAt: isoDateSchema,
-    currentMembership: membershipSummarySchema.nullable(),
     activeMemberships: z.array(membershipSummarySchema).describe('全部有效会员类型，各自独立到期；rank 仅用于展示排序。'),
 })
 const membershipLevelSchema = z.object({
@@ -77,7 +76,6 @@ const membershipGrantSchema = z.object({
     active: z.boolean(),
 })
 const userMembershipSchema = z.object({
-    currentMembership: membershipSummarySchema.nullable(),
     activeMemberships: z.array(membershipSummarySchema),
     grants: z.array(membershipGrantSchema),
 })
@@ -93,17 +91,6 @@ const pointTransactionListSchema = z.object({
     pointsBalance: z.number().int(),
     list: z.array(pointTransactionSchema),
     ...paginationOutputShape,
-})
-const giftCardBatchSchema = z.object({
-    id: decimalIdSchema,
-    name: z.string(),
-    points: z.number().int(),
-    quantity: z.number().int(),
-    redeemed: z.number().int(),
-    status: z.number().int(),
-    expiresAt: isoDateSchema.nullable(),
-    createdBy: z.string(),
-    createdAt: isoDateSchema,
 })
 const evidenceSchema = z.object({
     id: decimalIdSchema,
@@ -213,7 +200,7 @@ export const adminReadToolDefinitions: McpToolDefinition[] = collectMcpToolDefin
         'admin.user.membership.get',
         {
             title: '读取用户会员',
-            description: '读取用户全部有效会员类型、各自到期时间和历史授予记录。currentMembership 仅为兼容摘要，不用于权限判断。该工具只读。',
+            description: '读取用户全部有效会员类型、各自到期时间和历史授予记录。该工具只读。',
             inputSchema: z.strictObject({userId: decimalIdSchema}),
             outputSchema: userMembershipSchema,
             annotations: READ_ONLY_ANNOTATIONS,
@@ -237,22 +224,6 @@ export const adminReadToolDefinitions: McpToolDefinition[] = collectMcpToolDefin
         },
         async ({userId, page, pageSize}) => runMcpTool('admin.points.transaction.list', async () => ({
             ...(await listUserPointTransactions(mcpId(userId, 'userId'), page, pageSize)),
-            page,
-            pageSize,
-        })),
-    )
-
-    server.defineTool(
-        'admin.gift_card.batch.list',
-        {
-            title: '列出卡密批次',
-            description: '读取卡密批次统计，不返回明文卡密且不发行卡密。该工具只读。',
-            inputSchema: z.strictObject({page: pageSchema, pageSize: pageSizeSchema}),
-            outputSchema: paginatedListSchema(giftCardBatchSchema),
-            annotations: READ_ONLY_ANNOTATIONS,
-        },
-        async ({page, pageSize}, context) => runMcpTool('admin.gift_card.batch.list', async () => ({
-            ...(await listGiftCardBatches(page, pageSize, context.principal.userId)),
             page,
             pageSize,
         })),

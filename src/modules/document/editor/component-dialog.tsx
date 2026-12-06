@@ -20,7 +20,6 @@ import {ChartFields} from './chart-fields'
 import {FlowFields} from './flow-fields'
 
 export function newComponent(type: ObjectType, tab: string): DocNode {
-    if (type === 'markdownFragment') return {type, attrs: {source: ''}}
     const attrs = {...effects[type].example},
         paragraph: DocNode = {type: 'paragraph'}
     if (!effects[type].content) return {type, attrs}
@@ -90,15 +89,6 @@ export function ComponentDialog({
                         <ChartFields value={attrs as ChartConfig} change={(attrs) => setDraft({...draft, attrs})} />
                     ) : type === 'mermaid' ? (
                         <FlowFields source={String(attrs.source)} change={(s) => field('source', s)} />
-                    ) : type === 'markdownFragment' ? (
-                        <label>
-                            {t('source')}
-                            <Input.TextArea
-                                rows={10}
-                                value={String(attrs.source)}
-                                onChange={(e) => field('source', e.target.value)}
-                            />
-                        </label>
                     ) : (
                         <>
                             {type === 'tabs' && (

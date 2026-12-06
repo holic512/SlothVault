@@ -37,7 +37,7 @@ export default async function AccountLayout({children}: { children: ReactNode })
         role: session.User.role,
         passwordConfigured: session.User.passwordConfigured,
         pointsBalance: session.User.pointsBalance,
-        walletAddress: session.User.walletAddress,
+        wallets: session.User.wallets.map((wallet) => wallet.address),
         createdAt: session.User.createdAt.toISOString(),
         updatedAt: session.User.updatedAt.toISOString(),
     }

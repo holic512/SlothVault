@@ -7,7 +7,7 @@ import type {AccessViewer} from '@/lib/content-access'
 import type {AppPrismaClient} from '@/server/database/client'
 import {personalSecurityDatabase} from '@/test/personal-security-database'
 import {resolvePublicArticleId, resolvePublicProjectIds} from './public-content-ids'
-import {presentContentLinks} from './public-content-links'
+import {presentDocument} from './public-content-links'
 import {
     findPublicProjectHome,
     getProjectMenu,
@@ -61,7 +61,6 @@ async function seed() {
             projectName: 'Public identities',
             weight: 0,
             status: 1,
-            legacyUrlId: 501
         }
     })
     const version = await fixture.client.projectVersion.create({
@@ -70,7 +69,6 @@ async function seed() {
             version: '1.0.0',
             weight: 0,
             status: 0,
-            legacyUrlId: 502
         }
     })
     const category = await fixture.client.category.create({
@@ -87,11 +85,10 @@ async function seed() {
             noteTitle: 'Guide',
             weight: 0,
             status: 1,
-            legacyUrlId: 503
         }
     })
-    const oldUrl = '/project/501/v/502/docs/503?mode=read#intro'
-    const content = `# Guide\n\n[Read](${oldUrl})\n\n<aside><a href="${oldUrl}">HTML</a></aside>\n\n\`${oldUrl}\`\n\n\`\`\`md\n[Code](${oldUrl})\n\`\`\`\n\n${oldUrl}\n\n[External](https://example.invalid${oldUrl})`
+    const previewUrl = `/preview/project/${project.id}/v/${version.id}/docs/${note.id}?mode=read#intro`
+    const content = `# Guide\n\n[Read](${previewUrl})\n\n\`${previewUrl}\`\n\n\`\`\`md\n[Code](${previewUrl})\n\`\`\`\n\n[External](https://example.invalid${previewUrl})`
     const body = await fixture.client.noteContent.create({
         data: {
             noteInfoId: note.id,
@@ -107,17 +104,16 @@ async function seed() {
             content: serializeDocument(fromMarkdown('# Article')),
             status: 1,
             publishedAt: new Date(),
-            legacyUrlId: 504
         }
     })
     await fixture.client.projectHome.create({
         data: {
             projectId: project.id,
-            content: serializeDocument(fromMarkdown(`[Read](${oldUrl})`))
+            content: serializeDocument(fromMarkdown(`[Read](${previewUrl})`))
         }
     })
-    await fixture.client.projectMenu.create({data: {projectId: project.id, label: 'Read', url: oldUrl}})
-    return {project, version, note, body, article, content, release, oldUrl}
+    await fixture.client.projectMenu.create({data: {projectId: project.id, label: 'Read', url: previewUrl}})
+    return {project, version, note, body, article, content, release, oldUrl: previewUrl}
 }
 
 describe('persistent public content identities', () => {
@@ -148,7 +144,7 @@ describe('persistent public content identities', () => {
                 publishedAt: new Date(),
                 releaseId: randomUUID(),
                 releaseHash: 'a'.repeat(64),
-                manifestVersion: 3
+                manifestVersion: 4
             }
         })
         await expect(resolvePublicProjectIds({
@@ -183,32 +179,20 @@ describe('persistent public content identities', () => {
         expect(sidebar[0]).not.toHaveProperty('id')
         expect(sidebar[0].notes[0].id).toBe(s.note.publicId)
         expect((await getProjectMenu(s.project.id))[0]).not.toHaveProperty('id')
-        await fixture.client.projectMenu.create({
-            data: {
-                projectId: s.project.id,
-                label: 'Relative',
-                url: '/v/502/docs/503'
-            }
-        })
-        expect((await getProjectMenu(s.project.id)).find(menu => menu.label === 'Relative')?.url).toBe(`/project/${s.project.publicId}/v/${s.version.publicId}/docs/${s.note.publicId}`)
         expect(await findPublicProjectHome(s.project.id)).not.toHaveProperty('id')
         const body = await getProjectNote(s.project.id, s.version.id, s.note.id)
         expect(body.noteId).toBe(s.note.publicId)
         expect(body).not.toHaveProperty('id')
     })
 
-    it('converts only link targets and preserves release bytes, source text, code and foreign URLs', async () => {
+    it('converts only preview link targets in rendered documents and preserves release bytes and external URLs', async () => {
         const s = await seed()
         const canonical = `/project/${s.project.publicId}/v/${s.version.publicId}/docs/${s.note.publicId}?mode=read#intro`
-        const presented = await presentContentLinks(s.content)
-        expect(presented).toContain(`[Read](${canonical})`)
-        expect(presented).toContain(`href="${canonical}"`)
-        expect(presented).toContain(`\`${s.oldUrl}\``)
-        expect(presented).toContain(`[Code](${s.oldUrl})`)
+        const stored = serializeDocument(fromMarkdown(s.content))
+        const presented = serializeDocument(await presentDocument(stored))
+        expect(presented).toContain(canonical)
         expect(presented).toContain(`https://example.invalid${s.oldUrl}`)
-        expect(presented).toContain(`\n\n${s.oldUrl}\n`)
-        expect(await presentContentLinks('[Article](/articles/504#title)')).toBe(`[Article](/articles/${s.article.publicId}#title)`)
-        expect((await fixture.client.noteContent.findUniqueOrThrow({where: {id: s.body.id}})).content).toBe(serializeDocument(fromMarkdown(s.content)))
+        expect((await fixture.client.noteContent.findUniqueOrThrow({where: {id: s.body.id}})).content).toBe(stored)
         expect((await getProjectVersionManifest(s.version.id, {publicProjectId: s.project.id})).releaseHash).toBe(s.release.releaseHash)
     })
 
@@ -221,18 +205,17 @@ describe('persistent public content identities', () => {
         const note = await fixture.client.noteInfo.findFirstOrThrow({where: {category: {projectVersionId: version.id}}})
         expect(version.publicId).not.toBe(s.version.publicId)
         expect(note.publicId).not.toBe(s.note.publicId)
-        expect(version.legacyUrlId).toBeNull()
         const content = await fixture.client.noteContent.findFirstOrThrow({where: {noteInfoId: note.id}})
         expect(content.content).toContain(`/project/${s.project.publicId}/v/${version.publicId}/docs/${note.publicId}`)
         fixture.viewer = {userId: 1, role: 'ADMIN'}
         expect(serializeDocument((await getPreviewNote(s.project.id, version.id, note.id)).content)).toContain(`/preview/project/${s.project.id}/v/${version.id}/docs/${note.id}`)
-        const previewLink = `[Draft](/preview/project/${s.project.id}/v/${version.id}/docs/${note.id})`
-        expect(await presentContentLinks(previewLink, {
+        const previewDoc = serializeDocument(fromMarkdown(`[Draft](/preview/project/${s.project.id}/v/${version.id}/docs/${note.id})`))
+        expect(serializeDocument(await presentDocument(previewDoc, {
             preview: true,
             projectId: s.project.id,
             versionId: version.id
-        })).toBe(previewLink)
+        }))).toContain(`/preview/project/${s.project.id}/v/${version.id}/docs/${note.id}`)
         await publishProjectVersion(version.id)
-        expect(await presentContentLinks(previewLink)).toBe(`[Draft](/project/${s.project.publicId}/v/${version.publicId}/docs/${note.publicId})`)
+        expect(serializeDocument(await presentDocument(previewDoc))).toContain(`/project/${s.project.publicId}/v/${version.publicId}/docs/${note.publicId}`)
     })
 })

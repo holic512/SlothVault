@@ -74,7 +74,6 @@ import {
     tickBackupScheduler
 } from './scheduler'
 import {ACTIVE_BACKUP_COLLECTION_KEYS, DATABASE_BACKUP_VERSION, RESTORE_COMMIT_CONFIG_KEY} from './constants'
-import {extractZipToStaging} from './files-import'
 import {updateCrc32, validateZipArchive, validateZipFile} from './zip-validation'
 import {rebuildFileReferences} from '@/server/services/file-references'
 import {publishProjectVersion} from '@/server/services/project-version-release'
@@ -408,7 +407,6 @@ async function seed() {
             password: 'backup-member-hash',
             pointsBalance: 100,
             email: 'member@example.invalid',
-            walletAddress: '1'.repeat(32),
             wallets: {create: {address: '1'.repeat(32)}}
         }
     })
@@ -686,16 +684,6 @@ describe(`complete backups with isolated ${fixture.provider} and uploads`, {time
                 status: 2,
             }
         })
-        const contentModels: Array<{
-            findMany(input: { select: { id: true } }): Promise<Array<{ id: number }>>;
-            update(input: { where: { id: number }; data: { legacyUrlId: number } }): Promise<unknown>
-        }> = [client.project, client.projectVersion, client.noteInfo, client.article]
-        for (const model of contentModels) {
-            for (const row of await model.findMany({select: {id: true}})) await model.update({
-                where: {id: row.id},
-                data: {legacyUrlId: row.id}
-            })
-        }
         const before = await exportDatabaseBackup(), complete = await snapshot()
         const preview = await previewCompleteRestore({snapshotId: complete.id}, s.admin.id)
         expect(preview.manifest.counts.noteContents).toBe(2)
@@ -714,10 +702,7 @@ describe(`complete backups with isolated ${fixture.provider} and uploads`, {time
         expect(job.protectionId).toBeDefined()
         const restored = await exportDatabaseBackup()
         for (const key of ['projects', 'projectVersions', 'noteInfos', 'articles'] as const) {
-            expect(restored.data[key].map(({publicId, legacyUrlId}) => ({
-                publicId,
-                legacyUrlId
-            }))).toEqual(before.data[key].map(({publicId, legacyUrlId}) => ({publicId, legacyUrlId})))
+            expect(restored.data[key].map(({publicId}) => publicId)).toEqual(before.data[key].map(({publicId}) => publicId))
             expect(restored.data[key][0].id).not.toBe(before.data[key][0].id)
         }
         expect(restored.data.noteContents.map((item) => [item.content, item.isDeleted, item.deletedAt])).toEqual(before.data.noteContents.map((item) => [item.content, item.isDeleted, item.deletedAt]))
@@ -827,7 +812,6 @@ describe(`complete backups with isolated ${fixture.provider} and uploads`, {time
         {field: 'username' as const, value: 'mémber'},
         {field: 'username' as const, value: 'member '},
         {field: 'email' as const, value: 'MEMBER@example.invalid'},
-        {field: 'walletAddress' as const, value: '1'.repeat(32) + ' '},
     ])('rejects internal MySQL collation collisions for $field ($value) during preview', async ({field, value}) => {
         const s = await seed(), complete = await snapshot()
         const bytes = await editedBundle(complete, (database) => {
@@ -837,7 +821,6 @@ describe(`complete backups with isolated ${fixture.provider} and uploads`, {time
                 id: '999',
                 username: 'another',
                 email: 'another@example.invalid',
-                walletAddress: null,
                 [field]: value
             })
         })
@@ -965,9 +948,6 @@ describe(`complete backups with isolated ${fixture.provider} and uploads`, {time
         corrupt[30 + Buffer.byteLength('other/data.txt')] ^= 1
         const archive = resolve(fixture.root, 'bad.zip');
         await fs.writeFile(archive, corrupt)
-        const staging = resolve(fixture.root, 'crc-check');
-        await fs.mkdir(staging)
-        await expect(extractZipToStaging(await validateZipArchive(corrupt), staging)).rejects.toMatchObject({status: 400})
         await expect(readCompleteBundle(archive, resolve(fixture.root, 'bad'))).rejects.toMatchObject({status: 400})
         await expect(validateZipArchive(storedZip([{name: 'same', content: Buffer.alloc(0)}, {
             name: 'SAME',
@@ -977,12 +957,6 @@ describe(`complete backups with isolated ${fixture.provider} and uploads`, {time
             name: String(index),
             content: Buffer.alloc(0)
         }))))).toHaveLength(10001)
-        const oversizedEntry = await validateZipArchive(storedZip([{
-            name: 'huge',
-            content: Buffer.alloc(0),
-            declaredSize: 257 * 1024 * 1024
-        }]))
-        await expect(extractZipToStaging(oversizedEntry, staging)).rejects.toMatchObject({status: 400})
     })
     it('refuses missing managed files and paths that cannot be restored, and leaves previous backups intact', async () => {
         const s = await seed(), old = await snapshot()
@@ -1322,49 +1296,6 @@ describe('persistent imported backup nodes', {timeout: 30_000}, () => {
         expect(Buffer.from(await download.arrayBuffer())).toEqual(bytes)
         await deleteBackupSnapshot(source.importId)
         expect((await backupHistory()).snapshots).toHaveLength(1)
-    })
-
-    it('imports and restores pre-icon 2.18 ZIP data without changing archive bytes or emitting retired-card warnings', async () => {
-        const s = await seed(), original = await snapshot()
-        const bytes = await editedBundle(original, data => {
-            Reflect.set(data, 'version', '2.18.0')
-            const source = '# Frozen bytes\n', sha = (text: string) => digest(Buffer.from(text))
-            for (const rows of [data.data.noteContents, data.data.projectHomes, data.data.systemHomepages, data.data.articles]) for (const row of rows) Reflect.deleteProperty(row, 'documentVersion')
-            for (const row of data.data.noteContents) row.content = row.isDeleted ? '[proof](/uploads/other/proof.txt)' : source
-            for (const row of data.data.articles) row.content = 'Stored trash'
-            const release = data.data.projectVersions.find(v => v.publishedAt)!
-            const contentHash = sha(JSON.stringify({
-                schema: 3,
-                categories: [{name: 'Guide', notes: [{title: 'Evidence', hash: sha(source)}]}]
-            }))
-            release.manifestVersion = 3
-            release.releaseManifestJson = JSON.stringify({
-                schema: 3,
-                projectName: 'Protected',
-                version: '1.0',
-                contentHash
-            })
-            release.releaseHash = sha(release.releaseManifestJson)
-            for (const key of ['articles', 'projects', 'projectVersions', 'noteInfos'] as const) for (const row of data.data[key]) {
-                Reflect.deleteProperty(row, 'publicId');
-                Reflect.deleteProperty(row, 'legacyUrlId')
-            }
-            for (const menu of data.data.projectMenus) Reflect.deleteProperty(menu, 'icon')
-        })
-        const source = await uploaded(bytes, s.admin.id), {job} = await queueCompleteImport(source.importId, s.admin.id)
-        await runCompleteImport(job)
-        expect(job.status).toBe('succeeded')
-        const imported = await getBackupSnapshot(source.importId)
-        const preview = await previewCompleteRestore({snapshotId: imported.id}, s.admin.id)
-        expect(preview.warnings).toEqual([])
-        expect(imported.manifest.databaseVersion).toBe('2.18.0')
-        const restore = await queueCompleteRestore(preview.id, s.admin.id)
-        await runCompleteRestore(restore, preview.id, s.session.sessionId)
-        expect(restore.status).toBe('succeeded')
-        const restored = await exportDatabaseBackup()
-        expect(restored.version).toBe(DATABASE_BACKUP_VERSION)
-        expect(restored.data.projectMenus.map(menu => menu.icon)).toEqual([null, null])
-        expect(await fs.readFile(artifactPath(imported.id))).toEqual(bytes)
     })
 
     it('keeps original bytes after restart and upload expiry, then restores only when requested', async () => {

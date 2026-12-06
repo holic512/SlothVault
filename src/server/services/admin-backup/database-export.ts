@@ -3,7 +3,7 @@
  * @project SlothVault
  * @module Portable Database Snapshot
  * @description Writes current business collections as paged, validated NDJSON snapshots.
- * @logic Read one repeatable snapshot in primary-key pages, convert provider scalars, and persist rows and integrity metadata without loading the whole database. Include registered plugin tables without executing their code and retain legacy card collections.
+ * @logic Read one repeatable snapshot in primary-key pages, convert provider scalars, and persist rows and integrity metadata without loading the whole database. Include registered plugin tables without executing their code.
  * @dependencies Prisma unit-of-work, backup record schemas, private disk record store, Node streams, plugin backup descriptors
  * @index_tags backup,database,ndjson,pagination,snapshot
  * @author holic512

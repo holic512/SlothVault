@@ -57,13 +57,6 @@ export function parseBigIntId(value: string | undefined, label = 'id'): number {
     }
 }
 
-export function optionalBoolean(value: string | null): boolean | undefined {
-    if (value === null || value === '') return undefined
-    if (value === 'true' || value === '1') return true
-    if (value === 'false' || value === '0') return false
-    throw new HttpError('Invalid boolean query value', 400, 400)
-}
-
 export function requestClientIp(request: NextRequest) {
     return (
         request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||

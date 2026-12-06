@@ -111,8 +111,3 @@ export function initializePluginScheduler() {
     }, 15_000)
     state.slothVaultPluginTimer.unref()
 }
-
-export function stopPluginScheduler() {
-    if (state.slothVaultPluginTimer) clearInterval(state.slothVaultPluginTimer);
-    state.slothVaultPluginTimer = undefined
-}

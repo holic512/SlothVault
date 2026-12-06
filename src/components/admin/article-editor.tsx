@@ -36,7 +36,6 @@ type ArticleDto = {
     content: DocumentV1
     status: number
     allowedMembershipLevelIds: string[]
-    requiredMembershipLevel: { id: string; name: string; rank: number } | null
     publishedAt: string | null
     createdAt: string
     updatedAt: string

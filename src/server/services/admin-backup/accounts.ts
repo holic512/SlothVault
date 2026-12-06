@@ -32,9 +32,9 @@ async function inspectSourceCredentials(tx: Prisma.TransactionClient, payload: D
     SELECT COLUMN_NAME AS name, CHARACTER_SET_NAME AS charset, COLLATION_NAME AS collation
     FROM information_schema.COLUMNS
     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'auth_user'
-      AND COLUMN_NAME IN ('username', 'email', 'wallet_address')
+      AND COLUMN_NAME IN ('username', 'email')
   `)
-    for (const [field, columnName] of [['username', 'username'], ['email', 'email'], ['walletAddress', 'wallet_address']] as const) {
+    for (const [field, columnName] of [['username', 'username'], ['email', 'email']] as const) {
         const values = payload.data.users.map((user) => user[field]).filter((value): value is string => value !== null)
         if (values.length < 2) continue
         const column = columns.find((column) => column.name === columnName)
@@ -86,13 +86,8 @@ export async function inspectImportAccounts(tx: Prisma.TransactionClient, payloa
         for (const user of payload.data.users) {
             if (user.id === preservedSourceId) continue
             // Let the provider apply its own collation when comparing unique credentials.
-            if (await tx.user.findFirst({
-                where: {
-                    id: admin.id, OR: [
-                        ...(user.email !== null ? [{email: user.email}] : []),
-                        ...(user.walletAddress !== null ? [{walletAddress: user.walletAddress}] : []),
-                    ]
-                }
+            if (user.email !== null && await tx.user.findFirst({
+                where: {id: admin.id, email: user.email}
             })) conflict()
         }
     }
@@ -119,7 +114,7 @@ export async function prepareRestoreAccounts(tx: Prisma.TransactionClient, paylo
         if (options.replaceUsers && removed.length) await tx.user.deleteMany({where: {id: {in: removed}}})
         if (retained.length) {
             await tx.userWallet.deleteMany({where: {userId: {in: retained}}})
-            await tx.user.updateMany({where: {id: {in: retained}}, data: {email: null, walletAddress: null}})
+            await tx.user.updateMany({where: {id: {in: retained}}, data: {email: null}})
         }
     }
     await tx.session.updateMany({

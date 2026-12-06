@@ -3,7 +3,7 @@
  * @project SlothVault
  * @module 项目版本
  * @description 读取文档树，执行发布预检及已发布清单的完整性和下载校验。
- * @logic 草稿复用发布校验；已发布版本按原始 v3/v4 格式重建清单并比对字节和哈希。
+ * @logic 草稿复用发布校验；已发布版本按 v4 原生文档格式重建清单并比对字节和哈希。
  * @dependencies Prisma, release-manifest, content-access, project-documentation
  * @index_tags project-version,publication,manifest,preflight,integrity
  * @author holic512
@@ -84,7 +84,6 @@ export async function loadReleaseTree(
                 select: {
                   id: true,
                   content: true,
-                  documentVersion: true,
                   versionNote: true,
                   isPrimary: true,
                   status: true,

@@ -1,8 +1,10 @@
 import {describe, expect, it} from 'vitest'
 import {markdownCapabilities, markdownPresets, parseConfiguration} from './contract'
 import {validateMarkdown} from './processor'
-import {extractManagedFiles} from '../managed-files'
-import {contentLinkEdits, replaceContentLinks} from '../markdown-links'
+import {serializeDocument} from '@/modules/document/core'
+import {fromMarkdown} from '@/modules/document/interop/markdown'
+import {documentLinks} from '@/modules/document/interop/links'
+import {extractStoredDocumentFiles} from '../managed-files'
 
 describe('shared Markdown capabilities', () => {
     it('validates every shipped preset', () => {
@@ -32,8 +34,9 @@ describe('shared Markdown capabilities', () => {
     })
     it('finds and rewrites managed links inside containers', () => {
         const source = '::::tabs\n\n:::tab{title="Images"}\n\n![Image](/uploads/notes/image.png)\n\n[Link](/project/old)\n\n:::\n\n::::'
-        expect(extractManagedFiles(source)).toEqual([{filePath: 'uploads/notes/image.png', usage: 'READ_MEDIA'}])
-        const edits = contentLinkEdits(source)
-        expect(replaceContentLinks(source, edits, new Map([['/project/old', '/project/new']]))).toContain('[Link](/project/new)')
+        const doc = fromMarkdown(source)
+        expect(extractStoredDocumentFiles(serializeDocument(doc))).toEqual([{filePath: 'uploads/notes/image.png', usage: 'READ_MEDIA'}])
+        const links = documentLinks(doc)
+        expect(JSON.stringify(links.replace(new Map([['/project/old', '/project/new']])))).toContain('/project/new')
     })
 })

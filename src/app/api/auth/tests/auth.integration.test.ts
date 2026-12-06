@@ -11,9 +11,6 @@ import {GET as session} from '../session/route'
 import {POST as renew} from '../session/renew/route'
 import {POST as logout} from '../logout/route'
 import {POST as walletVerify} from '../wallet/verify/route'
-import {POST as legacyLogin} from '@/app/api/admin/auth/login/route'
-import {POST as legacyLogout} from '@/app/api/admin/auth/logout/route'
-import {GET as adminSession} from '@/app/api/admin/auth/session/route'
 import {hashPassword} from '@/server/auth/password'
 import {createWalletLoginChallenge} from '@/server/services/wallet-auth'
 import {DEFAULT_SESSION_TTL_MS, readSessionToken, SESSION_ABSOLUTE_TTL_MS} from '@/server/auth/session'
@@ -102,19 +99,6 @@ describe('unified authentication routes with a real isolated database', () => {
         expect(result.headers.get('set-cookie')).toBeNull()
         expect(result.headers.get('cache-control')).toContain('no-store')
     })
-    it('retains legacy administrator DTO and rejects regular identities without issuing sessions', async () => {
-        const denied = await legacyLogin(request('/api/admin/auth/login', {username: 'user', password}), context)
-        expect(denied.status).toBe(401)
-        expect(await fixture.client.session.count()).toBe(0)
-        const response = await legacyLogin(request('/api/admin/auth/login', {
-            username: 'admin',
-            password,
-            remember: true
-        }), context)
-        expect(response.status).toBe(200)
-        expect((await response.json()).data).toEqual({id: 2, username: 'admin', role: 'ADMIN'})
-        expect((await readSessionToken(token(response)))?.expiresAt.getTime()).toBe(start.getTime() + SESSION_ABSOLUTE_TTL_MS)
-    })
     it.each(['bad-password', 'disabled', 'wallet-only'])('rejects %s without creating a session', async mode => {
         if (mode === 'disabled') await fixture.client.user.update({where: {username: 'user'}, data: {status: 0}})
         if (mode === 'wallet-only') await fixture.client.user.update({
@@ -129,11 +113,9 @@ describe('unified authentication routes with a real isolated database', () => {
         expect(response.headers.get('cache-control')).toContain('no-store')
         expect(await fixture.client.session.count()).toBe(0)
     })
-    it('shares the attempt limit across legacy and unified login paths', async () => {
+    it('enforces the attempt limit on unified login', async () => {
         for (let i = 0; i < 12; i++) {
-            const response = i % 2
-                ? await legacyLogin(request('/api/admin/auth/login', {username: 'missing', password}), context)
-                : await login(request('/api/auth/login', {identifier: 'missing', password}), context)
+            const response = await login(request('/api/auth/login', {identifier: 'missing', password}), context)
             expect(response.status).toBe(401)
         }
         expect((await signIn()).status).toBe(429)
@@ -194,20 +176,11 @@ describe('unified authentication routes with a real isolated database', () => {
         expect(response.headers.get('set-cookie')).toContain('Expires=Thu, 01 Jan 1970')
         expect((await (await session(request('/api/auth/session', undefined, cookie(signed)), context)).json()).data).toBeNull()
     })
-    it.each([false, true])('revokes shared tokens through logout (legacy=%s) and blocks replay', async legacy => {
+    it('revokes shared tokens through logout and blocks replay', async () => {
         const signed = await signIn(true, 'admin')
-        const route = legacy ? legacyLogout : logout
-        const response = await route(request(legacy ? '/api/admin/auth/logout' : '/api/auth/logout', {}, cookie(signed)), context)
+        const response = await logout(request('/api/auth/logout', {}, cookie(signed)), context)
         expect(response.status).toBe(200)
         expect(response.headers.get('cache-control')).toContain('no-store')
         expect((await renew(request('/api/auth/session/renew', {}, cookie(signed)), context)).status).toBe(401)
-    })
-    it('keeps administrator APIs role guarded after shared login and after a role downgrade', async () => {
-        const user = await signIn()
-        expect((await adminSession(request('/api/admin/auth/session', undefined, cookie(user)), context)).status).toBe(401)
-        const admin = await signIn(false, 'admin')
-        expect((await adminSession(request('/api/admin/auth/session', undefined, cookie(admin)), context)).status).toBe(200)
-        await fixture.client.user.update({where: {username: 'admin'}, data: {role: 'USER'}})
-        expect((await adminSession(request('/api/admin/auth/session', undefined, cookie(admin)), context)).status).toBe(401)
     })
 })

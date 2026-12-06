@@ -1,5 +1,5 @@
 import {fromMarkdown} from '@/modules/document/interop/markdown'
-import {documentText, parseStoredDocument, serializeDocument} from '@/modules/document/core'
+import {serializeDocument} from '@/modules/document/core'
 import {mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
 import {performance} from 'node:perf_hooks'
 import Database from 'better-sqlite3'
@@ -145,19 +145,6 @@ const apply = (expectedRevision: number, changes: unknown[], extra = {}) => appl
 }, 1)
 
 describe('project documentation transactions', () => {
-    it('upgrades the prior SQLite schema without recreating existing documents', async () => {
-        await fixture.client.$disconnect()
-        const db = new Database(`${fixture.root}/fixture.sqlite`)
-        try {
-            db.exec('ALTER TABLE collections_project_version DROP COLUMN documentation_state_json')
-            db.exec(readFileSync('prisma/providers/sqlite/migrations/20261014000000_project_documentation/migration.sql', 'utf8'))
-            expect(db.prepare('SELECT documentation_state_json AS value FROM collections_project_version').get()).toEqual({value: null})
-            expect(db.prepare('SELECT COUNT(*) AS count FROM docs_note_info').get()).toEqual({count: 40})
-        } finally {
-            db.close()
-        }
-    })
-
     it('returns a paged lightweight outline, stable keys and actual draft URLs', async () => {
         const result = await getDocumentationOutline(versionId, 1, 2)
         expect(result.total).toBe(40);
@@ -358,29 +345,16 @@ describe('project documentation transactions', () => {
         expect((await getDocumentationOutline(Number(cloned.id), 1, 50)).total).toBe(40)
         expect((await fixture.client.projectVersion.findUniqueOrThrow({where: {id: versionId}})).releaseHash).toBe(published.releaseHash)
     })
-    it('round-trips current and 2.15 backups and remaps documentation IDs on restore', async () => {
+    it('round-trips current backups, rejects retired 2.15 backups, and remaps documentation IDs on restore', async () => {
         const backup = await exportDatabaseBackup()
         expect(backup.version).toBe(DATABASE_BACKUP_VERSION)
         const parsed = parseDatabaseImportPayload({version: backup.version, data: backup.data, mode: 'overwrite'})
         expect(readDocumentationState(parsed.data.projectVersions[0].documentationStateJson).documents).toHaveLength(40)
-        const old = {...structuredClone(backup), version: '2.15.0'}
-        for (const rows of [old.data.noteContents, old.data.projectHomes, old.data.systemHomepages, old.data.articles]) for (const row of rows) {
-            row.content = documentText(parseStoredDocument(row.content));
-            delete (row as { documentVersion?: number }).documentVersion
-        }
-        for (const rows of [old.data.projects, old.data.projectVersions, old.data.noteInfos, old.data.articles]) for (const row of rows) {
-            delete (row as { publicId?: string }).publicId;
-            delete (row as { legacyUrlId?: string | null }).legacyUrlId
-        }
-        for (const row of old.data.projectMenus) delete (row as { icon?: string | null }).icon
-        for (const row of old.data.projectVersions) delete (row as {
-            documentationStateJson?: string | null
-        }).documentationStateJson
-        expect(parseDatabaseImportPayload({
-            version: old.version,
-            data: old.data,
+        expect(() => parseDatabaseImportPayload({
+            version: '2.15.0',
+            data: backup.data,
             mode: 'overwrite'
-        }).data.projectVersions[0].documentationStateJson).toBeNull()
+        })).toThrow()
         await importDatabaseBackup(parsed)
         const restored = await fixture.client.projectVersion.findFirstOrThrow()
         const state = readDocumentationState(restored.documentationStateJson)

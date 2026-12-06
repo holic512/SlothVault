@@ -9,26 +9,11 @@
  * @author holic512
  */
 import 'server-only'
-import {convertMarkdownPayload} from './legacy-v2-21'
-import {frozenMarkdownSource, parseStoredDocument} from '@/modules/document/core'
-import {addPublicIdentifiers, parsePublicIdLegacyRow, publicIdentityCollections} from './legacy-v2-20'
-import {stripEmptyRetiredCollections} from './retired-core-data'
-import {discardRetiredCardPayload} from './retired-gift-cards'
 import {validatePluginBackup} from '@/server/plugins/backup'
 import {readDocumentationState} from '@/lib/project-documentation'
-import {convertDocumentationPayload} from './legacy-v2-15'
-import {convertWalletPayload} from './legacy-v2-14'
-import {
-    ACTIVE_BACKUP_COLLECTION_KEYS,
-    DATABASE_BACKUP_VERSION,
-    RESTORE_COMMIT_CONFIG_KEY,
-    RETIRED_CARD_SOURCE_VERSIONS
-} from './constants'
-import {addLegacyMenuIcons} from './legacy-v2-18'
-import {z} from 'zod'
+import {ACTIVE_BACKUP_COLLECTION_KEYS, RESTORE_COMMIT_CONFIG_KEY} from './constants'
 import {PublicKey} from '@solana/web3.js'
-import {attributionCollections, convertLegacyPayload, legacyAttributionFields} from './legacy-v2-13'
-import {readAttribution} from '@/lib/user-attribution'
+import {readAttribution, USER_ATTRIBUTION_FIELDS} from '@/lib/user-attribution'
 import {backupMap, backupSet, recordIndex, recordStore} from './record-store'
 import {canonicalProjectVersionEvidenceMemo} from '@/server/services/project-version-evidence-protocol'
 import {canonicalReleaseManifest, parseReleaseManifest, releaseManifestHash} from '@/server/services/release-manifest'
@@ -41,20 +26,19 @@ import {
     type BackupData,
     type DatabaseImportPayload,
     databaseImportPayloadSchema,
-    markdownBackupDataSchema,
 } from './database-schema'
+
+const PUBLIC_IDENTITY_COLLECTIONS = ['articles', 'projects', 'projectVersions', 'noteInfos'] as const
+const ATTRIBUTION_COLLECTIONS = {
+    pointTransactions: 'pointTransaction',
+    membershipGrants: 'membershipGrant',
+    noteInfos: 'noteInfo',
+    releaseCredentials: 'releaseCredential',
+    releaseCredentialAttempts: 'releaseCredentialAttempt',
+} as const
 
 function invalidBackup(message: string): never {
     throw new HttpError(`Invalid backup data: ${message}`, 400, 400)
-}
-
-export function hasDatabaseErrorCode(error: unknown, code: string) {
-    return (
-        typeof error === 'object' &&
-        error !== null &&
-        'code' in error &&
-        (error as { code?: unknown }).code === code
-    )
 }
 
 function mapById<T extends { id: string }>(label: string, items: T[]) {
@@ -90,19 +74,17 @@ function assertReference<T>(
 }
 
 export function validateBackupRelations(data: BackupData) {
-    for (const key of publicIdentityCollections) {
-        const identities: Array<{ publicId: string; legacyUrlId: string | null }> = data[key]
+    for (const key of PUBLIC_IDENTITY_COLLECTIONS) {
+        const identities: Array<{ publicId: string }> = data[key]
         assertUniqueField(`${key} publicId`, identities, item => item.publicId)
-        assertUniqueField(`${key} legacyUrlId`, identities, item => item.legacyUrlId)
     }
-    if (data.giftCards.length || data.giftCardBatches.length) invalidBackup('Historical gift cards are retired; new cards must use generic plugin rows')
     validatePluginBackup(data)
 
-    for (const [key, model] of Object.entries(attributionCollections)) {
+    for (const [key, model] of Object.entries(ATTRIBUTION_COLLECTIONS)) {
         for (const row of data[key as keyof BackupData] as Array<Record<string, unknown>>) {
             const snapshots = readAttribution(row.attributionJson as string)
             const mandatory = !['pointTransaction', 'membershipGrant', 'noteInfo'].includes(model)
-            for (const field of legacyAttributionFields[model]) {
+            for (const field of USER_ATTRIBUTION_FIELDS[model]) {
                 if (mandatory && row[field] === null && !snapshots[field]) invalidBackup(`Missing historical attribution: ${key}.${field}`)
             }
         }
@@ -110,7 +92,6 @@ export function validateBackupRelations(data: BackupData) {
     const users = mapById('user', data.users)
     mapById('userWallet', data.userWallets)
     assertUniqueField('wallet binding address', data.userWallets, item => item.address)
-    const firstWallets = backupMap<typeof data.userWallets[number]>(data.userWallets)
     for (const wallet of data.userWallets) {
         assertReference(users, wallet.userId, 'wallet binding userId')
         try {
@@ -118,13 +99,8 @@ export function validateBackupRelations(data: BackupData) {
         } catch {
             invalidBackup('invalid wallet address')
         }
-        const first = firstWallets.get(wallet.userId)
-        if (!first || new Date(wallet.createdAt).getTime() < new Date(first.createdAt).getTime() || (new Date(wallet.createdAt).getTime() === new Date(first.createdAt).getTime() && BigInt(wallet.id) < BigInt(first.id))) firstWallets.set(wallet.userId, wallet)
     }
-    for (const user of data.users) if (user.walletAddress !== (firstWallets.get(user.id)?.address ?? null)) invalidBackup('wallet projection mismatch')
     const pointTransactions = mapById('pointTransaction', data.pointTransactions)
-    const giftCardBatches = mapById('giftCardBatch', data.giftCardBatches)
-    const giftCards = mapById('giftCard', data.giftCards)
     const membershipLevels = mapById('membershipLevel', data.membershipLevels)
     const membershipGrants = mapById('membershipGrant', data.membershipGrants)
     const articles = mapById('article', data.articles)
@@ -172,13 +148,6 @@ export function validateBackupRelations(data: BackupData) {
     for (const item of pointTransactions.values()) {
         assertReference(users, item.userId, 'pointTransaction userId')
     }
-    for (const item of giftCardBatches.values()) {
-        if (item.createdById) assertReference(users, item.createdById, 'giftCardBatch createdById')
-    }
-    for (const item of giftCards.values()) {
-        assertReference(giftCardBatches, item.batchId, 'giftCard batchId')
-        if (item.redeemedById) assertReference(users, item.redeemedById, 'giftCard redeemedById')
-    }
     assertUniqueField('membershipLevel rank', data.membershipLevels, (item) => String(item.rank))
     for (const item of membershipGrants.values()) {
         assertReference(users, item.userId, 'membershipGrant userId')
@@ -192,9 +161,6 @@ export function validateBackupRelations(data: BackupData) {
     for (const item of data.articles) {
         if (item.status === 1 && (!item.publishedAt || item.isDeleted)) {
             invalidBackup(`published article ${item.id} must be visible and have publishedAt`)
-        }
-        if (item.requiredMembershipLevelId) {
-            assertReference(membershipLevels, item.requiredMembershipLevelId, 'article requiredMembershipLevelId')
         }
         assertUniqueField('article membership type', item.allowedMembershipLevelIds, (id) => id)
         for (const id of item.allowedMembershipLevelIds) assertReference(membershipLevels, id, 'article membership type')
@@ -323,9 +289,6 @@ export function validateBackupRelations(data: BackupData) {
     }
     for (const item of data.noteContents) {
         assertReference(noteInfos, item.noteInfoId, 'noteInfoId')
-        const category = categories.get(noteInfos.get(item.noteInfoId)!.categoryId)!
-        const version = projectVersions.get(category.projectVersionId)!
-        if (version.publishedAt && version.manifestVersion === 3 && frozenMarkdownSource(parseStoredDocument(item.content)) === null) invalidBackup(`noteContent ${item.id} is not a sealed v3 body`)
     }
     for (const item of data.releaseCredentials) {
         const version = projectVersions.get(item.projectVersionId)
@@ -423,14 +386,6 @@ export function validateBackupRelations(data: BackupData) {
         (item) => item.email,
     )
     assertUniqueField(
-        'walletAddress',
-        data.users.filter(
-            (item): item is typeof item & { walletAddress: string } => item.walletAddress !== null,
-        ),
-        (item) => item.walletAddress,
-    )
-    assertUniqueField('giftCard codeHash', data.giftCards, (item) => item.codeHash)
-    assertUniqueField(
         'releaseId',
         data.projectVersions.filter(
             (item): item is typeof item & { releaseId: string } => item.releaseId !== null,
@@ -464,73 +419,8 @@ export function validateBackupRelations(data: BackupData) {
 }
 
 export function parseDatabaseImportPayload(input: unknown): DatabaseImportPayload {
-    if (input && typeof input === 'object' && 'data' in input && input.data && typeof input.data === 'object' && !Array.isArray(input.data)) input = {
-        ...input,
-        data: stripEmptyRetiredCollections(input.data as Record<string, unknown>)
-    }
-    const sourceVersion = (input as { version?: string } | null)?.version
-    if (input && typeof input === 'object' && 'version' in input && input.version === '2.13.0') input = {
-        version: '2.21.0',
-        mode: 'overwrite',
-        data: convertLegacyPayload(input)
-    }
-    if (input && typeof input === 'object' && 'version' in input && input.version === '2.14.0') input = {
-        version: '2.21.0',
-        mode: 'overwrite',
-        data: convertWalletPayload(input)
-    }
-    if (input && typeof input === 'object' && 'version' in input && input.version === '2.15.0') input = {
-        version: '2.21.0',
-        mode: 'overwrite',
-        data: convertDocumentationPayload(input)
-    }
-    if (input && typeof input === 'object' && 'version' in input && input.version === '2.16.0') {
-        const legacy = z.object({
-            version: z.literal('2.16.0'),
-            mode: z.literal('overwrite'),
-            data: z.record(z.string(), z.unknown())
-        }).strict().parse(input)
-        if (Object.keys(legacy.data).some(key => key.startsWith('plugin'))) invalidBackup('plugin collections cannot use a legacy version')
-        const data = addLegacyMenuIcons(legacy.data)
-        for (const [key, rows] of Object.entries(data)) if (Array.isArray(rows)) for (const row of rows) parsePublicIdLegacyRow(key, row)
-        input = {
-            version: '2.21.0',
-            mode: 'overwrite',
-            data: {
-                ...addPublicIdentifiers(data),
-                pluginInstallations: [],
-                pluginTables: [],
-                pluginMigrations: [],
-                pluginPointReceipts: [],
-                pluginRows: []
-            }
-        }
-    }
-    if (sourceVersion === '2.17.0' || sourceVersion === '2.18.0' || sourceVersion === '2.19.0' || sourceVersion === '2.20.0') {
-        const legacy = z.object({
-            version: z.literal(sourceVersion),
-            mode: z.literal('overwrite'),
-            data: z.record(z.string(), z.unknown())
-        }).strict().parse(input)
-        const data = sourceVersion === '2.17.0' || sourceVersion === '2.18.0' ? addLegacyMenuIcons(legacy.data) : legacy.data
-        for (const [key, rows] of Object.entries(data)) if (Array.isArray(rows)) for (const row of rows) parsePublicIdLegacyRow(key, row)
-        input = {version: '2.21.0', mode: 'overwrite', data: addPublicIdentifiers(data)}
-    }
-    if (sourceVersion && RETIRED_CARD_SOURCE_VERSIONS.has(sourceVersion) && input && typeof input === 'object' && 'data' in input) input = {
-        ...input,
-        data: discardRetiredCardPayload(input.data as Record<string, unknown>)
-    }
     const source = input as { data?: Record<string, unknown> }
     if (!source?.data || ACTIVE_BACKUP_COLLECTION_KEYS.some(key => !Array.isArray(source.data![key]))) invalidBackup('complete backup is missing a collection')
-    if ((input as { version?: string }).version === '2.21.0') {
-        const legacy = z.strictObject({
-            version: z.literal('2.21.0'),
-            mode: z.literal('overwrite'),
-            data: markdownBackupDataSchema
-        }).safeParse(input)
-        if (!legacy.success) invalidBackup(legacy.error.issues[0]?.message ?? 'invalid Markdown backup')
-        input = {version: DATABASE_BACKUP_VERSION, mode: 'overwrite', data: convertMarkdownPayload(legacy.data.data)}
-    }
     const parsed = databaseImportPayloadSchema.safeParse(input)
     if (!parsed.success) invalidBackup(parsed.error.issues[0]?.message ?? 'invalid structure')
     for (const project of source.data.projects as Record<string, unknown>[]) {

@@ -834,12 +834,6 @@
     overflow: hidden;
 }
 
-.root :global(.note-writing-panel) > :global(.markdown-editor-shell--container-fill) {
-    min-height: 0;
-    flex: 1;
-    overflow: hidden;
-}
-
 .root :global(.note-context-selectors) {
     display: flex;
     min-width: 0;
@@ -2470,49 +2464,6 @@
     overflow: hidden;
 }
 
-.root :global(.article-editor-body) > :global(.markdown-editor-shell--container-fill) {
-    height: 100%;
-    border: 0 !important;
-    border-radius: 0 !important;
-}
-
-/* The editor's inline minimum height otherwise leaves the lower writing pane inactive. */
-.root :global(.article-editor-body .w-md-editor-text) {
-    min-height: 100% !important;
-}
-
-.root :global(.article-editor-body .w-md-editor > .w-md-editor-toolbar) {
-    gap: 4px 8px;
-    padding: 8px;
-}
-
-.root :global(.article-editor-body .w-md-editor > .w-md-editor-toolbar > ul > li > button) {
-    display: inline-flex;
-    width: 28px;
-    height: 28px;
-    align-items: center;
-    justify-content: center;
-    transition: background-color var(--sv-motion-fast), color var(--sv-motion-fast);
-}
-
-.root :global(.article-editor-body .document-editor-intro) {
-    background: var(--sv-bg-solid);
-}
-
-.root :global(.article-editor-body .document-editor-intro) > div:first-child {
-    display: flex;
-    min-width: 0;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 4px 8px;
-}
-
-.root :global(.article-editor-body .document-editor-intro) > div:first-child span {
-    color: var(--sv-text-muted);
-    font-size: var(--sv-admin-font-secondary);
-    font-weight: var(--sv-admin-weight-regular);
-}
-
 @media (max-width: 1180px) {
     .root :global(.note-editor-workspace) {
         grid-template-columns: minmax(220px, 250px) minmax(0, 1fr);
@@ -2863,11 +2814,6 @@
 
     .root :global(.article-editor-body) {
         height: 680px;
-    }
-
-    .root :global(.article-editor-body .w-md-editor > .w-md-editor-toolbar > ul > li > button) {
-        width: 32px;
-        height: 32px;
     }
 }
 

@@ -89,7 +89,6 @@ export async function createAdminProject(input: {
             avatar: typeof input.avatar === 'string' ? input.avatar : null,
             weight: integerValue(input.weight, 0),
             status: integerValue(input.status, 1),
-            requireAuth: false,
             ...(read ? {
                 readAccessMode: read.mode,
                 readMemberships: {create: read.membershipLevelIds.map((membershipLevelId) => ({membershipLevelId}))}

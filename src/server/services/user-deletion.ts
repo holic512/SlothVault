@@ -12,7 +12,6 @@ import 'server-only'
 import {assertPluginUserDeletable, pluginUserAttribution} from '@/server/plugins/user-attribution'
 import type {Prisma} from '@generated/prisma-postgresql/client'
 import {readAttribution, USER_ATTRIBUTION_FIELDS, type UserIdentity} from '@/lib/user-attribution'
-import {snapshotUser} from '@/server/database/user-attribution'
 
 type Tx = Prisma.TransactionClient
 type Row = { id: number; attributionJson: string } & Record<string, unknown>
@@ -79,41 +78,6 @@ export async function detachUserAttribution(tx: Tx, userId: number, identity: Us
                     }
                 }
                 await store.update({where: {id: row.id}, data: {...data, attributionJson: JSON.stringify(snapshots)}})
-            }
-        }
-    }
-}
-
-/** Used after schema deployment, on legacy imports, and for pre-snapshot account records. */
-export async function backfillUserAttribution(tx: Tx, includeLegacyLedger = true) {
-    await pluginUserAttribution(tx)
-    const identities = new Map<number, UserIdentity>()
-    for (const [model, fields] of Object.entries(USER_ATTRIBUTION_FIELDS)) {
-        if (model === 'pointTransaction' && !includeLegacyLedger) continue
-        const store = delegate(tx, model)
-        let after = 0
-        while (true) {
-            const rows = await store.findMany({where: {id: {gt: after}}, orderBy: {id: 'asc'}, take: 100})
-            if (!rows.length) break
-            for (const row of rows) {
-                after = row.id
-                const snapshots = readAttribution(row.attributionJson)
-                let changed = false
-                for (const field of fields) {
-                    const id = model === 'pointTransaction' && row.type === 'ADMIN_ADJUSTMENT' ? Number(row.referenceId) : row[field]
-                    if (snapshots[field] || typeof id !== 'number' || !id) continue
-                    if (!identities.has(id)) {
-                        const user = await tx.user.findUnique({where: {id}, select: {id: true}})
-                        if (!user) continue
-                        identities.set(id, await snapshotUser(tx, id))
-                    }
-                    snapshots[field] = identities.get(id)!
-                    changed = true
-                }
-                if (changed) await store.update({
-                    where: {id: row.id},
-                    data: {attributionJson: JSON.stringify(snapshots)}
-                })
             }
         }
     }

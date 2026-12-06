@@ -63,15 +63,13 @@ export function DocumentWorkspace({
             task: t('toggleTask'),
             edit: t('editComponent'),
             names: Object.fromEntries(
-                [...Object.keys(effects), 'markdownFragment'].map((id) => [
+                Object.keys(effects).map((id) => [
                     id,
-                    id === 'markdownFragment'
-                        ? t('fragment')
-                        : id === 'echarts'
-                          ? 'ECharts'
-                          : id === 'tab' || id === 'motion'
-                            ? t(id)
-                            : preset(id),
+                    id === 'echarts'
+                        ? 'ECharts'
+                        : id === 'tab' || id === 'motion'
+                          ? t(id)
+                          : preset(id),
                 ]),
             ) as ViewLabels['names'],
         }),

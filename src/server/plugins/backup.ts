@@ -90,7 +90,6 @@ export const pluginBackupShape = {
         rowJson: z.string().max(16 * 1024 * 1024),
     }).strict()).default([]),
 }
-export const PLUGIN_BACKUP_KEYS = Object.keys(pluginBackupShape) as (keyof typeof pluginBackupShape)[]
 
 export type PluginBackupData = { [K in keyof typeof pluginBackupShape]: z.infer<(typeof pluginBackupShape)[K]> }
 export const pluginBackupDelegates: Record<string, string> = {
@@ -294,7 +293,7 @@ async function readJournal(): Promise<RestoreJournal | null> {
  * @param receipt 必须与后续业务事务写入的恢复提交回执一致，通常为恢复任务 id。
  */
 export async function preparePluginRestore(
-    data: PluginBackupData & { giftCards: unknown[]; giftCardBatches: unknown[] },
+    data: PluginBackupData,
     receipt: string
 ) {
     await reconcilePluginRestore()

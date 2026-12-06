@@ -60,7 +60,7 @@ export const nodes = {
     },
     footnoteReference: {content: '', attrs: z.strictObject({identifier: z.string().min(1).max(1000)})},
     footnoteDefinition: {content: 'block+', attrs: z.strictObject({identifier: z.string().min(1).max(1000)})},
-    markdownFragment: {content: '', attrs: z.strictObject({source: z.string().max(500_000)})}, ...effects,
+    ...effects,
 } as const
 export type NodeId = keyof typeof nodes
 export const inlineTypes: ReadonlySet<string> = new Set(['text', 'hardBreak', 'image', 'attachment', 'footnoteReference'])

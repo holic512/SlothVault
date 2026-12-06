@@ -46,7 +46,6 @@ describe('public independent articles', () => {
             content: serializeDocument(fromMarkdown('# Body')),
             publishedAt,
             updatedAt,
-            requiredMembershipLevel: null,
             allowedMembershipLevels: [],
         }])
 
@@ -58,7 +57,6 @@ describe('public independent articles', () => {
                 cover: null,
                 publishedAt,
                 updatedAt,
-                requiredMembershipLevel: null,
                 allowedMembershipLevels: [],
             }],
             page: 2,
@@ -90,7 +88,6 @@ describe('public independent articles', () => {
             cover: null,
             publishedAt,
             updatedAt,
-            requiredMembershipLevel: {id: '2', name: 'VIP', rank: 2},
             allowedMembershipLevels: [{id: '2', name: 'VIP', rank: 2, status: 1}],
         }
 
@@ -125,7 +122,6 @@ describe('public independent articles', () => {
             cover: null,
             publishedAt,
             updatedAt,
-            requiredMembershipLevel: {id: '2', name: 'VIP', rank: 2},
             allowedMembershipLevels: [{id: '2', name: 'VIP', rank: 2, status: 1}],
         }
 

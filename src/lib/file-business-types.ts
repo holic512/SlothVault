@@ -2,10 +2,10 @@
  * @file file-business-types.ts
  * @project SlothVault
  * @module Managed File Classification
- * @description Shares upload categories and format constraints between the website, MCP, and database upgrades.
- * @logic Separate article and project-note images from downloads; normalize only legacy image metadata without moving files.
+ * @description Shares upload categories and format constraints between the website and MCP.
+ * @logic Separate article and project-note images from general downloadable attachments.
  * @dependencies none
- * @index_tags files,upload,classification,compatibility
+ * @index_tags files,upload,classification
  * @author holic512
  */
 export const IMAGE_EXTENSIONS = new Set(['jpg', 'jpeg', 'png', 'gif', 'webp'])
@@ -34,13 +34,4 @@ export const ADMIN_UPLOAD_BUSINESS_TYPES = VALID_BUSINESS_TYPES
 
 export function allowedFileExtensions(type: BusinessType): ReadonlySet<string> {
     return type === 'SystemFavicon' ? new Set(['ico']) : BUSINESS_TYPE_CONFIG[type].imagesOnly ? IMAGE_EXTENSIONS : SAFE_FILE_EXTENSIONS
-}
-
-/** Only call for pre-2.12 backups or pre-revision-12 database records. */
-export function normalizeLegacyFileBusinessType(type: string, fileName: string) {
-    const extension = fileName.split('.').pop()?.toLowerCase() || ''
-    if (!IMAGE_EXTENSIONS.has(extension)) return type
-    if (type === 'ArticleAttachment') return 'ArticleImage'
-    if (type === 'NoteAttachment') return 'NoteImage'
-    return type
 }

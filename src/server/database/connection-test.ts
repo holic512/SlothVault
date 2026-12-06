@@ -12,6 +12,7 @@ import 'server-only'
 
 import {type AppPrismaClient, createDatabaseClient, disconnectDatabaseClient,} from '@/server/database/client'
 import type {DatabaseConnectionInput} from '@/server/database/types'
+import {INITIAL_MIGRATION_NAME} from '@/server/database/schema-version'
 import {HttpError} from '@/server/http/errors'
 
 type NamedValue = Record<string, unknown>
@@ -89,7 +90,7 @@ async function initialMigrationCompleted(
     const completed = await client.$queryRawUnsafe<NamedValue[]>(`
     SELECT migration_name
     FROM _prisma_migrations
-    WHERE migration_name = '20260719000000_initial'
+    WHERE migration_name = '${INITIAL_MIGRATION_NAME}'
       AND finished_at IS NOT NULL
       AND rolled_back_at IS NULL
     LIMIT 1

@@ -9,7 +9,7 @@ import type {PrismaClient} from '../../../generated/prisma-postgresql/client'
 import {Keypair, SendTransactionError, SystemProgram, Transaction} from '@solana/web3.js'
 import bs58 from 'bs58'
 import {NextRequest} from 'next/server'
-import {legacyDocument, serializeDocument} from '@/modules/document/core'
+import {serializeDocument} from '@/modules/document/core'
 import {fromMarkdown} from '@/modules/document/interop/markdown'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {
@@ -32,8 +32,8 @@ import {
     canonicalProjectVersionEvidenceMemo,
     projectVersionEvidenceMessageHash
 } from './project-version-evidence-protocol'
-import {buildReleaseManifest, parseReleaseManifest} from './release-manifest'
-import {loadReleaseTree, publishProjectVersion} from './project-version-release'
+import {parseReleaseManifest} from './release-manifest'
+import {publishProjectVersion} from './project-version-release'
 import {POST as preparePost} from '@/app/api/admin/evidence/prepare/route'
 import {POST as syncPost} from '@/app/api/admin/evidence/sync/route'
 import {GET as publicGet} from '@/app/api/evidence/[transactionSignature]/route'
@@ -849,22 +849,7 @@ describe('project-version v3/v4 evidence boundaries with SQLite', () => {
         expect(response.status).toBe(200)
     })
 
-    it.each([3, 4] as const)('supports v%i signing, finality, public verification and manifest access rules', async schema => {
-        if (schema === 3) {
-            await client.noteContent.update({
-                where: {id: contentId},
-                data: {content: serializeDocument(legacyDocument('# Exact content'))}
-            })
-            const legacy = buildReleaseManifest((await loadReleaseTree(client, versionId))!, undefined, 3)
-            await client.projectVersion.update({
-                where: {id: versionId},
-                data: {
-                    manifestVersion: 3,
-                    releaseHash: legacy.hash!,
-                    releaseManifestJson: Buffer.from(legacy.bytes!).toString()
-                }
-            })
-        }
+    it.each([4] as const)('supports v%i signing, finality, public verification and manifest access rules', async schema => {
         const wallet = Keypair.generate()
         mocks.rpc.mockImplementation(async (_network: string, operation: (connection: unknown) => Promise<unknown>) => operation({
             getLatestBlockhash: async () => ({

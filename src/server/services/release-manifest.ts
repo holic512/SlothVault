@@ -2,14 +2,14 @@
  * @file release-manifest.ts
  * @project SlothVault
  * @module Content Integrity
- * @description Builds v4 credentials from canonical documents and verifies historic v3 credentials against sealed Markdown.
+ * @description Builds and verifies v4 credentials from canonical documents.
  * @logic Hash exact primary bodies and their named hierarchy, then bind the aggregate to a publication name snapshot without exposing bodies or database identities.
  * @dependencies node:crypto, document core
- * @index_tags manifest,sha256,content,release,migration
+ * @index_tags manifest,sha256,content,release
  * @author holic512
  */
 import {createHash} from 'node:crypto'
-import {frozenMarkdownSource, hasDocumentContent, parseStoredDocument, serializeDocument} from '@/modules/document/core'
+import {hasDocumentContent, parseStoredDocument, serializeDocument} from '@/modules/document/core'
 
 import {
     isReleaseManifestVersion,
@@ -79,7 +79,6 @@ export type ReleaseTreeSource = {
             isDeleted: boolean
             contents: Array<{
                 id: number
-                documentVersion: number
                 content: string
                 versionNote: string | null
                 isPrimary: boolean
@@ -127,15 +126,9 @@ export function issueCompare(left: ReleaseIssue, right: ReleaseIssue) {
     )
 }
 
-/** Null means a valid but empty primary body. Malformed or unsealed bodies cannot be signed. */
-export function releaseBodyDigest(body: { content: string; documentVersion: number }, schema: ReleaseManifestVersion) {
-    if (body.documentVersion !== 1) throw new Error('Unsupported document version')
+/** Null means a valid but empty primary body. Malformed bodies cannot be signed. */
+export function releaseBodyDigest(body: { content: string }) {
     const doc = parseStoredDocument(body.content)
-    if (schema === 3) {
-        const markdown = frozenMarkdownSource(doc)
-        if (markdown === null) throw new Error('Published v3 body is not sealed Markdown')
-        return markdown.trim() ? releaseManifestHash(markdown) : null
-    }
     return hasDocumentContent(doc) ? releaseManifestHash(serializeDocument(doc)) : null
 }
 
@@ -202,7 +195,7 @@ export function buildReleaseManifest(
                 )
             }
             try {
-                const hash = releaseBodyDigest(content, schema)
+                const hash = releaseBodyDigest(content)
                 if (hash !== null) return [{title: note.noteTitle, hash}]
                 issues.push(issue('NOTE_PRIMARY_EMPTY', 'content', content.id, 'Primary content must not be blank'))
             } catch {

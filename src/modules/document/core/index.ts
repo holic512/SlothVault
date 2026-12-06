@@ -3,7 +3,7 @@
  * @project SlothVault
  * @module Document core
  * @description Versioned document boundary, canonical storage and semantic projections.
- * @logic Validate structure against the trusted registry without executing providers; v3 can retain exact Markdown bytes.
+ * @logic Validate structure against the trusted registry without executing providers.
  * @dependencies zod, registry
  * @index_tags document,serialization,validation
  * @author holic512
@@ -17,12 +17,6 @@ export type DocMark = { type: keyof typeof markSchemas; attrs?: Attrs }
 export type DocNode = { type: NodeId; attrs?: Attrs; content?: DocNode[]; text?: string; marks?: DocMark[] }
 export type DocumentV1 = { version: 1; type: 'doc'; content: DocNode[] }
 export const emptyDocument = (): DocumentV1 => ({version: 1, type: 'doc', content: [{type: 'paragraph'}]})
-export const legacyDocument = (source: string): DocumentV1 => ({
-    version: 1,
-    type: 'doc',
-    content: [{type: 'markdownFragment', attrs: {source}}]
-})
-export const frozenMarkdownSource = (doc: DocumentV1): string | null => doc.content.length === 1 && doc.content[0].type === 'markdownFragment' ? String(doc.content[0].attrs!.source) : null
 const mark = z.strictObject({
     type: z.enum(Object.keys(markSchemas) as [DocMark['type'], ...DocMark['type'][]]),
     attrs: z.record(z.string(), z.unknown()).optional()
@@ -67,7 +61,7 @@ export const documentSchema = z.strictObject({
             if (!attrs.success) for (const err of attrs.error.issues) issue([...at, 'attrs', ...err.path.map(p => typeof p === 'number' ? p : String(p))], err.message)
             if ((n.type === 'text') !== (n.text !== undefined)) issue(at, 'Only text nodes carry non-empty text')
             chars += n.text?.length || 0
-            if (n.type === 'markdownFragment' || n.type === 'mermaid') chars += String(n.attrs?.source || '').length
+            if (n.type === 'mermaid') chars += String(n.attrs?.source || '').length
             if (n.marks?.length && (!inlineTypes.has(n.type) || model === 'text*' || new Set(n.marks.map(m => m.type)).size !== n.marks.length)) issue(at, 'Invalid marks')
             for (const [j, m] of (n.marks || []).entries()) if (!markSchemas[m.type].safeParse(m.attrs || {}).success) issue([...at, 'marks', j], 'Invalid mark attributes')
             if (!spec.content && n.content !== undefined) issue(at, 'Leaf cannot have children')
@@ -99,7 +93,6 @@ export function visitDocument(doc: DocumentV1, fn: (node: DocNode) => void) {
 export function nodeText(n: DocNode): string {
     if (n.type === 'text') return n.text!
     if (n.type === 'hardBreak') return '\n'
-    if (n.type === 'markdownFragment') return String(n.attrs!.source)
     if (n.type === 'image' || n.type === 'attachment') return String(n.attrs?.alt || n.attrs?.label || '')
     if (!n.content) return ''
     return n.content.map(nodeText).join(nodes[n.type].content === 'inline*' || n.type === 'codeBlock' ? '' : '\n')
@@ -112,7 +105,7 @@ export function documentText(doc: DocumentV1) {
 export function hasDocumentContent(doc: DocumentV1): boolean {
     let meaningful = false;
     visitDocument(doc, n => {
-        if (['echarts', 'counter', 'mermaid', 'image', 'attachment', 'horizontalRule'].includes(n.type) || n.text?.trim() || n.type === 'markdownFragment' && String(n.attrs!.source).trim()) meaningful = true
+        if (['echarts', 'counter', 'mermaid', 'image', 'attachment', 'horizontalRule'].includes(n.type) || n.text?.trim()) meaningful = true
     });
     return meaningful
 }

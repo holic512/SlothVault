@@ -8,7 +8,7 @@
  * @index_tags document,markdown,import,paste
  * @author holic512
  */
-import type {Definition, FootnoteDefinition, ListItem, PhrasingContent, Root, RootContent, TableCell} from 'mdast'
+import type {Definition, ListItem, PhrasingContent, Root, RootContent, TableCell} from 'mdast'
 import {createMarkdownParser, directiveConfiguration} from '@/lib/markdown/processor'
 import {directiveSchemas, type DirectiveId, parseConfiguration} from '@/lib/markdown/contract'
 import {type DocMark, type DocNode, documentSchema, type DocumentV1, emptyDocument} from '../../core'
@@ -21,27 +21,15 @@ export function fromMarkdown(source: string): DocumentV1 {
     if (!source.trim()) return emptyDocument()
     const tree: Root = createMarkdownParser().parse(source)
     const definitions = new Map<string, Definition>()
-    const footnotes = new Map<string, FootnoteDefinition>()
     function index(n: RootContent | Root) {
         if (n.type === 'definition' && !definitions.has(n.identifier)) definitions.set(n.identifier, n)
-        if (n.type === 'footnoteDefinition' && !footnotes.has(n.identifier)) footnotes.set(n.identifier, n)
         if ('children' in n) n.children.forEach(index)
     }
     index(tree)
     const raw = (n: RootContent) => source.slice(n.position!.start.offset!, n.position!.end.offset!)
-    function fragment(n: RootContent): DocNode {
-        // A fragment is rendered independently. Bring only definitions referenced outside its own source span.
-        const needed = new Set<RootContent>()
-        function collect(child: RootContent) {
-            const def = child.type === 'footnoteReference' ? footnotes.get(child.identifier)
-                : child.type === 'linkReference' || child.type === 'imageReference' ? definitions.get(child.identifier) : undefined
-            if (def && !needed.has(def) && !(def.position!.start.offset! >= n.position!.start.offset! && def.position!.end.offset! <= n.position!.end.offset!)) {
-                needed.add(def); collect(def)
-            }
-            if ('children' in child) child.children.forEach(collect)
-        }
-        collect(n)
-        return {type: 'markdownFragment', attrs: {source: [n, ...needed].map(raw).join('\n\n')}}
+    function fallbackBlock(n: RootContent): DocNode {
+        const text = raw(n).trim()
+        return withChildren('codeBlock', text ? [{type: 'text', text}] : [], {language: 'markdown'})
     }
 
     function inline(nodes: PhrasingContent[], marks: DocMark[] = []): DocNode[] {
@@ -141,9 +129,9 @@ export function fromMarkdown(source: string): DocumentV1 {
                     return withChildren(type, items, attrs)
                 }
             }
-        } catch { /* Invalid or richer syntax belongs to the sanitized compatibility reader. */
+        } catch { /* Unsupported syntax degrades to a literal Markdown code block. */
         }
-        return fragment(n)
+        return fallbackBlock(n)
     }
 
     const content = tree.children.filter(n => n.type !== 'definition').map(n => {
@@ -152,7 +140,7 @@ export function fromMarkdown(source: string): DocumentV1 {
             version: 1,
             type: 'doc',
             content: [converted]
-        }).success ? converted : fragment(n)
+        }).success ? converted : fallbackBlock(n)
     })
     return content.length ? documentSchema.parse({version: 1, type: 'doc', content}) : emptyDocument()
 }

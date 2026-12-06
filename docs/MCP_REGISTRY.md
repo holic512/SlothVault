@@ -2,7 +2,7 @@
 
 <!-- GENERATED FILE: run `npm run mcp:docs` after changing MCP declarations. -->
 
-Tool count: **70** (host tools; enabled plugins contribute additional namespaced tools at runtime)
+Tool count: **69** (host tools; enabled plugins contribute additional namespaced tools at runtime)
 
 | Tool | Domain | Risk | Idempotency | Resource permission |
 | --- | --- | --- | --- | --- |
@@ -12,7 +12,6 @@ Tool count: **70** (host tools; enabled plugins contribute additional namespaced
 | `admin.membership.level.list` | `admin.membership.level` | read | idempotent | - |
 | `admin.user.membership.get` | `admin.user.membership` | read | idempotent | - |
 | `admin.points.transaction.list` | `admin.points.transaction` | read | idempotent | - |
-| `admin.gift_card.batch.list` | `admin.gift_card.batch` | read | idempotent | - |
 | `admin.evidence.list` | `admin.evidence` | read | idempotent | - |
 | `admin.evidence.get` | `admin.evidence` | read | idempotent | - |
 | `admin.settings.get` | `admin.settings` | read | idempotent | - |

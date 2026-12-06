@@ -18,7 +18,6 @@ import {
     type PluginManifest,
     pluginManifestSchema
 } from '@slothvault/plugin-sdk/protocol'
-import {retireLegacyGiftCards} from './retirement'
 import {prisma} from '@/server/prisma'
 import {HttpError} from '@/server/http/errors'
 import {
@@ -73,7 +72,6 @@ export async function initializePlugins() {
     if (process.env.NEXT_PHASE === 'phase-production-build') return
     if (!runtime.slothVaultPluginsReady) {
         runtime.slothVaultPluginsReady = (async () => {
-            await retireLegacyGiftCards()
             for (const operation of await prisma.pluginOperation.findMany({
                 where: {status: 'RUNNING'},
                 orderBy: {id: 'asc'}

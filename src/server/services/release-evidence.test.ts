@@ -75,7 +75,7 @@ describe('release evidence durable submission', () => {
             credential: {
                 id: 9,
                 subjectType: 'PROJECT_VERSION',
-                subjectManifestVersion: 3,
+                subjectManifestVersion: 4,
                 projectVersionId: 1,
                 subjectHash: 'a'.repeat(64),
                 network: 'devnet',
@@ -113,7 +113,7 @@ describe('release evidence durable submission', () => {
         )
         mocks.prisma.releaseCredential.findUnique.mockResolvedValue({
             id: 9,
-            subjectType: 'PROJECT_VERSION', subjectManifestVersion: 3, projectVersionId: 1, subjectHash: 'a'.repeat(64),
+            subjectType: 'PROJECT_VERSION', subjectManifestVersion: 4, projectVersionId: 1, subjectHash: 'a'.repeat(64),
             network: 'devnet',
             status: CREDENTIAL_STATUS.FINALIZED,
             transactionSignature: bs58.encode(transaction.signature!),
@@ -133,7 +133,7 @@ describe('release evidence durable submission', () => {
     it('never downgrades an already finalized credential when historical RPC data is unavailable', async () => {
         const finalized = {
             id: 9,
-            subjectType: 'PROJECT_VERSION', subjectManifestVersion: 3, projectVersionId: 1, subjectHash: 'a'.repeat(64),
+            subjectType: 'PROJECT_VERSION', subjectManifestVersion: 4, projectVersionId: 1, subjectHash: 'a'.repeat(64),
             network: 'mainnet',
             status: CREDENTIAL_STATUS.FINALIZED,
             transactionSignature: 'finalized-signature',

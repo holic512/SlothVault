@@ -53,12 +53,12 @@ describe('native Markdown import', () => {
             }).success,
         ).toBe(false)
     })
-    it('preserves only the unsupported local block and any external definitions it needs', () => {
+    it('degrades unsupported blocks into literal markdown code blocks without legacy fragments', () => {
         const source =
             '# 原生\n\n:::unknown\n\nA [ref][target]\n\n:::\n\n<div data-x="a">Keep</div>\n\n## Native\n\n[target]: /example'
         const doc = fromMarkdown(source)
-        expect(doc.content.map((n) => n.type)).toEqual(['heading', 'markdownFragment', 'markdownFragment', 'heading'])
-        expect(doc.content[1].attrs?.source).toContain('[target]: /example')
-        expect(doc.content[2].attrs?.source).toBe('<div data-x="a">Keep</div>')
+        expect(doc.content.map((n) => n.type)).toEqual(['heading', 'codeBlock', 'codeBlock', 'heading'])
+        expect(doc.content[1].attrs?.language).toBe('markdown')
+        expect(doc.content[2].content?.[0].text).toBe('<div data-x="a">Keep</div>')
     })
 })

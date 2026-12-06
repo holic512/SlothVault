@@ -46,7 +46,7 @@ describe('explicit multi-wallet login', () => {
         expect(first.user).toMatchObject({
             passwordConfigured: false,
             role: 'USER',
-            walletAddress: wallet.publicKey.toBase58()
+            wallets: [wallet.publicKey.toBase58()]
         })
         expect(first.user.id).toBe(second.user.id)
         expect(await fixture.client.userWallet.count()).toBe(1)

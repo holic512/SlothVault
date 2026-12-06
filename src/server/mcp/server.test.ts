@@ -332,8 +332,6 @@ describe('administrator MCP server', () => {
             status: 1,
             allowedMembershipLevelIds: [],
             allowedMembershipLevels: [],
-            requiredMembershipLevelId: null,
-            requiredMembershipLevel: null,
             publishedAt: timestamp,
             createdAt: timestamp,
             updatedAt: timestamp,
@@ -428,7 +426,7 @@ describe('administrator MCP server', () => {
             'content.file.list', 'content.file.get', 'content.file.upload',
             'admin.dashboard.get', 'admin.user.list', 'admin.user.get',
             'admin.membership.level.list', 'admin.user.membership.get',
-            'admin.points.transaction.list', 'admin.gift_card.batch.list',
+            'admin.points.transaction.list',
             'admin.evidence.list', 'admin.evidence.get', 'admin.settings.get', 'admin.system.update.get',
         ])
         expect(names).not.toContain('admin_project_list')
@@ -582,8 +580,6 @@ describe('administrator MCP server', () => {
             status: 1,
             allowedMembershipLevelIds: [],
             allowedMembershipLevels: [],
-            requiredMembershipLevelId: null,
-            requiredMembershipLevel: null,
             publishedAt: timestamp,
             createdAt: timestamp,
             updatedAt: timestamp,
@@ -728,9 +724,8 @@ describe('administrator MCP server', () => {
             role: 'USER',
             status: 1,
             pointsBalance: 80,
-            walletAddress: null,
+            wallets: [],
             createdAt: timestamp,
-            currentMembership: null,
             activeMemberships: [],
         }
         mocks.listUsers.mockResolvedValue({list: [user], total: 1})
@@ -1119,7 +1114,7 @@ describe('SDK protocol simulation through the /mcp route', () => {
             await client.connect(transport)
             expect(client.getServerVersion()).toEqual({name: 'slothvault-admin-mcp', version: '6.0.0'})
             expect(client.getInstructions()).toBe(ADMIN_MCP_INSTRUCTIONS)
-            expect((await client.listTools()).tools).toHaveLength(70)
+            expect((await client.listTools()).tools).toHaveLength(69)
             expect((await client.listPrompts()).prompts).toHaveLength(4)
             expect((await client.listResourceTemplates()).resourceTemplates).toHaveLength(1)
             expect((await client.listResources()).resources).toEqual([])

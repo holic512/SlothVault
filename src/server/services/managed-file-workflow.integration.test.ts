@@ -15,7 +15,6 @@ import {createAdminArticle, updateAdminArticle} from './admin-articles'
 import {createNoteContent, updateNoteContent} from './admin-notes'
 import {createProjectHome, createSystemHomepage, updateSystemHomepage} from './admin-content'
 import {assertManagedContentFiles} from './file-references'
-import {upgradeFileClassifications} from '@/server/database/file-classification-upgrade'
 import {exportDatabaseBackup} from './admin-backup/database-export'
 import {DATABASE_BACKUP_VERSION} from './admin-backup/constants'
 import {parseDatabaseImportPayload} from './admin-backup/database-validation'
@@ -221,29 +220,6 @@ describe('managed file classification and upload-before-content writes', () => {
                 sourceId: body.id
             }
         })).toBe(1)
-    })
-
-    it('upgrades legacy images once without changing paths, IDs or source bytes', async () => {
-        const files = []
-        for (const [type, name] of [['ArticleAttachment', 'a.PNG'], ['NoteAttachment', 'b.webp'], ['NoteAttachment', 'source.zip'], ['ArticleImage', 'new.png']] as const) {
-            files.push(await fixture.client.fileManagement.create({
-                data: {
-                    originalName: name,
-                    fileName: name,
-                    filePath: `uploads/legacy/${name}`,
-                    fileSize: 1n,
-                    businessType: type
-                }
-            }))
-        }
-        const content = '![legacy](/uploads/legacy/a.PNG)\r\n'
-        const article = await fixture.client.article.create({data: {title: 'Legacy', content, documentVersion: 0}})
-        expect(await upgradeFileClassifications(fixture.client)).toEqual({updated: 2})
-        expect(await upgradeFileClassifications(fixture.client)).toEqual({updated: 0})
-        const updated = await fixture.client.fileManagement.findMany({orderBy: {id: 'asc'}})
-        expect(updated.map((file) => file.businessType)).toEqual(['ArticleImage', 'NoteImage', 'NoteAttachment', 'ArticleImage'])
-        expect(updated.map((file) => [file.id, file.filePath])).toEqual(files.map((file) => [file.id, file.filePath]))
-        expect((await fixture.client.article.findUniqueOrThrow({where: {id: article.id}})).content).toBe(content)
     })
 
     it('applies the same validation to homepage writes and rolls failed updates back', async () => {

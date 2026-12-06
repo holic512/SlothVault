@@ -23,7 +23,6 @@ const updateArticleSchema = z.object({
     cover: z.unknown().optional(),
     content: z.unknown().optional(),
     allowedMembershipLevelIds: z.array(z.number().int().positive().safe()).max(1000).optional(),
-    requiredMembershipLevelId: z.number().int().positive().safe().nullable().optional(),
 })
 
 export const dynamic = 'force-dynamic'

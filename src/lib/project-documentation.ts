@@ -119,12 +119,6 @@ export const applyDocumentationDraftSchema = z.strictObject({
 
 export type DocumentationState = z.infer<typeof documentationStateSchema>
 
-export type SourceBaseline = z.infer<typeof sourceBaselineSchema>
-
-export type DocumentationChange = z.infer<typeof documentationChangeSchema>
-
-export type ApplyDocumentationDraft = z.infer<typeof applyDocumentationDraftSchema>
-
 export function emptyDocumentationState(): DocumentationState {
     return {
         schemaVersion: 1,
@@ -186,7 +180,7 @@ export function changelogContainsVersion(content: string | DocumentV1, version: 
     if (typeof content !== 'string') {
         let found = false
         visitDocument(content, n => {
-            if (n.type === 'heading' && changelogContainsVersion('# ' + nodeText(n), version) || n.type === 'markdownFragment' && changelogContainsVersion(String(n.attrs!.source), version)) found = true
+            if (n.type === 'heading' && changelogContainsVersion('# ' + nodeText(n), version)) found = true
         })
         return found
     }
@@ -238,7 +232,7 @@ export function remapDocumentationLinks(
 ): string {
     const links = documentLinks(parseStoredDocument(content))
     const replacements = new Map<string, string>()
-    const legacy = new RegExp(`^/(?:preview/)?project/${projectId}/v/${sourceId}/docs/([0-9]+)$`)
+    const previewRoute = new RegExp(`^/preview/project/${projectId}/v/${sourceId}/docs/([0-9]+)$`)
     for (const url of links.urls) {
         let local = url
         if (/^https?:\/\//.test(url)) {
@@ -257,7 +251,7 @@ export function remapDocumentationLinks(
             const target = publicRoutes.get(path)
             if (target) replacements.set(url, target + suffix)
         } else {
-            const match = legacy.exec(path), id = match ? noteIds.get(Number(match[1])) : undefined
+            const match = previewRoute.exec(path), id = match ? noteIds.get(Number(match[1])) : undefined
             if (id !== undefined) replacements.set(url, `/preview/project/${projectId}/v/${targetId}/docs/${id}${suffix}`)
         }
     }

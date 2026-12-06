@@ -1,10 +1,12 @@
-import {frozenMarkdownSource, legacyDocument, parseStoredDocument, serializeDocument} from '@/modules/document/core'
+import {parseStoredDocument, serializeDocument} from '@/modules/document/core'
+import {documentLinks} from '@/modules/document/interop/links'
+import {fromMarkdown} from '@/modules/document/interop/markdown'
 import {afterEach, describe, expect, it, vi} from 'vitest'
 import {
     applyDocumentationDraftSchema,
     changelogContainsVersion,
     remapDocumentationLinks,
-    sourceBaselineSchema
+    sourceBaselineSchema,
 } from './project-documentation'
 
 afterEach(() => vi.unstubAllEnvs())
@@ -13,12 +15,12 @@ describe('documentation contracts', () => {
         expect(sourceBaselineSchema.safeParse({
             repositoryIdentity: 'https://account:secret@host/repo',
             version: '1.0.0',
-            commit: 'a'.repeat(40)
+            commit: 'a'.repeat(40),
         }).success).toBe(false)
         expect(applyDocumentationDraftSchema.safeParse({
             projectVersionId: '1',
             expectedRevision: 0,
-            changes: [{type: 'note', key: 'x', sourcePaths: ['../secret']}]
+            changes: [{type: 'note', key: 'x', sourcePaths: ['../secret']}],
         }).success).toBe(false)
     })
     it('matches exact changelog entries outside examples or comments', () => {
@@ -27,18 +29,32 @@ describe('documentation contracts', () => {
         expect(changelogContainsVersion('## 1.0.01', '1.0.0')).toBe(false)
         expect(changelogContainsVersion('```markdown\n## 1.0.0\n```\n<!--\n## 1.0.0\n-->', '1.0.0')).toBe(false)
     })
-    it('remaps relative links without rewriting examples or other instances', () => {
-        const link = '[Guide](/project/1/v/2/docs/3)'
-        const source = `${link}\n\`\`${link}\`\`\n~~~markdown\n${link}\n~~~\n[Other](https://example.invalid/project/1/v/2/docs/3)`
-        const result = frozenMarkdownSource(parseStoredDocument(remapDocumentationLinks(serializeDocument(legacyDocument(source)), 1, 2, 5, new Map([[3, 7]]))))!
-        expect(result.split('\n')[0]).toBe('[Guide](/preview/project/1/v/5/docs/7)')
-        expect(result).toContain('~~~markdown\n' + link + '\n~~~')
-        expect(result).toContain('`' + '`' + link + '`' + '`')
-        expect(result).toContain('[Other](https://example.invalid/project/1/v/2/docs/3)')
+    it('remaps preview links without rewriting examples or other instances', () => {
+        const link = '[Guide](/preview/project/1/v/2/docs/3)'
+        const source = `${link}\n\n\`${link}\`\n\n\`\`\`markdown\n${link}\n\`\`\`\n\n[Other](https://example.invalid/preview/project/1/v/2/docs/3)`
+        const remapped = parseStoredDocument(remapDocumentationLinks(serializeDocument(fromMarkdown(source)), 1, 2, 5, new Map([[3, 7]])))
+        expect(documentLinks(remapped).urls).toEqual([
+            '/preview/project/1/v/5/docs/7',
+            'https://example.invalid/preview/project/1/v/2/docs/3',
+        ])
     })
-    it('remaps same-origin absolute source links and preserves external links and suffixes', () => {
+    it('remaps public route mappings and same-origin absolute links while preserving suffixes', () => {
         vi.stubEnv('NEXT_PUBLIC_SITE_ORIGIN', 'https://vault.example')
-        const source = '[Local](https://vault.example/project/1/v/2/docs/3?x=1#part) [Other](https://other.example/project/1/v/2/docs/3)'
-        expect(frozenMarkdownSource(parseStoredDocument(remapDocumentationLinks(serializeDocument(legacyDocument(source)), 1, 2, 5, new Map([[3, 7]]), new Map([['/project/1/v/2/docs/3', '/project/public-clone']]))))).toBe('[Local](/project/public-clone?x=1#part) [Other](https://other.example/project/1/v/2/docs/3)')
+        const source = '[Local](/project/p-pub/v/v-pub/docs/n-pub?tab=1#top) [Full](https://vault.example/project/p-pub/v/v-pub/docs/n-pub#end) [Ext](https://other.example/project/p-pub/v/v-pub/docs/n-pub)'
+        const remapped = parseStoredDocument(
+            remapDocumentationLinks(
+                serializeDocument(fromMarkdown(source)),
+                1,
+                2,
+                5,
+                new Map([[3, 7]]),
+                new Map([['/project/p-pub/v/v-pub/docs/n-pub', '/project/public-clone']]),
+            ),
+        )
+        expect(documentLinks(remapped).urls).toEqual([
+            '/project/public-clone?tab=1#top',
+            '/project/public-clone#end',
+            'https://other.example/project/p-pub/v/v-pub/docs/n-pub',
+        ])
     })
 })

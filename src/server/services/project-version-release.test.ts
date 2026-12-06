@@ -1,4 +1,4 @@
-import {emptyDocument, legacyDocument, serializeDocument} from '@/modules/document/core'
+import {emptyDocument, serializeDocument} from '@/modules/document/core'
 import {fromMarkdown} from '@/modules/document/interop/markdown'
 import {parseReleaseManifest, releaseBodyDigest} from './release-manifest'
 import {createHash} from 'node:crypto'
@@ -49,7 +49,7 @@ function source(): ReleaseTreeSource {
                         isDeleted: false,
                         contents: [{
                             id: 300,
-                            documentVersion: 1, content: serializeDocument(legacyDocument(originals[0])),
+                            content: serializeDocument(fromMarkdown(originals[0])),
                             versionNote: null,
                             isPrimary: true,
                             status: 1,
@@ -73,7 +73,7 @@ function source(): ReleaseTreeSource {
                         isDeleted: false,
                         contents: [{
                             id: 301,
-                            documentVersion: 1, content: serializeDocument(legacyDocument(originals[1])),
+                            content: serializeDocument(fromMarkdown(originals[1])),
                             versionNote: 'v2',
                             isPrimary: true,
                             status: 1,
@@ -94,32 +94,13 @@ function source(): ReleaseTreeSource {
     }
 }
 
-describe('project release manifests v3/v4', () => {
-    it('emits fixed UTF-8 JSON bytes with exact quotes, CRLF, and UTF-8 ordering', () => {
-        const built = buildReleaseManifest(source(), undefined, 3)
-        const sha = (text: string) => createHash('sha256').update(text, 'utf8').digest('hex')
-        const notes = source().categories.slice(0, 2).map((category, i) => ({
-            name: category.categoryName,
-            notes: [{title: '文档', hash: sha(originals[i])}]
-        })).sort((a, b) => Buffer.compare(Buffer.from(JSON.stringify(a.notes)), Buffer.from(JSON.stringify(b.notes))))
-        const expected = JSON.stringify({
-            schema: 3,
-            projectName: '项目',
-            version: '版本 "一"',
-            contentHash: sha(JSON.stringify({schema: 3, categories: notes}))
-        })
-
-        expect(Buffer.from(built.bytes!).toString('utf8')).toBe(expected)
-        expect(built.hash).toBe(createHash('sha256').update(expected, 'utf8').digest('hex'))
-    })
-
-    it('uses the v4 domain and canonical DocumentV1 bytes, not raw JSON ordering or projected Markdown', () => {
+describe('project release manifests v4', () => {
+    it('uses the v4 domain and canonical DocumentV1 bytes, not raw JSON ordering', () => {
         const tree = source(), doc = fromMarkdown('# Native'), canonical = serializeDocument(doc)
         const body = tree.categories[0].noteInfos[0].contents[0]
         body.content = JSON.stringify(doc, null, 2)
         const sha = (value: string) => createHash('sha256').update(value, 'utf8').digest('hex')
-        expect(releaseBodyDigest(body, 4)).toBe(sha(canonical))
-        expect(() => releaseBodyDigest(body, 3)).toThrow(/sealed/)
+        expect(releaseBodyDigest(body)).toBe(sha(canonical))
         tree.categories = [tree.categories[0]]
         const hash = sha(JSON.stringify({
             schema: 4,
@@ -130,9 +111,7 @@ describe('project release manifests v3/v4', () => {
         body.content = canonical
         expect(buildReleaseManifest(tree).hash).toBe(sha(manifest))
         expect(() => parseReleaseManifest(manifest, 3)).toThrow()
-        for (const invalid of [{...body, content: 'raw Markdown'}, {...body, documentVersion: 0}]) {
-            expect(() => releaseBodyDigest(invalid, 4)).toThrow()
-        }
+        expect(() => releaseBodyDigest({...body, content: 'raw Markdown'})).toThrow()
     })
 
     it('is stable after every database ID is remapped', () => {
@@ -172,11 +151,17 @@ describe('project release manifests v3/v4', () => {
         const note = baseline.categories[0].noteInfos[0]
         baseline.categories[0].noteInfos.push(structuredClone(note))
         expect(buildReleaseManifest(baseline).hash).not.toBe(buildReleaseManifest(changed).hash)
-        for (const suffix of [' ', '\n', '![image](/new-link.png)']) {
+        for (const suffix of ['!', '\n\nMore', '\n\n![image](/new-link.png)']) {
             const modified = source()
-            modified.categories[0].noteInfos[0].contents[0].content = serializeDocument(legacyDocument(originals[0] + suffix))
+            modified.categories[0].noteInfos[0].contents[0].content = serializeDocument(fromMarkdown(originals[0] + suffix))
             expect(buildReleaseManifest(modified).hash).not.toBe(buildReleaseManifest(source()).hash)
         }
+        const trailingSpace = source()
+        const docWithTrailingSpace = fromMarkdown(originals[0])
+        const firstParagraph = docWithTrailingSpace.content[0] as {content: Array<{type: string; text?: string}>}
+        firstParagraph.content[0].text = `${firstParagraph.content[0].text ?? ''} `
+        trailingSpace.categories[0].noteInfos[0].contents[0].content = serializeDocument(docWithTrailingSpace)
+        expect(buildReleaseManifest(trailingSpace).hash).not.toBe(buildReleaseManifest(source()).hash)
     })
 
     it('binds category and note names and keeps a project name snapshot separate from the aggregate', () => {
@@ -206,9 +191,9 @@ describe('project release manifests v3/v4', () => {
         expect(buildReleaseManifest(renamed, '项目').hash).toBe(baseline.hash)
         renamed.version = 'next'
         expect(buildReleaseManifest(renamed).manifest?.contentHash).toBe(baseline.manifest?.contentHash)
-        const hashes = ['é', 'e\u0301', '原文\r\n', '原文\n'].map(body => {
-            const tree = source();
-            tree.categories[0].noteInfos[0].contents[0].content = serializeDocument(legacyDocument(body))
+        const hashes = ['é', 'e\u0301', '原文 A', '原文 B'].map(body => {
+            const tree = source()
+            tree.categories[0].noteInfos[0].contents[0].content = serializeDocument(fromMarkdown(body))
             return buildReleaseManifest(tree).hash
         })
         expect(new Set(hashes).size).toBe(4)
@@ -233,7 +218,7 @@ describe('project release manifests v3/v4', () => {
         changed.categories[2].categoryName = '任意变化'
         changed.categories[0].noteInfos[0].contents.push({
             id: 999,
-            documentVersion: 1, content: serializeDocument(fromMarkdown('附件字节与非主正文不在 manifest 中')),
+            content: serializeDocument(fromMarkdown('附件字节与非主正文不在 manifest 中')),
             versionNote: 'history',
             isPrimary: false,
             status: 1,

@@ -38,20 +38,12 @@ import {
     UPDATE_ANNOTATIONS,
 } from './common'
 
-const membershipSummarySchema = z.object({
-    id: decimalIdSchema,
-    name: z.string(),
-    rank: z.number().int(),
-}).nullable()
-
 const articleListOutputSchema = z.object({
     id: decimalIdSchema,
     title: z.string(),
     summary: z.string().nullable(),
     cover: z.string().nullable(),
     status: z.number().int(),
-    requiredMembershipLevelId: decimalIdSchema.nullable(),
-    requiredMembershipLevel: membershipSummarySchema,
     allowedMembershipLevelIds: z.array(decimalIdSchema),
     allowedMembershipLevels: z.array(z.object({
         id: decimalIdSchema,

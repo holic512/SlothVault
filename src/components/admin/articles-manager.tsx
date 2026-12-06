@@ -29,7 +29,6 @@ type ArticleListItem = {
     summary: string | null
     cover: string | null
     status: number
-    requiredMembershipLevelId: string | null
     allowedMembershipLevels: Array<{ id: string; name: string; rank: number; status: number }>
     publishedAt: string | null
     createdAt: string

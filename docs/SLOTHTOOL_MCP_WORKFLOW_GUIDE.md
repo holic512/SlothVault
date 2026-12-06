@@ -71,8 +71,7 @@ slothtool slothvault skill update
 独立安装/更新，不绑定原生连接。历史迁移与数据保留见 [集成架构](../integrations/ARCHITECTURE.md#退役和本地遗留数据)
 。契约见 [集成协议](../integrations/PROTOCOL.md)。
 
-正文哈希的字节规则、元数据边界和数据库升级方式参见 [Document v1 与 Manifest v4](./DOCUMENT_MODULES.md)
-和 [历史 v3](./RELEASE_MANIFEST_V3.md)。
+正文哈希的字节规则与元数据边界参见 [Document v1 与 Manifest v4](./DOCUMENT_MODULES.md)。
 
 ## 委托项目工作流
 

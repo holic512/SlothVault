@@ -2,7 +2,6 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {
     activeMembershipsFromGrants,
     MEMBERSHIP_GRANT_SOURCE,
-    membershipSummaryFromGrants,
     purchaseMembership,
     replaceManagedUserMembership,
     revokeManagedUserMembership,
@@ -74,27 +73,6 @@ describe('membership entitlements', () => {
         vi.useRealTimers()
     })
 
-    it('selects the highest active grant and falls back after a higher grant expires', () => {
-        const permanentBasic = grant({
-            id: 1,
-            membershipLevelId: 1,
-            expiresAt: null,
-            membershipLevel: level({id: 1, name: 'Basic', rank: 1}),
-        })
-        const temporaryVip = grant()
-        const expiredElite = grant({
-            id: 3,
-            expiresAt: new Date('2026-08-26T00:00:00.000Z'),
-            membershipLevel: level({id: 3, name: 'Elite', rank: 3}),
-        })
-
-        expect(membershipSummaryFromGrants([permanentBasic, temporaryVip, expiredElite], now)).toMatchObject({
-            id: '2', name: 'VIP', rank: 2, expiresAt: later,
-        })
-        expect(membershipSummaryFromGrants([permanentBasic, temporaryVip], new Date('2026-09-11T00:00:00.000Z')))
-            .toMatchObject({id: '1', name: 'Basic', rank: 1, expiresAt: null})
-    })
-
     it('purchases a different type atomically without inheriting another type expiry', async () => {
         const basicGrant = grant({
             id: 1,
@@ -112,7 +90,7 @@ describe('membership entitlements', () => {
 
         await expect(purchaseMembership({userId: 8, membershipLevelId: 2})).resolves.toMatchObject({
             pointsBalance: 50,
-            membership: {id: '2', rank: 2},
+            activeMemberships: expect.arrayContaining([expect.objectContaining({id: '2', rank: 2})]),
         })
         expect(mocks.transaction.membershipGrant.create).toHaveBeenCalledWith(expect.objectContaining({
             data: expect.objectContaining({
@@ -209,7 +187,7 @@ describe('membership entitlements', () => {
 
         await expect(purchaseMembership({userId: 8, membershipLevelId: 1})).resolves.toMatchObject({
             pointsBalance: 70,
-            membership: {id: '1', rank: 1},
+            activeMemberships: [expect.objectContaining({id: '1', rank: 1})],
             grant: {id: '10', pointsCost: 10},
         })
         expect(mocks.transaction.membershipGrant.create).toHaveBeenCalledTimes(1)

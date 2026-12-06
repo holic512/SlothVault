@@ -160,11 +160,3 @@ export function getDatabaseClient() {
 export async function disconnectDatabaseClient(client: AppPrismaClient) {
     await client.$disconnect()
 }
-
-export async function resetActiveDatabaseClientForTests() {
-    if (globalForDatabase.slothVaultPrisma) {
-        await globalForDatabase.slothVaultPrisma.$disconnect()
-    }
-    globalForDatabase.slothVaultPrisma = undefined
-    globalForDatabase.slothVaultPrismaProvider = undefined
-}

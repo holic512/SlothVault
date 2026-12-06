@@ -144,9 +144,9 @@ describe('admin dashboard service', () => {
         expect(result.overview.files).toMatchObject({total: 0, totalSizeBytes: 0n, byType: []})
         expect(result.overview.blockchain.evidence).toEqual({total: 5, finalized: 2, failed: 1, pending: 2})
         expect(mocks.prisma.releaseCredential.count.mock.calls.map(([input]) => input.where)).toEqual([
-            {subjectType: 'PROJECT_VERSION', subjectManifestVersion: {in: [3, 4]}},
-            {subjectType: 'PROJECT_VERSION', subjectManifestVersion: {in: [3, 4]}, status: 2},
-            {subjectType: 'PROJECT_VERSION', subjectManifestVersion: {in: [3, 4]}, status: -1},
+            {subjectType: 'PROJECT_VERSION', subjectManifestVersion: {in: [4]}},
+            {subjectType: 'PROJECT_VERSION', subjectManifestVersion: {in: [4]}, status: 2},
+            {subjectType: 'PROJECT_VERSION', subjectManifestVersion: {in: [4]}, status: -1},
         ])
         expect(result.health).toEqual({
             projectUtilization: 0,

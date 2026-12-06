@@ -419,14 +419,6 @@ export async function deleteAdminNote(id: number) {
     await deleteTrashItem('note', id)
 }
 
-export async function requireActiveCategory(categoryId: number) {
-    const category = await prisma.category.findFirst({
-        where: {id: categoryId, isDeleted: false, projectVersion: {isDeleted: false, project: {isDeleted: false}}},
-    })
-    if (!category) throw new HttpError('Category not found', 404, 404)
-    return category
-}
-
 export async function requireActiveNoteInfo(noteInfoId: number) {
     const noteInfo = await prisma.noteInfo.findFirst({
         where: {

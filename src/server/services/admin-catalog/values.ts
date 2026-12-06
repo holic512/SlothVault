@@ -74,14 +74,6 @@ export function legacyBoolean(value: unknown): boolean {
   return value === '1' || value.toLowerCase() === 'true'
 }
 
-export function optionalLegacyBoolean(value: unknown): boolean | null {
-  if (typeof value === 'boolean') return value
-  if (typeof value !== 'string') return null
-  if (value === '1' || value.toLowerCase() === 'true') return true
-  if (value === '0' || value.toLowerCase() === 'false') return false
-  return null
-}
-
 export function pagination(searchParams: URLSearchParams) {
   const page = Math.max(1, integerValue(searchParams.get('page'), 1))
   const pageSize = Math.min(100, Math.max(1, integerValue(searchParams.get('pageSize'), 10)))

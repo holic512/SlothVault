@@ -2,18 +2,13 @@
  * @file migrations.ts
  * @project SlothVault
  * @module Database Bootstrap
- * @description Applies the committed provider migration set for installation and safe runtime upgrades.
- * @logic Clear explicitly retired host business data transactionally before migration, map the validated provider to a fixed schema path, pass credentials only through a child environment, run migrate deploy, then advance the installation marker only after every committed migration succeeds.
+ * @description Applies the committed provider migration set for installation and schema updates.
+ * @logic Map the validated provider to a fixed schema path, pass credentials only through a child environment, run migrate deploy, then advance the installation marker only after every committed migration succeeds.
  * @dependencies node:child_process, Prisma CLI, database/connection-url, database/client, schema-version
  * @index_tags prisma,migrate-deploy,installer,upgrade,subprocess,tls
  * @author holic512
  */
 import 'server-only'
-import {backfillUserAttribution} from '@/server/services/user-deletion'
-import {clearRetiredHostTables} from './legacy-business-preflight'
-import {upgradeDocumentBodies} from './document-upgrade'
-import {upgradeFileClassifications} from './file-classification-upgrade'
-import {rebuildFileReferences} from '@/server/services/file-references'
 
 import {type ChildProcess, spawn} from 'node:child_process'
 import {randomBytes} from 'node:crypto'
@@ -98,14 +93,6 @@ export function waitForMigrationProcessExit(
 }
 
 export async function deployInitialDatabaseSchema(connection: DatabaseConnectionInput) {
-    // Shared by installation and upgrade; preserve published migration checksums.
-    const preflightClient = createDatabaseClient(connection)
-    try {
-        await clearRetiredHostTables(preflightClient, connection.provider)
-    } finally {
-        await disconnectDatabaseClient(preflightClient)
-    }
-
     const caPem = connection.provider === 'sqlite' ? undefined : connection.config.caPem
     const caPath = caPem
         ? resolve(
@@ -183,12 +170,6 @@ export async function upgradeConfiguredDatabaseSchema(connection: DatabaseConnec
             throw new DatabaseMigrationError('Installed database schema is newer than this application')
         }
         if (marker.schemaRevision < CURRENT_SCHEMA_REVISION) {
-            if (marker.schemaRevision < 15) await client.$transaction((tx) => backfillUserAttribution(tx), {timeout: 120_000})
-            if (marker.schemaRevision < 12) await upgradeFileClassifications(client)
-            if (marker.schemaRevision < 24) await upgradeDocumentBodies(client)
-            if (marker.schemaRevision < 9) {
-                await client.$transaction((tx) => rebuildFileReferences(tx), {timeout: 120_000})
-            }
             await client.systemInstallation.update({
                 where: {id: INSTALLATION_ROW_ID},
                 data: {schemaRevision: CURRENT_SCHEMA_REVISION, updatedAt: new Date()},

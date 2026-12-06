@@ -22,7 +22,6 @@ export type PageTitleKey =
     | 'adminDashboard'
     | 'adminEvidence'
     | 'adminFiles'
-    | 'adminGiftCards'
     | 'adminHomepage'
     | 'adminMembershipLevels'
     | 'adminMcpKeys'

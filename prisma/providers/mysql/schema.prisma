@@ -1,10 +1,10 @@
 // @file prisma/providers/mysql/schema.prisma
 // @project SlothVault
 // @module MySQL persistence model
-// @description Defines the flat, domain-prefixed MySQL 8 schema for independent articles, project publishing, multi-wallet user identity and monthly username quotas, revocable MCP API keys, contracts, commissioned development lifecycles, points, gift cards, transaction evidence, independent operator attribution, and account deletion history.
-// @logic Keep authoritative per-address wallet relations and credential revisions aligned with the legacy projection; preserve the provider-neutral article, project, identity, and MCP key models while applying MySQL-native types and binding optional Solana evidence only to immutable project releases and frozen contracts.
+// @description Defines the flat, domain-prefixed MySQL 8 schema for independent articles, project publishing, multi-wallet user identity and monthly username quotas, revocable MCP API keys, points, memberships, release evidence, plugins, independent operator attribution, and account deletion history.
+// @logic Keep authoritative per-address wallet relations, native JSON document bodies, multi-membership access lists, and opaque public identifiers across all three providers without legacy compatibility columns.
 // @dependencies Prisma ORM 7.10.1, @prisma/adapter-mariadb 7.10.1
-// @index_tags prisma, mysql, schema, persistence, articles, projects, mcp, api-key, installation, contracts, wallet, credentials, username-quota
+// @index_tags prisma, mysql, schema, persistence, articles, projects, mcp, api-key, installation, plugins, wallet, credentials, username-quota
 // @author holic512
 
 generator client {
@@ -61,7 +61,6 @@ model User {
   role                   String              @default("USER") @db.VarChar(20)
   status                 Int                 @default(1) @db.SmallInt
   pointsBalance          Int                 @default(0) @map("points_balance")
-  walletAddress          String?             @unique(map: "uq_auth_user_wallet_address") @map("wallet_address") @db.VarChar(64)
   lastLoginAt            DateTime?           @map("last_login_at") @db.DateTime(3)
   createdAt              DateTime            @default(now()) @map("created_at") @db.DateTime(3)
   updatedAt              DateTime            @default(now()) @map("updated_at") @db.DateTime(3)
@@ -115,25 +114,20 @@ model PointTransaction {
 
 model Article {
   publicId String @default(uuid(4)) @unique(map: "uq_blog_article_public_id") @map("public_id") @db.VarChar(36)
-  legacyUrlId Int? @unique(map: "uq_blog_article_legacy_url_id") @map("legacy_url_id")
   id                        Int              @id @default(autoincrement())
   title                     String           @db.VarChar(255)
   summary                   String?          @db.VarChar(500)
   cover                     String?          @db.VarChar(500)
   content                   String           @db.LongText
-  documentVersion Int @default(1) @map("document_version")
   status                    Int              @default(0) @db.SmallInt
-  requiredMembershipLevelId Int?             @map("required_membership_level_id")
   publishedAt               DateTime?        @map("published_at") @db.DateTime(3)
   createdAt                 DateTime         @default(now()) @map("created_at") @db.DateTime(3)
   updatedAt                 DateTime         @default(now()) @map("updated_at") @db.DateTime(3)
   isDeleted                 Boolean          @default(false) @map("is_deleted")
   deletedAt                 DateTime?        @map("deleted_at")
   allowedMemberships        ArticleMembership[]
-  requiredMembershipLevel   MembershipLevel? @relation("ArticleRequiredMembershipLevel", fields: [requiredMembershipLevelId], references: [id], onDelete: Restrict, onUpdate: NoAction)
 
   @@index([status, isDeleted, publishedAt], map: "idx_blog_article_public")
-  @@index([requiredMembershipLevelId], map: "idx_blog_article_required_membership_level")
   @@map("blog_article")
 }
 
@@ -150,7 +144,6 @@ model MembershipLevel {
   articleMemberships ArticleMembership[]
   readableProjects ProjectReadMembership[]
   downloadableProjects ProjectDownloadMembership[]
-  requiredArticles Article[]         @relation("ArticleRequiredMembershipLevel")
 
   @@index([status, rank], map: "idx_membership_level_status_rank")
   @@map("membership_level")
@@ -180,7 +173,6 @@ model MembershipGrant {
 
 model Project {
   publicId String @default(uuid(4)) @unique(map: "uq_collections_project_public_id") @map("public_id") @db.VarChar(36)
-  legacyUrlId Int? @unique(map: "uq_collections_project_legacy_url_id") @map("legacy_url_id")
   id          Int   @id @default(autoincrement())
   projectName String   @map("project_name") @db.VarChar(128)
   avatar      String?  @db.VarChar(500)
@@ -191,7 +183,6 @@ model Project {
   readMemberships ProjectReadMembership[]
   downloadMemberships ProjectDownloadMembership[]
   fileReferences FileReference[]
-  requireAuth Boolean  @default(false) @map("require_auth")
   createdAt   DateTime @default(now()) @map("created_at") @db.DateTime(3)
   updatedAt   DateTime @default(now()) @map("updated_at") @db.DateTime(3)
   isDeleted   Boolean  @default(false) @map("is_deleted")
@@ -230,7 +221,6 @@ model ProjectHome {
   id        Int   @id @default(autoincrement())
   projectId Int   @unique(map: "uq_collections_project_home_project_id") @map("project_id")
   content   String   @db.LongText
-  documentVersion Int @default(1) @map("document_version")
   status    Int      @default(1) @db.SmallInt
   createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
   updatedAt DateTime @default(now()) @map("updated_at") @db.DateTime(3)
@@ -244,7 +234,6 @@ model ProjectHome {
 
 model ProjectVersion {
   publicId String @default(uuid(4)) @unique(map: "uq_collections_project_version_public_id") @map("public_id") @db.VarChar(36)
-  legacyUrlId Int? @unique(map: "uq_collections_project_version_legacy_url_id") @map("legacy_url_id")
   id               Int     @id @default(autoincrement())
   projectId        Int     @map("project_id")
   version          String     @db.VarChar(64)
@@ -289,7 +278,6 @@ model Category {
 
 model NoteInfo {
   publicId String @default(uuid(4)) @unique(map: "uq_docs_note_info_public_id") @map("public_id") @db.VarChar(36)
-  legacyUrlId Int? @unique(map: "uq_docs_note_info_legacy_url_id") @map("legacy_url_id")
   author User? @relation("NoteAuthor", fields: [authorId], references: [id], onDelete: SetNull, onUpdate: NoAction)
 
   attributionJson String @default("{}") @map("attribution_json") @db.VarChar(2048)
@@ -318,7 +306,6 @@ model NoteContent {
   noteInfoId  Int   @map("note_info_id")
   evidenceId  String?  @unique(map: "uq_docs_note_content_evidence_id") @map("evidence_id") @db.Char(36)
   content     String   @db.LongText
-  documentVersion Int @default(1) @map("document_version")
   versionNote String?  @map("version_note") @db.VarChar(255)
   isPrimary   Boolean  @default(false) @map("is_primary")
   status      Int      @db.SmallInt
@@ -361,7 +348,6 @@ model SystemConfig {
 model SystemHomepage {
   id        Int   @id @default(autoincrement())
   content   String   @db.LongText
-  documentVersion Int @default(1) @map("document_version")
   status    Int      @default(1) @db.SmallInt
   createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
   updatedAt DateTime @default(now()) @map("updated_at") @db.DateTime(3)

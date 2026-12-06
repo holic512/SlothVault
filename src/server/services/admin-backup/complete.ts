@@ -37,7 +37,6 @@ import {
     DATABASE_TRANSACTION_MAX_WAIT_MS,
     DATABASE_TRANSACTION_TIMEOUT_MS,
     RESTORE_COMMIT_CONFIG_KEY,
-    RETIRED_CARD_SOURCE_VERSIONS
 } from './constants'
 import {importDatabaseRecords, invalidateBackupCaches} from './database-import'
 import {ensureUploadRoot} from './files-common'
@@ -165,7 +164,7 @@ export async function previewCompleteRestore(
                 }
             )
         )
-        const warnings: string[] = RETIRED_CARD_SOURCE_VERSIONS.has(bundle.manifest.databaseVersion) ? ['LEGACY_GIFT_CARDS_RETIRED'] : []
+        const warnings: string[] = []
         const preview: PreviewRecord = {
             id,
             source,

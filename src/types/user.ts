@@ -18,7 +18,7 @@ export type SessionUser = {
     role: string
     passwordConfigured: boolean
     pointsBalance: number
-    walletAddress: string | null
+    wallets: string[]
     createdAt: string
     updatedAt: string
 }

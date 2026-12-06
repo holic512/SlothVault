@@ -20,7 +20,6 @@ import {
 } from './constants'
 import {randomUUID} from 'node:crypto'
 import {remapDocumentationState} from '@/lib/project-documentation'
-import {backfillUserAttribution} from '@/server/services/user-deletion'
 import {unitOfWork} from '@/server/database/unit-of-work'
 import {verifyRestoredPublications} from './publication-validation'
 import {backupMap, recordStore} from './record-store'
@@ -75,8 +74,6 @@ export async function importDatabaseRecords(tx: Prisma.TransactionClient, payloa
     const ids = {
         users: backupMap<number>(data.users),
         pointTransactions: backupMap<number>(data.pointTransactions),
-        giftCardBatches: backupMap<number>(data.giftCardBatches),
-        giftCards: backupMap<number>(data.giftCards),
         membershipLevels: backupMap<number>(data.membershipLevels),
         membershipGrants: backupMap<number>(data.membershipGrants),
         articles: backupMap<number>(data.articles),
@@ -108,7 +105,6 @@ export async function importDatabaseRecords(tx: Prisma.TransactionClient, payloa
                 role: item.role,
                 status: item.status,
                 pointsBalance: item.pointsBalance,
-                walletAddress: item.walletAddress,
                 usernameChangeMonth: item.usernameChangeMonth,
                 usernameChangeCount: item.usernameChangeCount,
                 credentialsRevision: item.credentialsRevision,
@@ -119,7 +115,6 @@ export async function importDatabaseRecords(tx: Prisma.TransactionClient, payloa
                     password: policy.admin.password,
                     passwordConfigured: policy.admin.passwordConfigured,
                     email: policy.admin.email,
-                    walletAddress: policy.admin.walletAddress,
                     usernameChangeMonth: policy.admin.usernameChangeMonth,
                     usernameChangeCount: policy.admin.usernameChangeCount,
                     credentialsRevision: policy.admin.credentialsRevision,
@@ -137,7 +132,6 @@ export async function importDatabaseRecords(tx: Prisma.TransactionClient, payloa
                 role: item.role,
                 status: item.status,
                 pointsBalance: item.pointsBalance,
-                walletAddress: item.walletAddress,
                 usernameChangeMonth: item.usernameChangeMonth,
                 usernameChangeCount: item.usernameChangeCount,
                 credentialsRevision: item.credentialsRevision,
@@ -234,21 +228,12 @@ export async function importDatabaseRecords(tx: Prisma.TransactionClient, payloa
         const record = await tx.article.create({
             data: {
                 publicId: item.publicId,
-                legacyUrlId: item.legacyUrlId === null ? null : Number(item.legacyUrlId),
                 title: item.title,
                 summary: item.summary,
                 cover: item.cover,
                 content: item.content,
-                documentVersion: item.documentVersion,
                 status: item.status,
                 allowedMemberships: {create: allowedIds.map((id) => ({membershipLevelId: requiredMappedId(ids.membershipLevels, id, 'article membership')}))},
-                requiredMembershipLevelId: item.requiredMembershipLevelId
-                    ? requiredMappedId(
-                        ids.membershipLevels,
-                        item.requiredMembershipLevelId,
-                        'article requiredMembershipLevelId',
-                    )
-                    : null,
                 publishedAt: item.publishedAt ? new Date(item.publishedAt) : null,
                 createdAt: new Date(item.createdAt),
                 updatedAt: new Date(item.updatedAt),
@@ -263,12 +248,10 @@ export async function importDatabaseRecords(tx: Prisma.TransactionClient, payloa
         const created = await tx.project.create({
             data: {
                 publicId: item.publicId,
-                legacyUrlId: item.legacyUrlId === null ? null : Number(item.legacyUrlId),
                 projectName: item.projectName,
                 avatar: item.avatar,
                 weight: item.weight,
                 status: item.status,
-                requireAuth: item.requireAuth,
                 readAccessMode: item.readAccessMode,
                 downloadAccessMode: item.downloadAccessMode,
                 readMemberships: {create: item.readMembershipLevelIds.map((id) => ({membershipLevelId: requiredMappedId(ids.membershipLevels, id, 'project read membership')}))},
@@ -286,7 +269,6 @@ export async function importDatabaseRecords(tx: Prisma.TransactionClient, payloa
         const created = await tx.projectVersion.create({
             data: {
                 publicId: item.publicId,
-                legacyUrlId: item.legacyUrlId === null ? null : Number(item.legacyUrlId),
                 projectId: requiredMappedId(ids.projects, item.projectId, 'projectId'),
                 version: item.version,
                 description: item.description,
@@ -353,7 +335,6 @@ export async function importDatabaseRecords(tx: Prisma.TransactionClient, payloa
             data: {
                 projectId: requiredMappedId(ids.projects, item.projectId, 'projectId'),
                 content: item.content,
-                documentVersion: item.documentVersion,
                 status: item.status,
                 createdAt: new Date(item.createdAt),
                 updatedAt: new Date(item.updatedAt),
@@ -368,7 +349,6 @@ export async function importDatabaseRecords(tx: Prisma.TransactionClient, payloa
         const created = await tx.noteInfo.create({
             data: {
                 publicId: item.publicId,
-                legacyUrlId: item.legacyUrlId === null ? null : Number(item.legacyUrlId),
                 attributionJson: item.attributionJson,
                 categoryId: requiredMappedId(ids.categories, item.categoryId, 'categoryId'),
                 authorId: item.authorId
@@ -393,7 +373,6 @@ export async function importDatabaseRecords(tx: Prisma.TransactionClient, payloa
                 noteInfoId: requiredMappedId(ids.noteInfos, item.noteInfoId, 'noteInfoId'),
                 evidenceId: item.evidenceId,
                 content: item.content,
-                documentVersion: item.documentVersion,
                 versionNote: item.versionNote,
                 isPrimary: item.isPrimary,
                 status: item.status,
@@ -457,7 +436,6 @@ export async function importDatabaseRecords(tx: Prisma.TransactionClient, payloa
         const created = await tx.systemHomepage.create({
             data: {
                 content: item.content,
-                documentVersion: item.documentVersion,
                 status: item.status,
                 createdAt: new Date(item.createdAt),
                 updatedAt: new Date(item.updatedAt),
@@ -529,7 +507,6 @@ export async function importDatabaseRecords(tx: Prisma.TransactionClient, payloa
         ids.releaseCredentialAttempts.set(item.id, record.id)
     }
 
-    await backfillUserAttribution(tx, false)
     if (recordStore(data.projectVersions)) await verifyRestoredPublications(tx, data)
     else {
         for (const item of data.projectVersions) {
@@ -584,8 +561,6 @@ export async function importDatabaseRecords(tx: Prisma.TransactionClient, payloa
             users: ids.users.size,
             userDeletionRecords: data.userDeletionRecords.length,
             pointTransactions: ids.pointTransactions.size,
-            giftCardBatches: ids.giftCardBatches.size,
-            giftCards: ids.giftCards.size,
             membershipLevels: ids.membershipLevels.size,
             membershipGrants: ids.membershipGrants.size,
             articles: ids.articles.size,

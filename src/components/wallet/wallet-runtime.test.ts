@@ -53,7 +53,7 @@ it('server-renders the authenticated multi-wallet security page without forcing 
         role: 'USER',
         passwordConfigured: false,
         pointsBalance: 0,
-        walletAddress: null,
+        wallets: [],
         createdAt: '2026-10-13T00:00:00.000Z',
         updatedAt: '2026-10-13T00:00:00.000Z'
     }
@@ -74,7 +74,7 @@ it('isolates wallet caches by account instead of showing a previous login', () =
         role: 'USER',
         passwordConfigured: true,
         pointsBalance: 0,
-        walletAddress: null,
+        wallets: [],
         createdAt: '2026-10-13T00:00:00.000Z',
         updatedAt: '2026-10-13T00:00:00.000Z'
     }

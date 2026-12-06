@@ -35,7 +35,7 @@ describe('pending installation reset guard', () => {
         rolled_back_at DATETIME
       );
       INSERT INTO _prisma_migrations (migration_name, finished_at, rolled_back_at)
-      VALUES ('20260719000000_initial', NULL, NULL);
+      VALUES ('20261207000000_initial', NULL, NULL);
     `)
         database.close()
 
@@ -50,7 +50,7 @@ describe('pending installation reset guard', () => {
         completedDatabase.prepare(`
       UPDATE _prisma_migrations
       SET finished_at = ?
-      WHERE migration_name = '20260719000000_initial'
+      WHERE migration_name = '20261207000000_initial'
     `).run(new Date().toISOString())
         completedDatabase.close()
 

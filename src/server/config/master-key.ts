@@ -66,7 +66,6 @@ export function getMasterKey() {
     }
 
     cachedMasterKey = key
-    process.env.ENCRYPTION_KEY = key
     return key
 }
 

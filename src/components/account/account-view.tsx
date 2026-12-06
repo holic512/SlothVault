@@ -130,7 +130,7 @@ export function AccountOverview() {
                                                                       data-attention={user.passwordConfigured ? undefined : 'true'}>{user.passwordConfigured ? t('status.configured') : t('status.notConfigured')}</span>
                         </div>
                         <div><span>{t('status.wallet')}</span><span
-                            className="account-status-value">{user.walletAddress ? t('status.bound') : t('status.notBound')}</span>
+                            className="account-status-value">{user.wallets.length > 0 ? t('status.bound') : t('status.notBound')}</span>
                         </div>
                     </div>
                 </AccountCard>

@@ -8,9 +8,7 @@
  * @index_tags markdown,ast,directives,mcp
  * @author holic512
  */
-import {type Plugin, unified} from 'unified'
-import type {Root} from 'mdast'
-import type {Root as HastRoot} from 'hast'
+import {unified} from 'unified'
 import remarkParse from 'remark-parse'
 import remarkGfm from 'remark-gfm'
 import remarkDirective from 'remark-directive'
@@ -44,53 +42,6 @@ export function directiveConfiguration(name: string, attributes: Record<string, 
     if (depth > markdownLimits.nesting) throw new Error('NESTING_LIMIT')
     if (name === 'tab' && parent !== 'tabs') throw new Error('TAB_OUTSIDE_TABS')
     return directiveSchemas[name as DirectiveId].parse(attributes)
-}
-
-export const remarkMarkdownContainers: Plugin<[], Root> = () => {
-    return (root, file) => {
-        const tree = root as unknown as Node
-        const source = String(file.value)
-        const markers = new Map<number, string>()
-        file.data.markdownContainerMarkers = markers
-        const visit = (node: Node, depth: number, parent?: string) => {
-            const container = node.type === 'containerDirective'
-            if (container || node.type === 'leafDirective' || node.type === 'textDirective') {
-                const raw = source.slice(node.position?.start.offset, node.position?.end.offset)
-                let error: string | undefined
-                let config: ReturnType<typeof directiveConfiguration> = {}
-                try {
-                    if (!container) throw new Error('CONTAINER_REQUIRED')
-                    config = directiveConfiguration(node.name!, node.attributes || {}, depth + 1, parent)
-                    if (node.name === 'tabs' && node.children?.some(child => child.type !== 'containerDirective' || child.name !== 'tab')) throw new Error('TABS_REQUIRE_TAB_CHILDREN')
-                } catch (cause) {
-                    error = cause instanceof Error ? cause.message : 'INVALID_EXTENSION'
-                }
-                if (!container) {
-                    node.type = 'text';
-                    node.value = raw;
-                    delete node.children;
-                    return
-                }
-                if (node.position?.start.offset !== undefined) markers.set(node.position.start.offset, node.name!)
-                node.data = {
-                    ...node.data,
-                    hName: 'div',
-                    hProperties: {
-                        'dataMarkdownBlock': node.name,
-                        'dataMarkdownAttributes': JSON.stringify(config),
-                        'dataMarkdownDepth': depth + 1,
-                        'dataMarkdownParent': parent || '', ...(error ? {
-                            'dataMarkdownError': error,
-                            'dataMarkdownSource': raw
-                        } : {})
-                    }
-                }
-                if (error) node.children = [{type: 'text', value: raw}]
-            }
-            node.children?.forEach(child => visit(child, container ? depth + 1 : depth, container ? node.name : parent))
-        }
-        visit(tree, 0)
-    }
 }
 
 export function validateMarkdown(content: string) {
@@ -130,22 +81,4 @@ export function validateMarkdown(content: string) {
     }
     visit(tree, 0)
     return {valid: !issues.some(i => i.level === 'error'), issues}
-}
-
-/** Raw HTML cannot impersonate the private markers created by the directive AST. */
-export const rehypeMarkdownMarkers: Plugin<[], HastRoot> = () => (tree, file) => {
-    const markers = file.data.markdownContainerMarkers as Map<number, string> | undefined
-    const visit = (node: {
-        properties?: Record<string, unknown>;
-        position?: { start: { offset?: number } };
-        children?: unknown[]
-    }) => {
-        if (node.properties) {
-            const offset = node.position?.start.offset
-            const trusted = typeof node.properties.dataMarkdownBlock === 'string' && offset !== undefined && markers?.get(offset) === node.properties.dataMarkdownBlock
-            if (!trusted) for (const key of Object.keys(node.properties)) if (key.startsWith('dataMarkdown')) delete node.properties[key]
-        }
-        node.children?.forEach(child => visit(child as Parameters<typeof visit>[0]))
-    }
-    visit(tree)
 }

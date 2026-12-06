@@ -47,7 +47,7 @@ type UserRow = {
     role: string
     status: number
     pointsBalance: number
-    walletAddress: string | null
+    wallets: string[]
     createdAt: string
     activeMemberships: Array<{
         id: string
@@ -446,9 +446,9 @@ export function UsersManager() {
                         },
                         {
                             title: t('table.wallet'),
-                            dataIndex: 'walletAddress',
+                            dataIndex: 'wallets',
                             width: 100,
-                            render: (value) => value ? t('wallet.bound') : t('wallet.unbound')
+                            render: (value: string[]) => value?.length ? t('wallet.bound') : t('wallet.unbound')
                         },
                         {title: t('table.points'), dataIndex: 'pointsBalance', width: 100, align: 'right'},
                         {

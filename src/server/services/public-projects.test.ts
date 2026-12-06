@@ -40,20 +40,18 @@ describe('public project reading', () => {
         vi.clearAllMocks()
     })
 
-    it('keeps a published project public even when a legacy row still requests auth', async () => {
+    it('returns published project metadata', async () => {
         mocks.prisma.project.findFirst.mockResolvedValue({
             id: 4, publicId: '10000000-0000-4000-8000-000000000004',
             projectName: 'Open archive',
             avatar: null,
             status: 1,
-            requireAuth: true,
             updatedAt: new Date('2026-07-31T00:00:00.000Z'),
         })
 
         await expect(getPublicProject(4)).resolves.toMatchObject({
             id: '10000000-0000-4000-8000-000000000004',
             projectName: 'Open archive',
-            requireAuth: false,
         })
     })
 

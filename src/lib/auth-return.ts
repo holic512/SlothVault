@@ -8,8 +8,6 @@
  * @index_tags auth,redirect,permissions
  * @author holic512
  */
-export const ADMIN_LOGIN_URL = '/login?next=/admin/mm'
-
 export function safeAuthReturn(value: string | null | undefined) {
     if (!value) return '/account'
     if (value.split(/[/?]/).some(segment => segment === '.' || segment === '..')) return '/account'

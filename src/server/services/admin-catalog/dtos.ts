@@ -18,7 +18,6 @@ type ProjectLike = ProjectPolicyRecord & {
     avatar: string | null
     weight: number
     status: number
-    requireAuth: boolean
     createdAt: Date
     updatedAt: Date
     isDeleted: boolean
@@ -66,7 +65,6 @@ export function projectDto(project: ProjectLike) {
         avatar: project.avatar,
         weight: project.weight,
         status: project.status,
-        requireAuth: false,
         ...projectPolicyDto(project),
         createdAt: project.createdAt,
         updatedAt: project.updatedAt,
@@ -81,7 +79,6 @@ export function projectSummaryDto(project: ProjectLike) {
         projectName: project.projectName,
         weight: project.weight,
         status: project.status,
-        requireAuth: false,
         ...projectPolicyDto(project),
         createdAt: project.createdAt,
         updatedAt: project.updatedAt,
